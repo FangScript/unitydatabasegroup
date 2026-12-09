@@ -1,0 +1,273 @@
+import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Menu,
+  X,
+  Mail,
+  MapPin,
+  Phone,
+  Linkedin,
+  MessageCircle,
+  Send,
+  Sparkles,
+  ArrowRight,
+} from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Logo } from "./shared";
+import { useDemo } from "./demo-context";
+import { demoAnswer, services, solutions } from "@/lib/demo-data";
+export function PublicShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [mobile, setMobile] = useState(false);
+  const [chat, setChat] = useState(false);
+  const hydrated = useHydrated();
+  if (pathname.startsWith("/admin")) return children;
+  return (
+    <div className="public-site">
+      <header className="site-header">
+        <div className="container header-inner">
+          <Link to="/" aria-label="Unity home" onClick={() => setMobile(false)}>
+            <Logo />
+          </Link>
+          <nav aria-label="Main navigation" className={mobile ? "main-nav open" : "main-nav"}>
+            <Link
+              to="/"
+              activeOptions={{ exact: true }}
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              Home
+            </Link>
+            <div className="nav-dropdown">
+              <Link
+                to="/services"
+                activeProps={{ className: "active" }}
+                onClick={() => setMobile(false)}
+              >
+                Services <ChevronDown size={12} />
+              </Link>
+              <div className="dropdown-panel">
+                {services.map((s) => (
+                  <Link
+                    key={s.slug}
+                    to="/services/$slug"
+                    params={{ slug: s.slug }}
+                    onClick={() => setMobile(false)}
+                  >
+                    {s.title}
+                    <ArrowUpRight size={14} />
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <div className="nav-dropdown">
+              <Link
+                to="/solutions"
+                activeProps={{ className: "active" }}
+                onClick={() => setMobile(false)}
+              >
+                Solutions <ChevronDown size={12} />
+              </Link>
+              <div className="dropdown-panel">
+                {solutions.map((s) => (
+                  <Link
+                    key={s.slug}
+                    to="/solutions/$slug"
+                    params={{ slug: s.slug }}
+                    onClick={() => setMobile(false)}
+                  >
+                    {s.title}
+                    <ArrowUpRight size={14} />
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <Link
+              to="/case-studies"
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              Case Studies
+            </Link>
+            <Link
+              to="/insights"
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              Insights
+            </Link>
+            <Link
+              to="/about"
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              About
+            </Link>
+            <Link
+              to="/contact"
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              Contact
+            </Link>
+          </nav>
+          <Link to="/contact" className="button header-cta">
+            Talk to an Expert <ArrowUpRight size={15} />
+          </Link>
+          <button
+            className="mobile-menu icon-button"
+            aria-label={mobile ? "Close menu" : "Open menu"}
+            onClick={() => setMobile(!mobile)}
+          >
+            {mobile ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+      <main>{children}</main>
+      <footer className="site-footer">
+        <div className="container footer-grid">
+          <div className="footer-brand">
+            <Link to="/" aria-label="Unity home">
+              <Logo />
+            </Link>
+            <p>
+              Database and cloud consulting services that improve performance, strengthen security,
+              and prepare your business for what’s next.
+            </p>
+            <span className="demo-note">Client presentation · Frontend demo</span>
+          </div>
+          <div>
+            <h3>Quick Links</h3>
+            <Link to="/">Home</Link>
+            <Link to="/services">Services</Link>
+            <Link to="/solutions">Solutions</Link>
+            <Link to="/case-studies">Case Studies</Link>
+          </div>
+          <div>
+            <h3>Company</h3>
+            <Link to="/about">About Us</Link>
+            <Link to="/insights">Insights & Resources</Link>
+            <Link to="/contact">Contact</Link>
+            <Link to="/admin">
+              Admin Demo <ArrowUpRight size={12} />
+            </Link>
+          </div>
+          <div className="footer-contact">
+            <h3>Contact Us</h3>
+            <span>
+              <Mail size={14} />
+              hello@unity.example
+            </span>
+            <span>
+              <Phone size={14} />
+              Contact details to be confirmed
+            </span>
+            <span>
+              <MapPin size={14} />
+              Global client support
+            </span>
+            <small>Sample information · Not verified</small>
+          </div>
+          <div>
+            <h3>Stay Connected</h3>
+            <Link to="/contact" className="social-circle" aria-label="Connect with Unity">
+              <Linkedin size={17} />
+            </Link>
+            <p className="small-copy">Let’s start a conversation.</p>
+          </div>
+        </div>
+        <div className="container footer-bottom">
+          <span>© 2026 Unity Database Group, LLC. All rights reserved.</span>
+          <div>
+            <Link to="/privacy">Privacy Policy</Link>
+            <Link to="/terms">Terms of Use</Link>
+          </div>
+        </div>
+      </footer>
+      {hydrated && (
+        <>
+          <button
+            className="chat-launcher"
+            aria-label={chat ? "Close Unity AI Assistant" : "Open Unity AI Assistant"}
+            onClick={() => setChat(!chat)}
+          >
+            {chat ? <X size={24} /> : <MessageCircle size={26} />}
+            <span className="chat-indicator" />
+          </button>
+          {chat && <ChatPanel onClose={() => setChat(false)} />}
+        </>
+      )}
+    </div>
+  );
+}
+function ChatPanel({ onClose }: { onClose: () => void }) {
+  const { collections } = useDemo();
+  const [messages, setMessages] = useState([
+    {
+      role: "assistant",
+      text: "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  function send(text: string) {
+    if (!text.trim()) return;
+    setMessages((prev) => [
+      ...prev,
+      { role: "user", text },
+      { role: "assistant", text: demoAnswer(text, collections.knowledge) },
+    ]);
+    setInput("");
+  }
+  return (
+    <section className="chat-panel" aria-label="Unity AI Assistant">
+      <div className="chat-header">
+        <span className="chat-header-icon">
+          <Sparkles size={20} />
+        </span>
+        <div>
+          <strong>Unity AI Assistant</strong>
+          <span>Here to help you move forward</span>
+        </div>
+        <button onClick={onClose} className="icon-button" aria-label="Close chat">
+          <X size={18} />
+        </button>
+      </div>
+      <div className="chat-messages">
+        {messages.map((m, i) => (
+          <p key={i} className={`chat-message ${m.role}`}>
+            {m.text}
+          </p>
+        ))}
+      </div>
+      <div className="chat-suggestions">
+        {collections.knowledge
+          .filter((r) => r.status === "Published")
+          .map((q) => (
+            <button key={q.id} onClick={() => send(q.title)}>
+              {q.title}
+              <ArrowRight size={13} />
+            </button>
+          ))}
+      </div>
+      <form
+        className="chat-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(input);
+        }}
+      >
+        <input
+          aria-label="Chat message"
+          placeholder="Ask us a question…"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+        />
+        <button className="icon-button" aria-label="Send message" type="submit">
+          <Send size={18} />
+        </button>
+      </form>
+      <small className="chat-disclaimer">Demo assistant · Predefined responses, not live AI</small>
+    </section>
+  );
+}

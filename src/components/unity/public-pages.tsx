@@ -1,0 +1,685 @@
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  CheckCircle2,
+  Mail,
+  MapPin,
+  Globe2,
+  ShieldCheck,
+  UsersRound,
+  Target,
+  Search,
+  ChevronRight,
+} from "lucide-react";
+import { useState } from "react";
+import { useDemo } from "./demo-context";
+import { ConsultationBanner, PageIntro, SectionLabel, ServiceIcon } from "./shared";
+import { ServiceCards, TechnologyGrid } from "./home";
+import { DemoImage } from "./media";
+import { services, solutions, filterRecords, validateInquiry, record } from "@/lib/demo-data";
+import { toast } from "sonner";
+export function ServicesPage() {
+  return (
+    <>
+      <PageIntro
+        label="EXPERTISE THAT MOVES YOU FORWARD"
+        title="Your data. Our expertise."
+        description="Comprehensive database and cloud services, built around the outcomes that matter to your business."
+      />
+      <section className="container page-section">
+        <div className="section-heading">
+          <div>
+            <SectionLabel>OUR SERVICES</SectionLabel>
+            <h2>
+              A stronger foundation.
+              <br />A clearer path forward.
+            </h2>
+          </div>
+          <p>
+            From a targeted assessment to ongoing support,
+            <br />
+            we meet you where you are.
+          </p>
+        </div>
+        <ServiceCards all />
+      </section>
+      <Process />
+      <ConsultationBanner />
+    </>
+  );
+}
+export function SolutionsPage() {
+  return (
+    <>
+      <PageIntro
+        label="SOLUTIONS FOR REAL BUSINESS CHALLENGES"
+        title="Built for what’s next."
+        description="Turn complex data challenges into practical solutions that help your business perform, protect and grow."
+      />
+      <section className="container page-section">
+        <div className="solution-grid">
+          {solutions.map((s) => (
+            <article className="service-card" key={s.slug}>
+              <ServiceIcon name={s.icon} size={34} />
+              <h3>{s.title}</h3>
+              <p>{s.description}</p>
+              <Link to="/solutions/$slug" params={{ slug: s.slug }} className="text-link">
+                Explore Solution <ArrowRight size={16} />
+              </Link>
+            </article>
+          ))}
+        </div>
+      </section>
+      <ConsultationBanner />
+    </>
+  );
+}
+export function Process() {
+  return (
+    <section className="process-section">
+      <div className="container">
+        <SectionLabel>OUR APPROACH</SectionLabel>
+        <h2>Clarity at every step.</h2>
+        <div className="process-grid">
+          {[
+            {
+              title: "Discover",
+              text: "We listen to your priorities and assess your current environment.",
+            },
+            {
+              title: "Plan",
+              text: "We develop a clear, practical roadmap tailored to your business.",
+            },
+            {
+              title: "Deliver",
+              text: "Our specialists work alongside your team to make change happen.",
+            },
+            {
+              title: "Support",
+              text: "We stay engaged to keep your systems healthy and moving forward.",
+            },
+          ].map((s, i) => (
+            <div key={s.title}>
+              <span className="step-number">0{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+export function DetailPage({ slug, solution = false }: { slug: string; solution?: boolean }) {
+  const { collections } = useDemo();
+  const detail = solution
+    ? solutions.find((s) => s.slug === slug)
+    : collections.services.find((s) => s.id === slug && s.status === "Published");
+  if (!detail)
+    return (
+      <PageIntro
+        label="NOT AVAILABLE"
+        title="This service is not available."
+        description="Explore our published services to find the right support for your business."
+      >
+        <Link to="/services" className="button">
+          Explore Services <ArrowRight size={16} />
+        </Link>
+      </PageIntro>
+    );
+  const title = detail.title;
+  const description = "description" in detail ? detail.description : detail.content;
+  const source = services.find((s) => s.slug === slug);
+  return (
+    <>
+      <PageIntro
+        label={solution ? "OUR SOLUTIONS" : "OUR SERVICES"}
+        title={title}
+        description={description}
+      >
+        <Link to="/contact" className="button">
+          Discuss Your Project <ArrowUpRight size={16} />
+        </Link>
+      </PageIntro>
+      <section className="container detail-split page-section">
+        <div>
+          <SectionLabel>DESIGNED FOR BUSINESS IMPACT</SectionLabel>
+          <h2>
+            Expert guidance.
+            <br />
+            Meaningful outcomes.
+          </h2>
+          <p>
+            Technology should be a foundation for progress, not a barrier. We combine a clear
+            understanding of your business with deep technical expertise to deliver a solution that
+            works for you.
+          </p>
+          <div className="benefit-list">
+            {(
+              source?.benefits ?? [
+                "A solution tailored to your business priorities",
+                "A secure and scalable foundation for growth",
+                "Expert guidance from assessment to ongoing support",
+              ]
+            ).map((b) => (
+              <div key={b}>
+                <CheckCircle2 size={22} />
+                <span>{b}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <DemoImage
+          name="servers"
+          alt="Modern database and cloud technology"
+          priority
+          className="detail-image"
+        />
+      </section>
+      <Process />
+      <section className="container page-section">
+        <SectionLabel>EXPLORE MORE</SectionLabel>
+        <h2>Connected expertise.</h2>
+        <div className="related-grid">
+          {services
+            .filter((s) => s.slug !== slug)
+            .slice(0, 3)
+            .map((s) => (
+              <Link
+                to="/services/$slug"
+                params={{ slug: s.slug }}
+                key={s.slug}
+                className="related-card"
+              >
+                <ServiceIcon name={s.icon} />
+                <h3>{s.title}</h3>
+                <ArrowRight size={18} />
+              </Link>
+            ))}
+        </div>
+      </section>
+      <ConsultationBanner />
+    </>
+  );
+}
+export function AboutPage() {
+  return (
+    <>
+      <PageIntro
+        label="ABOUT UNITY DATABASE GROUP"
+        title="Your data deserves a dedicated partner."
+        description="We bring people, technology and purpose together to help businesses unlock the full potential of their data."
+      />
+      <section className="container detail-split page-section">
+        <div>
+          <SectionLabel>BUILT ON EXPERTISE. DRIVEN BY TRUST.</SectionLabel>
+          <h2>
+            More than a consultant.
+            <br />
+            An extension of your team.
+          </h2>
+          <p>
+            Unity Database Group, LLC specializes in database consulting, database management, cloud
+            solutions, data security, performance optimization, reporting and ongoing DBA support.
+          </p>
+          <p>
+            We work alongside businesses and technology leaders to navigate complex challenges,
+            strengthen critical infrastructure and prepare for the opportunities ahead.
+          </p>
+          <div className="about-checks">
+            <span>
+              <Check size={16} />
+              Business-first thinking
+            </span>
+            <span>
+              <Check size={16} />
+              Platform-spanning expertise
+            </span>
+            <span>
+              <Check size={16} />
+              Long-term collaboration
+            </span>
+          </div>
+        </div>
+        <DemoImage
+          name="office"
+          alt="Illustrative modern enterprise headquarters"
+          priority
+          className="about-image"
+        />
+      </section>
+      <section className="container mission-grid">
+        <article>
+          <Target size={30} />
+          <h2>Our Mission</h2>
+          <p>
+            To help businesses build reliable, secure and future-ready data infrastructure through
+            expert guidance and meaningful collaboration.
+          </p>
+        </article>
+        <article>
+          <Globe2 size={30} />
+          <h2>Our Vision</h2>
+          <p>
+            A future where every organization can confidently use its data to innovate, grow and
+            create lasting value.
+          </p>
+        </article>
+      </section>
+      <section className="process-section">
+        <div className="container">
+          <SectionLabel>WHAT WE STAND FOR</SectionLabel>
+          <h2>Values that guide every engagement.</h2>
+          <div className="values-grid">
+            {[
+              {
+                Icon: ShieldCheck,
+                title: "Integrity",
+                text: "Clear communication, honest guidance and accountability.",
+              },
+              {
+                Icon: Target,
+                title: "Excellence",
+                text: "Careful work and a commitment to meaningful outcomes.",
+              },
+              {
+                Icon: UsersRound,
+                title: "Partnership",
+                text: "Your priorities become our priorities.",
+              },
+              {
+                Icon: Globe2,
+                title: "Innovation",
+                text: "Always looking ahead to a stronger future.",
+              },
+            ].map((v) => (
+              <article key={v.title}>
+                <v.Icon size={28} />
+                <h3>{v.title}</h3>
+                <p>{v.text}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="container page-section about-technology">
+        <SectionLabel>WHY CHOOSE UNITY</SectionLabel>
+        <h2>Deep expertise. The right technology.</h2>
+        <p>Practical solutions across the database and cloud platforms your business relies on.</p>
+        <TechnologyGrid />
+      </section>
+      <ConsultationBanner />
+    </>
+  );
+}
+export function ListingPage({
+  kind,
+  query,
+  category,
+  update,
+}: {
+  kind: "cases" | "blog";
+  query: string;
+  category: string;
+  update: (q: string, cat: string) => void;
+}) {
+  const { collections } = useDemo();
+  const rows = kind === "cases" ? collections["case-studies"] : collections["blog-posts"];
+  const isCases = kind === "cases";
+  const categories = ["All", ...new Set(rows.map((r) => r.category))];
+  const visible = filterRecords(rows, query, "Published", category);
+  return (
+    <>
+      <PageIntro
+        label={isCases ? "ILLUSTRATIVE CLIENT STORIES" : "IDEAS, PERSPECTIVES & PRACTICAL GUIDANCE"}
+        title={
+          isCases ? "Real challenges. New possibilities." : "Insights for a data-driven future."
+        }
+        description={
+          isCases
+            ? "Explore how a thoughtful approach to data can transform business outcomes. These are fictional demonstration projects."
+            : "Explore our perspectives on database performance, security, cloud strategy and the possibilities ahead."
+        }
+      />
+      <section className="container page-section">
+        <div className="listing-toolbar">
+          <div className="filter-tabs">
+            {categories.map((c) => (
+              <button
+                key={c}
+                className={category === c ? "active" : ""}
+                onClick={() => update(query, c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <label className="search-field">
+            <Search size={17} />
+            <input
+              aria-label={isCases ? "Search case studies" : "Search insights"}
+              placeholder={isCases ? "Search case studies…" : "Search articles…"}
+              value={query}
+              onChange={(e) => update(e.target.value, category)}
+            />
+          </label>
+        </div>
+        <div className="article-grid">
+          {visible.map((r, i) => (
+            <article
+              className={`article-card ${i === 0 && !isCases && !query && category === "All" ? "featured" : ""}`}
+              key={r.id}
+            >
+              <DemoImage name={r.image} alt={r.title} priority={i === 0} />
+              <div>
+                <span className="case-tag">{r.category}</span>
+                <span className="demo-note article-note">
+                  {isCases ? "Sample case study" : "Demonstration article"} · {r.date}
+                </span>
+                <h2>{r.title}</h2>
+                <p>
+                  {r.subtitle} {r.content.slice(0, 130)}…
+                </p>
+                {isCases ? (
+                  <Link to="/case-studies/$slug" params={{ slug: r.id }} className="text-link">
+                    View Case Study <ArrowRight size={16} />
+                  </Link>
+                ) : (
+                  <Link to="/insights/$slug" params={{ slug: r.id }} className="text-link">
+                    Read Article <ArrowRight size={16} />
+                  </Link>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+        {visible.length === 0 && (
+          <div className="empty-state">
+            <Search size={30} />
+            <h3>No results found</h3>
+            <p>Try another search or choose a different category.</p>
+            <button className="button button-outline" onClick={() => update("", "All")}>
+              Clear Filters
+            </button>
+          </div>
+        )}
+      </section>
+      <ConsultationBanner />
+    </>
+  );
+}
+export function ArticleDetail({ slug, kind }: { slug: string; kind: "cases" | "blog" }) {
+  const { collections } = useDemo();
+  const item = (kind === "cases" ? collections["case-studies"] : collections["blog-posts"]).find(
+    (r) => r.id === slug && r.status === "Published",
+  );
+  if (!item)
+    return (
+      <PageIntro
+        label="NOT AVAILABLE"
+        title="This story is not available."
+        description="Explore our published stories and insights."
+      />
+    );
+  const isCases = kind === "cases";
+  return (
+    <>
+      <PageIntro
+        label={`${item.category.toUpperCase()} · DEMONSTRATION CONTENT`}
+        title={item.title}
+        description={item.subtitle}
+      />
+      <article className="container article-detail">
+        <DemoImage name={item.image} alt={item.title} priority className="article-cover" />
+        <div className="article-content">
+          <div className="article-meta">
+            {isCases ? "Fictional demonstration project" : `${item.role} · Sample article`}
+            <span>{item.date}</span>
+          </div>
+          <h2>{isCases ? "The Challenge" : "A stronger foundation starts with understanding."}</h2>
+          <p>{item.content}</p>
+          <h2>{isCases ? "Our Approach" : "Start with a clear picture."}</h2>
+          <p>
+            Every environment is different. We begin with an assessment of the current systems,
+            business priorities and potential risks. This creates a clear foundation for planning
+            improvements that make a meaningful difference.
+          </p>
+          <div className="article-callout">
+            <ShieldCheck size={30} />
+            <p>
+              Thoughtful planning, deep expertise and a commitment to the right outcomes — at every
+              step of your data journey.
+            </p>
+          </div>
+          <h2>{isCases ? "The Outcomes" : "Turn insights into action."}</h2>
+          <p>
+            A practical roadmap helps the team prioritize opportunities, build confidence and
+            measure progress. From query optimization to access governance, incremental improvements
+            add up to a stronger, more reliable foundation.
+          </p>
+          {isCases && (
+            <div className="case-outcomes">
+              <div>
+                <strong>70%</strong>
+                <span>Faster queries</span>
+              </div>
+              <div>
+                <strong>99.9%</strong>
+                <span>System uptime</span>
+              </div>
+              <div>
+                <strong>40%</strong>
+                <span>Less operational effort</span>
+              </div>
+            </div>
+          )}
+          <p className="demo-note">
+            {isCases
+              ? "All organizations, engagement details and results shown here are fictional and illustrative. These are not verified company results."
+              : "This is sample editorial content created for the frontend presentation, not a published company article."}
+          </p>
+          <Link to="/contact" className="button">
+            Let’s Talk About Your Data <ArrowUpRight size={17} />
+          </Link>
+        </div>
+      </article>
+      <ConsultationBanner />
+    </>
+  );
+}
+export function ContactPage() {
+  const { save } = useDemo();
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <>
+      <PageIntro
+        label="LET’S START A CONVERSATION"
+        title="Your next chapter starts here."
+        description="Tell us about your data challenges. We’ll help you find a clearer path forward."
+      />
+      <section className="container contact-grid page-section">
+        <div className="contact-copy">
+          <SectionLabel>CONNECT WITH UNITY</SectionLabel>
+          <h2>
+            Good things start
+            <br />
+            with a conversation.
+          </h2>
+          <p>
+            Whether you need a targeted assessment, help planning a migration or a long-term
+            database partner, we’re here to understand your goals.
+          </p>
+          <div className="contact-info">
+            <span>
+              <Mail size={21} />
+              <div>
+                <strong>Email Us</strong>
+                <p>hello@unity.example</p>
+              </div>
+            </span>
+            <span>
+              <Globe2 size={21} />
+              <div>
+                <strong>Global Support</strong>
+                <p>Expertise without boundaries.</p>
+              </div>
+            </span>
+            <span>
+              <MapPin size={21} />
+              <div>
+                <strong>Company Location</strong>
+                <p>To be confirmed by the client.</p>
+              </div>
+            </span>
+          </div>
+          <div className="contact-demo">
+            <ShieldCheck size={19} />
+            <p>
+              This is a frontend demonstration. Contact details are sample information. Submissions
+              stay in this session and are not sent to a real team.
+            </p>
+          </div>
+        </div>
+        <div className="contact-form-card">
+          {success ? (
+            <div className="success-state" role="status">
+              <CheckCircle2 size={48} />
+              <h2>Thank you for reaching out.</h2>
+              <p>
+                Your sample inquiry has been added to the demo’s Leads & Inquiries screen. No email
+                was sent.
+              </p>
+              <button className="button" onClick={() => setSuccess(false)}>
+                Send Another Inquiry
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                const name = String(form.get("name") ?? "");
+                const email = String(form.get("email") ?? "");
+                const message = String(form.get("message") ?? "");
+                const problem = validateInquiry(name, email, message);
+                setError(problem);
+                if (problem) return;
+                save(
+                  "leads",
+                  record(`inquiry-${Date.now()}`, name, {
+                    email,
+                    subtitle: String(form.get("company") ?? ""),
+                    category: String(form.get("service") ?? ""),
+                    content: message,
+                    status: "New",
+                    source: "Website Form",
+                    date: new Date().toLocaleDateString("en-US"),
+                    role: String(form.get("phone") ?? ""),
+                  }),
+                );
+                setSuccess(true);
+                toast.success("Demo inquiry received");
+              }}
+              noValidate
+            >
+              <h3>Tell us about your project</h3>
+              <p>Let’s discover what we can achieve together.</p>
+              <div className="form-grid">
+                <label>
+                  Full Name <span>*</span>
+                  <input name="name" placeholder="Your name" autoComplete="name" required />
+                </label>
+                <label>
+                  Email Address <span>*</span>
+                  <input
+                    name="email"
+                    type="email"
+                    placeholder="you@company.com"
+                    autoComplete="email"
+                    required
+                  />
+                </label>
+                <label>
+                  Company
+                  <input name="company" placeholder="Company name" autoComplete="organization" />
+                </label>
+                <label>
+                  Phone Number
+                  <input
+                    name="phone"
+                    placeholder="Your phone number"
+                    type="tel"
+                    autoComplete="tel"
+                  />
+                </label>
+                <label className="span-full">
+                  Service Interested In
+                  <select name="service" defaultValue="">
+                    <option value="">Select a service</option>
+                    {services.map((s) => (
+                      <option key={s.slug}>{s.title}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="span-full">
+                  Your Message <span>*</span>
+                  <textarea
+                    name="message"
+                    placeholder="Tell us a little about your goals and challenges…"
+                    rows={5}
+                    required
+                  />
+                </label>
+              </div>
+              {error && (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="button" type="submit">
+                Submit Inquiry <ArrowUpRight size={17} />
+              </button>
+              <p className="form-footnote">Demo form · No real messages are sent.</p>
+            </form>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
+export function LegalPage({ terms = false }: { terms?: boolean }) {
+  return (
+    <>
+      <PageIntro
+        label="CLIENT PRESENTATION"
+        title={terms ? "Terms of Use" : "Privacy Policy"}
+        description="Demonstration information for the Unity Database Group frontend sample."
+      />
+      <section className="container legal-content page-section">
+        <h2>{terms ? "About this demonstration" : "Your information in this demo"}</h2>
+        <p>
+          This website is a frontend presentation only. It is not a production service and the
+          information on this page is not a final legal policy.
+        </p>
+        <h3>{terms ? "Sample content and interactions" : "Inquiry and chat information"}</h3>
+        <p>
+          Company statistics, testimonials, case studies, contact details and dashboard figures are
+          illustrative. Form submissions and content changes are held in temporary session state and
+          reset when the page is refreshed. No real email, authentication, AI service or third-party
+          integration is connected.
+        </p>
+        <h3>Before production use</h3>
+        <p>
+          The final {terms ? "terms of use" : "privacy policy"} must be provided and approved by the
+          company and its legal advisers before this website is used as a live service.
+        </p>
+        <Link to="/contact" className="text-link">
+          Contact Unity <ChevronRight size={17} />
+        </Link>
+      </section>
+    </>
+  );
+}
