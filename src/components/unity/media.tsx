@@ -1,6 +1,4 @@
-import database from "@/assets/database-cloud.asset.json";
-import office from "@/assets/office-building.asset.json";
-export const images = { servers: database.url, office: office.url };
+export const images = { servers: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=80", office: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80" };
 export function DemoImage({
   name,
   alt,

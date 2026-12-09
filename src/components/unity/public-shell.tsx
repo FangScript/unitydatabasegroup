@@ -124,7 +124,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      <main>{children}</main>
+      <main id="main-content">{children}</main>
       <footer className="site-footer">
         <div className="container footer-grid">
           <div className="footer-brand">
@@ -142,6 +142,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link to="/">Home</Link>
             <Link to="/services">Services</Link>
             <Link to="/solutions">Solutions</Link>
+            <Link to="/how-we-work">How We Work</Link>
             <Link to="/case-studies">Case Studies</Link>
           </div>
           <div>

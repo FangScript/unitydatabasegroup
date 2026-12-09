@@ -20,6 +20,7 @@ import { ServiceCards, TechnologyGrid } from "./home";
 import { DemoImage } from "./media";
 import { services, solutions, filterRecords, validateInquiry, record } from "@/lib/demo-data";
 import { toast } from "sonner";
+import { Reveal } from "./visual-motion";
 export function ServicesPage() {
   return (
     <>
@@ -101,11 +102,11 @@ export function Process() {
               text: "We stay engaged to keep your systems healthy and moving forward.",
             },
           ].map((s, i) => (
-            <div key={s.title}>
+            <Reveal key={s.title} delay={i * .12}>
               <span className="step-number">0{i + 1}</span>
               <h3>{s.title}</h3>
               <p>{s.text}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>

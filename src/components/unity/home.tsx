@@ -118,11 +118,9 @@ export function HomePage() {
               Database & Cloud Consulting
             </span>
             <h1>
-              Optimize. Secure.
+              Reliable databases.
               <br />
-              <span>Modernize Your</span>
-              <br />
-              Data Infrastructure.
+              <span>A stronger business.</span>
             </h1>
             <p>
               Expert database and cloud consulting services that improve performance, strengthen
@@ -147,13 +145,8 @@ export function HomePage() {
               </span>
             </div>
           </div>
-          <div className="hero-visual">
-            <DemoImage
-              name="servers"
-              alt="Lavender database servers and a cloud upload symbol"
-              priority
-              className="hero-image"
-            />
+          <aside className="hero-visual" aria-label="Database and cloud expertise">
+            <img src="/assets/hero-premium.png" alt="Lavender database servers connected to a cloud" width={1536} height={1024} fetchPriority="high" className="hero-image" />
             <div className="floating-features">
               <div className="feature-card">
                 <Layers3 />
@@ -177,10 +170,7 @@ export function HomePage() {
                 </div>
               </div>
             </div>
-            <div className="hero-image-caption">
-              <span className="status-dot" />A stronger foundation for what’s next
-            </div>
-          </div>
+          </aside>
         </div>
         <svg
           className="hero-wave"
@@ -201,7 +191,7 @@ export function HomePage() {
           />
         </svg>
       </section>
-      <section className="stats-section">
+      <section className="stats-section" hidden>
         <div className="container stats-grid">
           {[
             { Icon: CalendarDays, value: 10, suffix: "+", label: "Years of Expertise" },
@@ -278,7 +268,7 @@ export function HomePage() {
           </div>
         </article>
       </section>
-      <section className="proof-row container">
+      <section className="proof-row container" hidden>
         <div className="testimonials-section">
           <div className="mini-section-heading">
             <h2>Client Testimonials</h2>
