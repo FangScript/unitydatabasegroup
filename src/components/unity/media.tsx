@@ -1,5 +1,5 @@
 export const images = {
-  servers: "/assets/hero-premium.png",
+  servers: "/assets/enterprise-servers.jpg",
   office: "/assets/enterprise-architecture.jpg",
 };
 
@@ -27,9 +27,17 @@ export const serviceAssets: Record<string, { src: string; alt: string }> = {
 };
 
 export const processAssets: Record<string, { src: string; alt: string }> = {
+  Discover: {
+    src: "/assets/process-discover.jpg",
+    alt: "3D lavender magnifying glass illustration on a circular pedestal",
+  },
   Plan: {
     src: "/assets/process-plan.jpg",
     alt: "3D lavender clipboard and roadmap illustration on a circular pedestal",
+  },
+  Deliver: {
+    src: "/assets/process-deliver.jpg",
+    alt: "3D lavender precision gears and infrastructure layers on a circular pedestal",
   },
   Support: {
     src: "/assets/process-support.jpg",

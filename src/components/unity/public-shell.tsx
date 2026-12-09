@@ -18,6 +18,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";
 import { demoAnswer, services, solutions } from "@/lib/demo-data";
+import { chatAssistantFn } from "@/lib/cms";
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobile, setMobile] = useState(false);
@@ -217,23 +218,46 @@ export function PublicShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+type ChatMessage = {
+  role: "user" | "assistant";
+  text: string;
+  sources?: { title: string; url: string }[];
+};
+
 function ChatPanel({ onClose }: { onClose: () => void }) {
   const { collections } = useDemo();
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
       text: "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
     },
   ]);
   const [input, setInput] = useState("");
-  function send(text: string) {
-    if (!text.trim()) return;
-    setMessages((prev) => [
-      ...prev,
-      { role: "user", text },
-      { role: "assistant", text: demoAnswer(text, collections.knowledge) },
-    ]);
+  const [pending, setPending] = useState(false);
+  const [mode, setMode] = useState<"live" | "rag-local">("rag-local");
+
+  async function send(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || pending) return;
+    const history = messages.map((m) => ({ role: m.role, text: m.text }));
+    setMessages((prev) => [...prev, { role: "user", text: trimmed }]);
     setInput("");
+    setPending(true);
+    try {
+      const res = await chatAssistantFn({ data: { message: trimmed, history } });
+      setMode(res.mode);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: res.reply, sources: res.sources },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", text: demoAnswer(trimmed, collections.knowledge) },
+      ]);
+    } finally {
+      setPending(false);
+    }
   }
   return (
     <section className="chat-panel" aria-label="Unity AI Assistant">
@@ -251,16 +275,26 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
       </div>
       <div className="chat-messages">
         {messages.map((m, i) => (
-          <p key={i} className={`chat-message ${m.role}`}>
-            {m.text}
-          </p>
+          <div key={i} className={`chat-message ${m.role}`}>
+            <p>{m.text}</p>
+            {m.sources && m.sources.length > 0 && (
+              <div className="chat-sources">
+                {m.sources.map((src) => (
+                  <Link key={src.url} to={src.url} onClick={onClose}>
+                    {src.title}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
+        {pending && <p className="chat-message assistant">Thinking…</p>}
       </div>
       <div className="chat-suggestions">
         {collections.knowledge
           .filter((r) => r.status === "Published")
           .map((q) => (
-            <button key={q.id} onClick={() => send(q.title)}>
+            <button key={q.id} onClick={() => void send(q.title)} disabled={pending}>
               {q.title}
               <ArrowRight size={13} />
             </button>
@@ -270,7 +304,7 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
         className="chat-form"
         onSubmit={(e) => {
           e.preventDefault();
-          send(input);
+          void send(input);
         }}
       >
         <input
@@ -278,12 +312,17 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
           placeholder="Ask us a question…"
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          disabled={pending}
         />
-        <button className="icon-button" aria-label="Send message" type="submit">
+        <button className="icon-button" aria-label="Send message" type="submit" disabled={pending}>
           <Send size={18} />
         </button>
       </form>
-      <small className="chat-disclaimer">Demo assistant · Predefined responses, not live AI</small>
+      <small className="chat-disclaimer">
+        {mode === "live"
+          ? "Unity RAG Agent · Live AI + CMS citations"
+          : "Unity RAG Agent · Grounded in CMS knowledge base"}
+      </small>
     </section>
   );
 }

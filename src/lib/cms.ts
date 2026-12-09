@@ -75,3 +75,12 @@ export const submitLeadFn = createServerFn({ method: "POST" })
     const collections = await store.upsertCollectionRecord("leads", data);
     return { collections };
   });
+
+export const chatAssistantFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: { message: string; history?: { role: "user" | "assistant"; text: string }[] }) => data,
+  )
+  .handler(async ({ data }) => {
+    const chat = await import("./chat.server");
+    return chat.generateChatReply(data.message, data.history ?? []);
+  });

@@ -9,7 +9,7 @@ const DB_FILE = path.join(DB_DIR, "cms-db.json");
 let memoryFallback: Record<Collection, DemoRecord[]> | null = null;
 
 function cloneInitial(): Record<Collection, DemoRecord[]> {
-  return JSON.parse(JSON.stringify(initialCollections)) as Record<Collection, DemoRecord[]>;
+  return initialCollections();
 }
 
 /** Read all CMS collections from the local JSON store (seeding on first run). */

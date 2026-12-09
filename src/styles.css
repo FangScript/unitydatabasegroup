@@ -1305,6 +1305,30 @@ p {
   background: var(--secondary);
   align-self: flex-end;
 }
+.chat-message > p {
+  font-size: inherit;
+  color: inherit;
+  margin: 0;
+  line-height: 1.55;
+}
+.chat-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.chat-sources a {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--primary);
+}
+.chat-sources a:hover {
+  background: var(--secondary);
+}
 .chat-suggestions {
   padding: 0 15px 12px;
   display: grid;
