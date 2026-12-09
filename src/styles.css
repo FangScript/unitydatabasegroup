@@ -239,12 +239,14 @@
 }
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 body {
   margin: 0;
   font-family: var(--font-body);
   font-size: 14px;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 button,
 input,
@@ -1912,8 +1914,11 @@ label > span {
   }
 }
 @media (min-width: 1500px) {
+  .container {
+    max-width: 1280px;
+  }
   .hero-grid {
-    min-height: 530px;
+    min-height: 550px;
   }
   .hero-copy h1 {
     font-size: 49px;
@@ -2130,7 +2135,15 @@ label > span {
     gap: 30px;
   }
   .contact-grid {
+    grid-template-columns: 1fr;
     gap: 35px;
+  }
+  .process-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+  .process-grid > .visual-reveal::after {
+    display: none;
   }
   .article-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -2214,9 +2227,11 @@ label > span {
     margin: 0;
   }
   .hero-image {
-    margin: -10px 0 0 -20px;
-    width: 370px;
-    height: 320px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 370px;
+    height: auto;
+    max-height: 300px;
     object-fit: contain;
   }
   .floating-features {
@@ -2393,8 +2408,13 @@ label > span {
   }
   .chat-panel {
     width: calc(100% - 34px);
+    max-height: calc(100dvh - 104px);
     right: 17px;
     bottom: 76px;
+  }
+  .chat-messages {
+    max-height: 36dvh;
+    overflow-y: auto;
   }
   .page-intro {
     padding: 42px 0;
@@ -2543,6 +2563,43 @@ label > span {
   .form-grid textarea {
     font-size: 11px;
     padding: 10px;
+  }
+}
+@media (max-width: 440px) {
+  .container {
+    width: calc(100% - 28px);
+  }
+  .hero-copy h1 {
+    font-size: 31px;
+  }
+  .hero-visual {
+    height: auto;
+    padding-bottom: 18px;
+  }
+  .floating-features {
+    position: static;
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .feature-card {
+    min-width: 0;
+  }
+  .service-grid,
+  .process-grid,
+  .values-grid,
+  .home-case-card,
+  .footer-grid,
+  .form-grid,
+  .case-outcomes {
+    grid-template-columns: 1fr;
+  }
+  .about-technology .technology-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-contact {
+    grid-column: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
