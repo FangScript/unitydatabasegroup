@@ -27,14 +27,7 @@ export function Logo({ small = false }: { small?: boolean }) {
           strokeWidth="5.2"
           strokeLinecap="round"
         />
-        <circle
-          cx="20"
-          cy="18"
-          r="5.2"
-          fill="none"
-          stroke="var(--logo-light)"
-          strokeWidth="4.2"
-        />
+        <circle cx="20" cy="18" r="5.2" fill="none" stroke="var(--logo-light)" strokeWidth="4.2" />
       </svg>
       <span>
         <strong>Unity</strong>
@@ -74,10 +67,7 @@ export function ConsultationBanner() {
         preserveAspectRatio="none"
         aria-hidden="true"
       >
-        <path
-          d="M0 155C220 95 410 195 660 120s360-55 520 15v85H0Z"
-          fill="oklch(1 0 0 / 0.06)"
-        />
+        <path d="M0 155C220 95 410 195 660 120s360-55 520 15v85H0Z" fill="oklch(1 0 0 / 0.06)" />
         <path
           d="M0 178C260 125 460 210 740 140s300-40 440 20"
           fill="none"

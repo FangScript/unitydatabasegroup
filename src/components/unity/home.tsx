@@ -131,86 +131,93 @@ export function HomePage() {
     <>
       <HeroMotion>
         <section className="home-hero">
-        <div className="hero-grid container">
-          <div className="hero-copy">
-            <span className="hero-badge">
-              <Sparkles size={12} />
-              Unified Data. Unlimited Possibilities.
-            </span>
-            <h1>
-              Reliable databases.
-              <br />
-              <span>A stronger business.</span>
-            </h1>
-            <p>
-              Expert database and cloud consulting services that improve performance, strengthen
-              security, and prepare your business for what’s next.
-            </p>
-            <div className="hero-buttons">
-              <Link to="/contact" className="button">
-                Get a Consultation <ArrowUpRight size={17} />
-              </Link>
-              <Link to="/services" className="button button-outline">
-                Explore Our Services <ArrowRight size={16} />
-              </Link>
-            </div>
-            <div className="hero-assurance">
-              <span>
-                <Check size={14} />
-                Built around your business
+          <div className="hero-grid container">
+            <div className="hero-copy">
+              <span className="hero-badge">
+                <Sparkles size={12} />
+                Unified Data. Unlimited Possibilities.
               </span>
-              <span>
-                <Check size={14} />
-                Expert-led. Outcome-focused.
-              </span>
+              <h1>
+                Reliable databases.
+                <br />
+                <span>A stronger business.</span>
+              </h1>
+              <p>
+                Expert database and cloud consulting services that improve performance, strengthen
+                security, and prepare your business for what’s next.
+              </p>
+              <div className="hero-buttons">
+                <Link to="/contact" className="button">
+                  Get a Consultation <ArrowUpRight size={17} />
+                </Link>
+                <Link to="/services" className="button button-outline">
+                  Explore Our Services <ArrowRight size={16} />
+                </Link>
+              </div>
+              <div className="hero-assurance">
+                <span>
+                  <Check size={14} />
+                  Built around your business
+                </span>
+                <span>
+                  <Check size={14} />
+                  Expert-led. Outcome-focused.
+                </span>
+              </div>
             </div>
+            <aside className="hero-visual" aria-label="Database and cloud expertise">
+              <img
+                src="/assets/hero-premium.png"
+                alt="Lavender database servers connected to a cloud"
+                width={1536}
+                height={1024}
+                fetchPriority="high"
+                className="hero-image"
+              />
+              <div className="floating-features">
+                <div className="feature-card">
+                  <Layers3 />
+                  <div>
+                    <strong>Higher Performance</strong>
+                    <span>Faster, reliable databases.</span>
+                  </div>
+                </div>
+                <div className="feature-card">
+                  <ShieldCheck />
+                  <div>
+                    <strong>Stronger Security</strong>
+                    <span>Protect your critical data.</span>
+                  </div>
+                </div>
+                <div className="feature-card">
+                  <ServiceIcon name="cloud" />
+                  <div>
+                    <strong>Cloud Ready</strong>
+                    <span>Plan, migrate and scale.</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
           </div>
-          <aside className="hero-visual" aria-label="Database and cloud expertise">
-            <img src="/assets/hero-premium.png" alt="Lavender database servers connected to a cloud" width={1536} height={1024} fetchPriority="high" className="hero-image" />
-            <div className="floating-features">
-              <div className="feature-card">
-                <Layers3 />
-                <div>
-                  <strong>Higher Performance</strong>
-                  <span>Faster, reliable databases.</span>
-                </div>
-              </div>
-              <div className="feature-card">
-                <ShieldCheck />
-                <div>
-                  <strong>Stronger Security</strong>
-                  <span>Protect your critical data.</span>
-                </div>
-              </div>
-              <div className="feature-card">
-                <ServiceIcon name="cloud" />
-                <div>
-                  <strong>Cloud Ready</strong>
-                  <span>Plan, migrate and scale.</span>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-        <svg
-          className="hero-wave"
-          viewBox="0 0 1440 110"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M0 50C250 100 420 0 670 60s460 25 770-35V110H0Z" fill="var(--wave-color)" />
-          <path
-            d="M0 65C280 130 460 20 720 80s490-20 720-40"
-            stroke="var(--wave-line)"
-            fill="none"
-          />
-          <path
-            d="M0 78C280 145 460 30 720 91s490-20 720-40"
-            stroke="var(--wave-line)"
-            fill="none"
-          />
-        </svg>
-      </section>
+          <svg
+            className="hero-wave"
+            viewBox="0 0 1440 110"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M0 50C250 100 420 0 670 60s460 25 770-35V110H0Z" fill="var(--wave-color)" />
+            <path
+              d="M0 65C280 130 460 20 720 80s490-20 720-40"
+              stroke="var(--wave-line)"
+              fill="none"
+            />
+            <path
+              d="M0 78C280 145 460 30 720 91s490-20 720-40"
+              stroke="var(--wave-line)"
+              fill="none"
+            />
+          </svg>
+        </section>
       </HeroMotion>
       <section className="stats-section" hidden>
         <div className="container stats-grid">

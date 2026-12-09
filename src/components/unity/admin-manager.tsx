@@ -860,7 +860,15 @@ function EditorModal({
                     </div>
                   )}
                   <textarea
-                    aria-label={collection === "knowledge" ? "Answer" : collection === "testimonials" ? "Testimonial" : collection === "leads" ? "Inquiry Message" : "Main Content"}
+                    aria-label={
+                      collection === "knowledge"
+                        ? "Answer"
+                        : collection === "testimonials"
+                          ? "Testimonial"
+                          : collection === "leads"
+                            ? "Inquiry Message"
+                            : "Main Content"
+                    }
                     rows={collection === "pages" || collection === "blog-posts" ? 9 : 5}
                     value={draft.content}
                     onChange={(e) => set("content", e.target.value)}

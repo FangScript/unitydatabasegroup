@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Unity frontend architecture
+
 - Keep actual public pages in file-based TanStack routes and shared presentation in `src/components/unity`; parent routes render Outlet so detail pages remain reachable.
 - The Phase 1 demo uses a root React context for temporary CRUD and demonstration login; no browser persistence or production auth because this is client-approval-only software.
 - Keep seed records and pure demo rules in `src/lib/demo-data.ts`, with rule tests in `src/test`; public and admin screens share context so demo edits are consistent.
