@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import {
+  ADMIN_EMAIL,
+  createSessionToken,
+  verifyAdminCredentials,
+  verifySessionToken,
+} from "@/lib/cms-store.server";
+
+describe("Phase 2 CMS server auth", () => {
+  it("verifies valid admin credentials case-insensitively on email", () => {
+    expect(verifyAdminCredentials(ADMIN_EMAIL.toUpperCase(), "UnityAdmin2026!")).toBe(true);
+    expect(verifyAdminCredentials(ADMIN_EMAIL, "wrong-password")).toBe(false);
+    expect(verifyAdminCredentials("other@example.com", "UnityAdmin2026!")).toBe(false);
+  });
+
+  it("signs and verifies HMAC session tokens", () => {
+    const token = createSessionToken(ADMIN_EMAIL);
+    expect(verifySessionToken(token)).toBe(ADMIN_EMAIL);
+    expect(verifySessionToken(`${token}tampered`)).toBeNull();
+    expect(verifySessionToken(undefined)).toBeNull();
+  });
+});

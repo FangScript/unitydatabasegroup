@@ -40,12 +40,16 @@ export const adminItems = [
   { section: "settings", title: "Settings", Icon: Settings2 },
 ];
 export function AdminShell() {
-  const { loggedIn, setLoggedIn } = useDemo();
+  const { loggedIn, adminEmail, login, logout } = useDemo();
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [notifications, setNotifications] = useState(false);
   const [profile, setProfile] = useState(false);
   const [search, setSearch] = useState("");
+  const [email, setEmail] = useState("admin@unitydatabasegroup.com");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const hydrated = useHydrated();
   const selected = path.split("/")[2] ?? "dashboard";
@@ -57,7 +61,7 @@ export function AdminShell() {
             <Logo />
           </Link>
           <div>
-            <span className="eyebrow">UNITY CMS · FRONTEND PRESENTATION</span>
+            <span className="eyebrow">UNITY CMS · PHASE 2</span>
             <h1>
               A beautiful website.
               <br />A simpler way to manage it.
@@ -69,9 +73,9 @@ export function AdminShell() {
             <div className="login-feature">
               <ShieldCheck size={22} />
               <span>
-                Explore the experience.
+                Server-backed CMS.
                 <br />
-                <strong>No production services connected.</strong>
+                <strong>Signed sessions &amp; persistent storage enabled.</strong>
               </span>
             </div>
           </div>
@@ -82,28 +86,58 @@ export function AdminShell() {
             <Database size={27} />
           </span>
           <h2>Welcome to Unity CMS</h2>
-          <p>Explore your website’s management experience.</p>
+          <p>Sign in to manage your website content and leads.</p>
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              setLoggedIn(true);
+              setAuthError("");
+              setSubmitting(true);
+              try {
+                const res = await login(email, password);
+                if (!res.ok) {
+                  setAuthError(res.error ?? "Invalid email or password.");
+                }
+              } catch {
+                setAuthError("Unable to reach authentication server.");
+              } finally {
+                setSubmitting(false);
+              }
             }}
           >
             <label>
-              Demo Email
-              <input type="email" defaultValue="admin@example.com" autoComplete="off" required />
+              Admin Email
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                required
+              />
             </label>
             <label>
-              Demo Password
-              <input type="password" defaultValue="unity-demo" autoComplete="off" required />
+              Password
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter admin password"
+                autoComplete="current-password"
+                required
+              />
             </label>
-            <button type="submit" className="button" disabled={!hydrated}>
-              Enter Demo Dashboard <ArrowUpRight size={17} />
+            {authError && (
+              <p role="alert" style={{ color: "var(--destructive)", fontSize: "12px", margin: 0 }}>
+                {authError}
+              </p>
+            )}
+            <button type="submit" className="button" disabled={!hydrated || submitting}>
+              {submitting ? "Signing In..." : "Sign In to Dashboard"} <ArrowUpRight size={17} />
             </button>
           </form>
           <div className="login-disclaimer">
-            Demonstration login only. Any valid email and nonempty password work. This is not real
-            authentication. Changes reset on refresh.
+            Authenticated CMS session. Configure <code>ADMIN_EMAIL</code> /{" "}
+            <code>ADMIN_PASSWORD</code> in your environment (default local password:{" "}
+            <code>UnityAdmin2026!</code>).
           </div>
           <Link to="/" className="text-link">
             Back to Website <ArrowUpRight size={14} />
@@ -267,16 +301,16 @@ export function AdminShell() {
               </button>
               {profile && (
                 <div className="topbar-popover">
-                  <strong>Demo Administrator</strong>
-                  <span>admin@example.com</span>
+                  <strong>Administrator</strong>
+                  <span>{adminEmail ?? "admin@unitydatabasegroup.com"}</span>
                   <button
                     onClick={() => {
-                      setLoggedIn(false);
+                      void logout();
                       setProfile(false);
                     }}
                   >
                     <LogOut size={15} />
-                    Exit Demo
+                    Sign Out
                   </button>
                 </div>
               )}
@@ -287,8 +321,8 @@ export function AdminShell() {
           <Outlet />
         </div>
         <footer className="admin-footer">
-          <span>Unity CMS · Client presentation</span>
-          <span>Sample data · Session-only changes · No production connections</span>
+          <span>Unity CMS · Phase 2</span>
+          <span>Signed session · Persistent server store</span>
         </footer>
       </div>
     </div>
