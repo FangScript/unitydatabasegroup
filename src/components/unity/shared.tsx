@@ -13,11 +13,28 @@ export function Logo({ small = false }: { small?: boolean }) {
   return (
     <span className={`unity-logo ${small ? "small" : ""}`}>
       <svg viewBox="0 0 40 44" aria-hidden="true">
-        <path d="M20 2 38 12 20 22 2 12Z" fill="var(--logo-light)" />
-        <path d="M2 12 20 22 20 42 2 32Z" fill="var(--primary)" />
-        <path d="M20 22 38 12 38 32 20 42Z" fill="var(--deep-purple)" />
-        <path d="m7 13 13-7 13 7-13 7Z" fill="var(--logo-highlight)" />
-        <path d="M20 22v20" stroke="var(--primary-foreground)" strokeOpacity=".3" />
+        <path
+          d="M 6 4 V 25 C 6 34 12 38 18 38 C 23 38 25 34 25 25 V 15"
+          fill="none"
+          stroke="var(--deep-purple)"
+          strokeWidth="5.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M 34 4 V 25 C 34 34 28 38 22 38 C 17 38 15 34 15 25 V 15"
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth="5.2"
+          strokeLinecap="round"
+        />
+        <circle
+          cx="20"
+          cy="18"
+          r="5.2"
+          fill="none"
+          stroke="var(--logo-light)"
+          strokeWidth="4.2"
+        />
       </svg>
       <span>
         <strong>Unity</strong>
@@ -51,6 +68,26 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 export function ConsultationBanner() {
   return (
     <section className="consultation-banner container">
+      <svg
+        className="consultation-waves"
+        viewBox="0 0 1180 220"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 155C220 95 410 195 660 120s360-55 520 15v85H0Z"
+          fill="oklch(1 0 0 / 0.06)"
+        />
+        <path
+          d="M0 178C260 125 460 210 740 140s300-40 440 20"
+          fill="none"
+          stroke="oklch(0.93 0.05 308 / 0.22)"
+          strokeWidth="1.5"
+        />
+        <circle cx="940" cy="48" r="3" fill="oklch(0.93 0.05 308 / 0.35)" />
+        <circle cx="1015" cy="82" r="2" fill="oklch(0.93 0.05 308 / 0.25)" />
+        <circle cx="875" cy="95" r="2.5" fill="oklch(0.93 0.05 308 / 0.25)" />
+      </svg>
       <Layers3 size={50} strokeWidth={1.2} />
       <h2>
         Let’s Solve Your

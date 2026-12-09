@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useDemo } from "./demo-context";
 import { ConsultationBanner, PageIntro, SectionLabel, ServiceIcon } from "./shared";
 import { ServiceCards, TechnologyGrid } from "./home";
-import { DemoImage } from "./media";
+import { DemoImage, processAssets } from "./media";
 import { services, solutions, filterRecords, validateInquiry, record } from "@/lib/demo-data";
 import { toast } from "sonner";
 import { Reveal } from "./visual-motion";
@@ -88,26 +88,53 @@ export function Process() {
             {
               title: "Discover",
               text: "We listen to your priorities and assess your current environment.",
+              icon: "search",
             },
             {
               title: "Plan",
               text: "We develop a clear, practical roadmap tailored to your business.",
+              icon: "plan",
             },
             {
               title: "Deliver",
               text: "Our specialists work alongside your team to make change happen.",
+              icon: "layers",
             },
             {
               title: "Support",
               text: "We stay engaged to keep your systems healthy and moving forward.",
+              icon: "support",
             },
-          ].map((s, i) => (
-            <Reveal key={s.title} delay={i * .12}>
-              <span className="step-number">0{i + 1}</span>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-            </Reveal>
-          ))}
+          ].map((s, i) => {
+            const asset = processAssets[s.title];
+            return (
+              <Reveal key={s.title} delay={i * 0.12}>
+                <span className="step-number">0{i + 1}</span>
+                {asset ? (
+                  <div className="process-media">
+                    <img
+                      src={asset.src}
+                      alt={asset.alt}
+                      width={96}
+                      height={96}
+                      loading="lazy"
+                      className="process-illustration"
+                    />
+                  </div>
+                ) : (
+                  <div className="process-media process-badge" aria-hidden="true">
+                    {s.icon === "search" ? (
+                      <Search size={28} strokeWidth={1.7} />
+                    ) : (
+                      <ServiceIcon name="layers" size={28} />
+                    )}
+                  </div>
+                )}
+                <h3>{s.title}</h3>
+                <p>{s.text}</p>
+              </Reveal>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -532,7 +559,7 @@ export function ContactPage() {
               <MapPin size={21} />
               <div>
                 <strong>Company Location</strong>
-                <p>To be confirmed by the client.</p>
+                <p>2004 State Room Dr., Stafford, VA 22554</p>
               </div>
             </span>
           </div>

@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";
 import { demoAnswer, services, solutions } from "@/lib/demo-data";
@@ -21,6 +22,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobile, setMobile] = useState(false);
   const [chat, setChat] = useState(false);
+  const reduced = useReducedMotion();
   const hydrated = useHydrated();
   if (pathname.startsWith("/admin")) return children;
   return (
@@ -131,6 +133,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link to="/" aria-label="Unity home">
               <Logo />
             </Link>
+            <p className="footer-slogan">Unified Data. Unlimited Possibilities.</p>
             <p>
               Database and cloud consulting services that improve performance, strengthen security,
               and prepare your business for what’s next.
@@ -166,7 +169,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             </span>
             <span>
               <MapPin size={14} />
-              Global client support
+              2004 State Room Dr., Stafford, VA 22554
             </span>
             <small>Sample information · Not verified</small>
           </div>
@@ -188,15 +191,27 @@ export function PublicShell({ children }: { children: ReactNode }) {
       </footer>
       {hydrated && (
         <>
-          <button
+          <motion.button
             className="chat-launcher"
             aria-label={chat ? "Close Unity AI Assistant" : "Open Unity AI Assistant"}
             onClick={() => setChat(!chat)}
+            {...(reduced ? {} : { whileHover: { scale: 1.08 }, whileTap: { scale: 0.94 } })}
           >
             {chat ? <X size={24} /> : <MessageCircle size={26} />}
             <span className="chat-indicator" />
-          </button>
-          {chat && <ChatPanel onClose={() => setChat(false)} />}
+          </motion.button>
+          <AnimatePresence>
+            {chat && (
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: 14, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.97 }}
+                transition={{ duration: reduced ? 0 : 0.22 }}
+              >
+                <ChatPanel onClose={() => setChat(false)} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </>
       )}
     </div>

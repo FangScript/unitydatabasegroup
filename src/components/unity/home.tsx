@@ -16,7 +16,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useDemo } from "./demo-context";
 import { ConsultationBanner, SectionLabel, ServiceIcon } from "./shared";
-import { DemoImage } from "./media";
+import { DemoImage, serviceAssets } from "./media";
+import { HeroMotion, Reveal } from "./visual-motion";
 import { services } from "@/lib/demo-data";
 export function TechnologyGrid() {
   const platforms = [
@@ -55,18 +56,36 @@ export function ServiceCards({ all = false }: { all?: boolean }) {
       {collections.services
         .filter((r) => r.status === "Published")
         .slice(0, all ? 100 : 4)
-        .map((s) => (
-          <article className="service-card" key={s.id}>
-            <span className="service-icon">
-              <ServiceIcon name={services.find((r) => r.slug === s.id)?.icon ?? "database"} />
-            </span>
-            <h3>{s.title}</h3>
-            <p>{s.content}</p>
-            <Link to="/services/$slug" params={{ slug: s.id }} className="text-link">
-              Learn More <ArrowRight size={16} />
-            </Link>
-          </article>
-        ))}
+        .map((s, i) => {
+          const asset = serviceAssets[s.id];
+          return (
+            <Reveal key={s.id} delay={i * 0.08}>
+              <article className="service-card">
+                {asset ? (
+                  <div className="service-illustration-wrap">
+                    <img
+                      src={asset.src}
+                      alt={asset.alt}
+                      width={320}
+                      height={220}
+                      loading="lazy"
+                      className="service-illustration"
+                    />
+                  </div>
+                ) : (
+                  <span className="service-icon">
+                    <ServiceIcon name={services.find((r) => r.slug === s.id)?.icon ?? "database"} />
+                  </span>
+                )}
+                <h3>{s.title}</h3>
+                <p>{s.content}</p>
+                <Link to="/services/$slug" params={{ slug: s.id }} className="text-link">
+                  Learn More <ArrowRight size={16} />
+                </Link>
+              </article>
+            </Reveal>
+          );
+        })}
     </div>
   );
 }
@@ -110,12 +129,13 @@ export function HomePage() {
   const study = collections["case-studies"].find((r) => r.status === "Published");
   return (
     <>
-      <section className="home-hero">
+      <HeroMotion>
+        <section className="home-hero">
         <div className="hero-grid container">
           <div className="hero-copy">
             <span className="hero-badge">
               <Sparkles size={12} />
-              Database & Cloud Consulting
+              Unified Data. Unlimited Possibilities.
             </span>
             <h1>
               Reliable databases.
@@ -191,6 +211,7 @@ export function HomePage() {
           />
         </svg>
       </section>
+      </HeroMotion>
       <section className="stats-section" hidden>
         <div className="container stats-grid">
           {[
