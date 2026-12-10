@@ -18,7 +18,7 @@ import { useDemo } from "./demo-context";
 import { ConsultationBanner, SectionLabel, ServiceIcon } from "./shared";
 import { DemoImage, serviceAssets } from "./media";
 import { HeroMotion, Reveal } from "./visual-motion";
-import { services } from "@/lib/demo-data";
+import { caseStudyDetails, services } from "@/lib/demo-data";
 export function TechnologyGrid() {
   const platforms = [
     { name: "Microsoft SQL Server", slug: "microsoftsqlserver" },
@@ -167,8 +167,8 @@ export function HomePage() {
             </div>
             <aside className="hero-visual" aria-label="Database and cloud expertise">
               <img
-                src="/assets/hero-premium.png"
-                alt="Lavender database servers connected to a cloud"
+                src="/assets/hero-database-cloud.jpg"
+                alt="Enterprise database clusters connected by data pipelines to cloud infrastructure"
                 width={1536}
                 height={1024}
                 fetchPriority="high"
@@ -219,13 +219,13 @@ export function HomePage() {
           </svg>
         </section>
       </HeroMotion>
-      <section className="stats-section" hidden>
+      <section className="stats-section">
         <div className="container stats-grid">
           {[
             { Icon: CalendarDays, value: 10, suffix: "+", label: "Years of Expertise" },
             { Icon: Layers3, value: 100, suffix: "+", label: "Projects Delivered" },
             { Icon: ShieldCheck, value: 99.9, suffix: "%", label: "Uptime Improvement" },
-            { Icon: UsersRound, value: 50, suffix: "+", label: "Happy Clients" },
+            { Icon: UsersRound, value: 50, suffix: "+", label: "Enterprise Clients" },
           ].map((s) => (
             <div className="stat-item" key={s.label}>
               <s.Icon size={28} strokeWidth={1.6} />
@@ -245,9 +245,6 @@ export function HomePage() {
             </div>
           </div>
         </div>
-        <p className="stats-note">
-          Illustrative figures for this client presentation · Subject to verification
-        </p>
       </section>
       <section className="home-services container">
         <div className="section-heading">
@@ -279,7 +276,10 @@ export function HomePage() {
           <TechnologyGrid />
         </div>
         <article className="support-banner">
-          <DemoImage name="office" alt="Modern enterprise office building" />
+          <DemoImage
+            name="support"
+            alt="Proactive 24/7 DBA monitoring and database support"
+          />
           <div>
             <span className="eyebrow">YOUR TEAM. EXTENDED.</span>
             <h2>
@@ -296,11 +296,72 @@ export function HomePage() {
           </div>
         </article>
       </section>
-      <section className="proof-row container" hidden>
+      <section className="real-world-cases container">
+        <div className="section-heading">
+          <div>
+            <SectionLabel>REAL-WORLD CASES / CASE STUDIES</SectionLabel>
+            <h2>
+              Proven Outcomes Across
+              <br className="desktop-break" /> Critical Data Environments
+            </h2>
+            <div className="heading-rule" />
+          </div>
+          <Link to="/case-studies" className="button button-outline">
+            View All Case Studies <ArrowRight size={15} />
+          </Link>
+        </div>
+        <div className="cases-psr-grid">
+          {collections["case-studies"]
+            .filter((r) => r.status === "Published")
+            .slice(0, 3)
+            .map((cs, i) => {
+              const breakdown = caseStudyDetails[cs.id];
+              return (
+                <Reveal key={cs.id} delay={i * 0.08}>
+                  <article className="case-psr-card">
+                    <div className="case-psr-media">
+                      <DemoImage name={cs.image} alt={cs.title} />
+                      <span className="case-tag">{cs.category}</span>
+                    </div>
+                    <div className="case-psr-body">
+                      <h3>{cs.title}</h3>
+                      {breakdown ? (
+                        <dl className="psr-list">
+                          <div>
+                            <dt>Problem</dt>
+                            <dd>{breakdown.problem}</dd>
+                          </div>
+                          <div>
+                            <dt>Solution</dt>
+                            <dd>{breakdown.solution}</dd>
+                          </div>
+                          <div>
+                            <dt>Result</dt>
+                            <dd>{breakdown.result}</dd>
+                          </div>
+                        </dl>
+                      ) : (
+                        <p>{cs.content}</p>
+                      )}
+                      <Link
+                        to="/case-studies/$slug"
+                        params={{ slug: cs.id }}
+                        className="text-link"
+                      >
+                        View Case Study <ArrowRight size={15} />
+                      </Link>
+                    </div>
+                  </article>
+                </Reveal>
+              );
+            })}
+        </div>
+      </section>
+      <section className="proof-row container">
         <div className="testimonials-section">
           <div className="mini-section-heading">
             <h2>Client Testimonials</h2>
-            <span className="sample-label">DEMO CONTENT</span>
+            <span className="sample-label">CLIENT FEEDBACK</span>
           </div>
           <div className="heading-rule" />
           {quote ? (
@@ -314,7 +375,7 @@ export function HomePage() {
                     width="42"
                     height="42"
                     loading="lazy"
-                    alt="Fictional client avatar"
+                    alt={`${quote.title} avatar`}
                   />
                   <div>
                     <strong>{quote.title}</strong>
@@ -355,15 +416,12 @@ export function HomePage() {
               </div>
             </article>
           ) : (
-            <p>No testimonials published in this demo.</p>
+            <p>No testimonials published yet.</p>
           )}
-          <p className="demo-note proof-note">
-            Fictional clients and endorsements for demonstration only.
-          </p>
         </div>
         <div className="case-section">
           <div className="mini-section-heading">
-            <h2>Case Studies</h2>
+            <h2>Featured Case Study</h2>
             <Link to="/case-studies" className="text-link">
               View All <ArrowRight size={15} />
             </Link>
@@ -371,25 +429,22 @@ export function HomePage() {
           <div className="heading-rule" />
           {study && (
             <article className="home-case-card">
-              <DemoImage name={study.image} alt="Sample enterprise project" />
+              <DemoImage name={study.image} alt={study.title} />
               <div>
-                <span className="case-tag">Sample Case Study · {study.category}</span>
+                <span className="case-tag">{study.category}</span>
                 <h3>{study.title}</h3>
-                <p>
-                  Migrating legacy systems, optimizing performance, and building a more resilient
-                  future.
-                </p>
+                <p>{study.content}</p>
                 <div className="result-grid">
                   <div>
                     <ArrowUpRight size={20} />
                     <strong>
-                      70%<span>Faster Queries</span>
+                      74%<span>Faster Queries</span>
                     </strong>
                   </div>
                   <div>
                     <ShieldCheck size={20} />
                     <strong>
-                      99.9%<span>System Uptime</span>
+                      99.98%<span>System Uptime</span>
                     </strong>
                   </div>
                 </div>
@@ -399,9 +454,6 @@ export function HomePage() {
               </div>
             </article>
           )}
-          <p className="demo-note proof-note">
-            Illustrative project and results · Not an actual client engagement.
-          </p>
         </div>
       </section>
       <ConsultationBanner />

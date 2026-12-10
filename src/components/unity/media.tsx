@@ -1,7 +1,12 @@
 export const images = {
   servers: "/assets/enterprise-servers.jpg",
   office: "/assets/enterprise-architecture.jpg",
-};
+  hero: "/assets/hero-database-cloud.jpg",
+  support: "/assets/dba-support-banner.jpg",
+  "case-healthcare": "/assets/case-healthcare.jpg",
+  "case-finance": "/assets/case-finance.jpg",
+  "case-retail": "/assets/case-retail.jpg",
+} as const;
 
 export const serviceAssets: Record<string, { src: string; alt: string }> = {
   "database-performance": {
@@ -23,6 +28,33 @@ export const serviceAssets: Record<string, { src: string; alt: string }> = {
   "ongoing-dba-support": {
     src: "/assets/service-support.jpg",
     alt: "3D server rack with monitoring laptop, support headset, and maintenance gear",
+  },
+};
+
+export const solutionAssets: Record<string, { src: string; alt: string }> = {
+  "database-management": {
+    src: "/assets/enterprise-servers.jpg",
+    alt: "Enterprise database cluster and managed infrastructure",
+  },
+  "cloud-migration": {
+    src: "/assets/service-cloud.jpg",
+    alt: "Cloud migration architecture connecting database cylinders to cloud nodes",
+  },
+  "data-security": {
+    src: "/assets/service-security.jpg",
+    alt: "Protected database cylinders with translucent security shield and padlock",
+  },
+  "database-modernization": {
+    src: "/assets/hero-database-cloud.jpg",
+    alt: "Modernized cloud-native database platform and data pipelines",
+  },
+  "performance-optimization": {
+    src: "/assets/service-performance.jpg",
+    alt: "Database performance tuning and latency optimization visual",
+  },
+  "business-intelligence": {
+    src: "/assets/service-insights.jpg",
+    alt: "Business intelligence dashboard with analytics charts and KPI models",
   },
 };
 
@@ -56,12 +88,13 @@ export function DemoImage({
   className?: string;
   priority?: boolean;
 }) {
+  const src = (images as Record<string, string>)[name] ?? name;
   return (
     <img
-      src={name === "servers" ? images.servers : name === "office" ? images.office : name}
+      src={src}
       alt={alt}
-      width={name === "servers" ? 1536 : 1408}
-      height={name === "servers" ? 1024 : 768}
+      width={name === "servers" || name === "hero" ? 1536 : 1408}
+      height={name === "servers" || name === "hero" ? 1024 : 768}
       className={className}
       {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
     />
