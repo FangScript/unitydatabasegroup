@@ -22,9 +22,10 @@ import {
   X,
   ShieldCheck,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDemo } from "./demo-context";
 import { Logo } from "./shared";
+import { listNotificationsFn, markNotificationReadFn } from "@/lib/cms";
 export const adminItems = [
   { section: "dashboard", title: "Dashboard", Icon: LayoutDashboard },
   { section: "pages", title: "Pages", Icon: Files },
@@ -37,15 +38,42 @@ export const adminItems = [
   { section: "knowledge", title: "Chatbot Knowledge", Icon: Bot },
   { section: "leads", title: "Leads & Inquiries", Icon: ContactRound },
   { section: "users", title: "Users & Roles", Icon: UsersRound },
+  { section: "audit", title: "Audit Logs", Icon: ShieldCheck },
   { section: "settings", title: "Settings", Icon: Settings2 },
 ];
 export function AdminShell() {
-  const { loggedIn, adminEmail, login, logout } = useDemo();
+  const { collections, loggedIn, adminEmail, adminRole, login, logout } = useDemo();
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [notifications, setNotifications] = useState(false);
+  const [notifItems, setNotifItems] = useState<
+    {
+      id: string;
+      category: string;
+      title: string;
+      message: string;
+      linkUrl: string;
+      readAt: string | null;
+    }[]
+  >([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [profile, setProfile] = useState(false);
   const [search, setSearch] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchRef.current?.focus();
+      } else if (e.key === "Escape" && document.activeElement === searchRef.current) {
+        setSearch("");
+        searchRef.current?.blur();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -53,6 +81,21 @@ export function AdminShell() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const hydrated = useHydrated();
   const selected = path.split("/")[2] ?? "dashboard";
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    let active = true;
+    listNotificationsFn()
+      .then((res) => {
+        if (!active) return;
+        setNotifItems(res.items);
+        setUnreadCount(res.unreadCount);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [loggedIn, collections]);
   if (!loggedIn)
     return (
       <div className="admin-login">
@@ -187,8 +230,8 @@ export function AdminShell() {
           <div>
             <Database size={21} />
             <span>
-              <strong>Unity CMS v1.0</strong>
-              <small>Enterprise Demo Edition</small>
+              <strong>Unity CMS 2.0</strong>
+              <small>PostgreSQL Edition</small>
             </span>
           </div>
           <Link to="/" className="sidebar-website">
@@ -223,6 +266,7 @@ export function AdminShell() {
           <div className="admin-global-search">
             <Search size={15} />
             <input
+              ref={searchRef}
               aria-label="Search admin navigation"
               placeholder="Search anything…"
               value={search}
@@ -263,12 +307,70 @@ export function AdminShell() {
                 onClick={() => setNotifications(!notifications)}
               >
                 <Bell size={19} />
-                <i />
+                {unreadCount > 0 && <i />}
               </button>
               {notifications && (
-                <div className="topbar-popover">
-                  <strong>Notifications</strong>
-                  <p>3 sample inquiries are ready for review.</p>
+                <div className="topbar-popover" style={{ minWidth: "280px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                    }}
+                  >
+                    <strong>Notifications ({unreadCount})</strong>
+                    {unreadCount > 0 && (
+                      <button
+                        type="button"
+                        className="text-link"
+                        style={{ fontSize: "11px" }}
+                        onClick={async () => {
+                          const res = await markNotificationReadFn({ data: { all: true } });
+                          setNotifItems(res.items);
+                          setUnreadCount(res.unreadCount);
+                        }}
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {notifItems.length === 0 ? (
+                    <p>No notifications yet.</p>
+                  ) : (
+                    <div
+                      style={{ display: "grid", gap: "6px", maxHeight: "240px", overflowY: "auto" }}
+                    >
+                      {notifItems.slice(0, 6).map((n) => (
+                        <div
+                          key={n.id}
+                          style={{
+                            padding: "6px 8px",
+                            borderRadius: "6px",
+                            background: n.readAt ? "transparent" : "var(--background)",
+                            border: "1px solid var(--border)",
+                            fontSize: "11px",
+                          }}
+                        >
+                          <strong>{n.title}</strong>
+                          <p style={{ margin: "2px 0", fontSize: "10px" }}>{n.message}</p>
+                          {!n.readAt && (
+                            <button
+                              type="button"
+                              className="text-link"
+                              style={{ fontSize: "10px" }}
+                              onClick={async () => {
+                                const res = await markNotificationReadFn({ data: { id: n.id } });
+                                setNotifItems(res.items);
+                                setUnreadCount(res.unreadCount);
+                              }}
+                            >
+                              Mark read
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <Link
                     to="/admin/$section"
                     params={{ section: "leads" }}
@@ -277,7 +379,6 @@ export function AdminShell() {
                   >
                     View Leads <ArrowUpRight size={13} />
                   </Link>
-                  <small>Demonstration notifications</small>
                 </div>
               )}
             </div>
@@ -287,12 +388,22 @@ export function AdminShell() {
                 onClick={() => setProfile(!profile)}
                 aria-label="Admin account menu"
               >
-                <img
-                  src="https://i.pravatar.cc/64?img=47"
-                  alt="Demo admin avatar"
-                  width="32"
-                  height="32"
-                />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: "32px",
+                    height: "32px",
+                    borderRadius: "50%",
+                    display: "grid",
+                    placeItems: "center",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    background: "var(--primary)",
+                    color: "var(--primary-foreground)",
+                  }}
+                >
+                  {(adminEmail ?? "AD").slice(0, 2).toUpperCase()}
+                </span>
                 <span>
                   <strong>Admin</strong>
                   <small>Unity Database Group</small>
@@ -301,8 +412,8 @@ export function AdminShell() {
               </button>
               {profile && (
                 <div className="topbar-popover">
-                  <strong>Administrator</strong>
-                  <span>{adminEmail ?? "admin@unitydatabasegroup.com"}</span>
+                  <strong>{adminRole ?? "Administrator"}</strong>
+                  <span>{adminEmail ?? ""}</span>
                   <button
                     onClick={() => {
                       void logout();

@@ -1,6 +1,9 @@
 import { demoAnswer, services, solutions } from "./demo-data";
 import { readPublishedKnowledgeCorpus } from "../db/repositories/knowledge.repository";
 import { isDevLocalMode, readDevCollections } from "./dev-local-store.server";
+import { getDb } from "../db/client.server";
+import { chatLogs } from "../db/schema";
+import { desc } from "drizzle-orm";
 
 export type ChatTurn = {
   role: "user" | "assistant";
@@ -329,17 +332,42 @@ export async function generateChatReply(
   const systemPrompt = buildRagPrompt(contextDocs);
   const geminiKey = process.env["GEMINI_API_KEY"];
   const openaiKey = process.env["OPENAI_API_KEY"];
+  let errorMessage = "";
+
+  async function logChat(mode: "live" | "rag-local", provider: string, srcCount: number) {
+    if (isDevLocalMode()) return;
+    try {
+      await getDb()
+        .insert(chatLogs)
+        .values({
+          query: trimmed.slice(0, 500),
+          mode,
+          provider,
+          sourcesCount: srcCount,
+          errorMessage,
+        });
+    } catch {
+      // Never block user chat responses if logging fails.
+    }
+  }
 
   try {
     if (geminiKey) {
       const reply = await callGemini(geminiKey, systemPrompt, history, trimmed);
-      if (reply) return { reply, mode: "live", provider: "gemini", sources };
+      if (reply) {
+        await logChat("live", "gemini", sources.length);
+        return { reply, mode: "live", provider: "gemini", sources };
+      }
     }
     if (openaiKey) {
       const reply = await callOpenAI(openaiKey, systemPrompt, history, trimmed);
-      if (reply) return { reply, mode: "live", provider: "openai", sources };
+      if (reply) {
+        await logChat("live", "openai", sources.length);
+        return { reply, mode: "live", provider: "openai", sources };
+      }
     }
   } catch (err) {
+    errorMessage = err instanceof Error ? err.message : "Provider error";
     console.error("RAG AI provider error, falling back to local retrieval:", err);
   }
 
@@ -349,12 +377,41 @@ export async function generateChatReply(
     const synthesized = secondary
       ? `${primary.title}: ${primary.text} We can also help with ${secondary.title.toLowerCase()} — visit our Contact page to discuss your environment.`
       : `${primary.title}: ${primary.text}`;
+    await logChat("rag-local", "local", sources.length);
     return { reply: synthesized, mode: "rag-local", sources };
   }
 
+  await logChat("rag-local", "local", 1);
   return {
     reply: demoAnswer(trimmed, []),
     mode: "rag-local",
     sources: [{ title: "Services", url: "/services" }],
   };
+}
+
+/** Admin RAG playground diagnostics: returns corpus size, retrieved docs, and generated reply. */
+export async function inspectRagQuery(query: string) {
+  const corpus = await buildRagCorpus();
+  const retrieved = retrieveRelevantDocs(query, corpus, 4);
+  const reply = await generateChatReply(query, []);
+  return {
+    corpusCount: corpus.length,
+    retrieved: retrieved.map((d) => ({ id: d.id, kind: d.kind, title: d.title, url: d.url })),
+    ...reply,
+  };
+}
+
+/** Read recent chatbot usage & error logs (admin-only). */
+export async function getRecentChatLogs(limit = 20) {
+  if (isDevLocalMode()) return [];
+  const rows = await getDb().select().from(chatLogs).orderBy(desc(chatLogs.createdAt)).limit(limit);
+  return rows.map((r) => ({
+    id: r.id,
+    query: r.query,
+    mode: r.mode,
+    provider: r.provider,
+    sourcesCount: r.sourcesCount,
+    errorMessage: r.errorMessage,
+    createdAt: r.createdAt.toISOString(),
+  }));
 }

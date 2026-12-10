@@ -13,19 +13,27 @@ import {
   Sparkles,
   ArrowRight,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";
 import { demoAnswer, services, solutions } from "@/lib/demo-data";
-import { chatAssistantFn } from "@/lib/cms";
+import { chatAssistantFn, trackPageViewFn } from "@/lib/cms";
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [mobile, setMobile] = useState(false);
   const [chat, setChat] = useState(false);
   const reduced = useReducedMotion();
   const hydrated = useHydrated();
-  if (pathname.startsWith("/admin")) return children;
+  const isAdmin = pathname.startsWith("/admin");
+  const { siteSettings } = useDemo();
+
+  useEffect(() => {
+    if (!hydrated || isAdmin) return;
+    void trackPageViewFn({ data: { path: pathname } }).catch(() => {});
+  }, [hydrated, isAdmin, pathname]);
+
+  if (isAdmin) return children;
   return (
     <div className="public-site">
       <header className="site-header">
@@ -134,12 +142,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link to="/" aria-label="Unity home">
               <Logo />
             </Link>
-            <p className="footer-slogan">Unified Data. Unlimited Possibilities.</p>
+            <p className="footer-slogan">{siteSettings.tagline}</p>
             <p>
               Database and cloud consulting services that improve performance, strengthen security,
               and prepare your business for what’s next.
             </p>
-            <span className="demo-note">Client presentation · Frontend demo</span>
+            <span className="demo-note">{siteSettings.companyName}</span>
           </div>
           <div>
             <h3>Quick Links</h3>
@@ -155,24 +163,23 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link to="/insights">Insights & Resources</Link>
             <Link to="/contact">Contact</Link>
             <Link to="/admin">
-              Admin Demo <ArrowUpRight size={12} />
+              Admin Portal <ArrowUpRight size={12} />
             </Link>
           </div>
           <div className="footer-contact">
             <h3>Contact Us</h3>
             <span>
               <Mail size={14} />
-              hello@unity.example
+              {siteSettings.contactEmail}
             </span>
             <span>
               <Phone size={14} />
-              Contact details to be confirmed
+              {siteSettings.phone}
             </span>
             <span>
               <MapPin size={14} />
-              2004 State Room Dr., Stafford, VA 22554
+              {siteSettings.address}
             </span>
-            <small>Sample information · Not verified</small>
           </div>
           <div>
             <h3>Stay Connected</h3>
@@ -225,11 +232,11 @@ type ChatMessage = {
 };
 
 function ChatPanel({ onClose }: { onClose: () => void }) {
-  const { collections } = useDemo();
+  const { collections, siteSettings } = useDemo();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
-      text: "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
+      text: siteSettings.chatbotGreeting,
     },
   ]);
   const [input, setInput] = useState("");

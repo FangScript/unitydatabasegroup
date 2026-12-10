@@ -29,8 +29,32 @@ import {
   CircleHelp,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useDemo } from "./demo-context";
-import { type Collection, type DemoRecord, filterRecords, record } from "@/lib/demo-data";
+import { useDemo, type DemoRecordWithPassword } from "./demo-context";
+import {
+  type Collection,
+  type DemoRecord,
+  filterRecords,
+  isHtmlContent,
+  record,
+  stripHtml,
+} from "@/lib/demo-data";
+import {
+  addLeadNoteFn,
+  deleteRedirectFn,
+  exportLeadsCsvFn,
+  getChatLogsFn,
+  getLeadEventsFn,
+  inviteUserFn,
+  listAuditLogsFn,
+  listPageBlocksFn,
+  listRedirectsFn,
+  listRevisionsFn,
+  savePageBlocksFn,
+  saveRedirectFn,
+  testRagQueryFn,
+} from "@/lib/cms";
+import { RichTextEditor } from "./rich-text-editor";
+import { PageBlockEditor, type PageBlock } from "./page-blocks";
 import { ServiceIcon } from "./shared";
 import { DemoImage, images } from "./media";
 import { adminItems } from "./admin-shell";
@@ -51,12 +75,12 @@ const descriptions: Record<Collection, string> = {
   services: "Manage your service offerings.",
   testimonials: "Manage client stories and testimonials.",
   partners: "Manage technology platforms and partner cards.",
-  "case-studies": "Create and manage your sample project stories.",
+  "case-studies": "Create and manage published and draft case studies.",
   "blog-posts": "Create, manage and share your insights.",
   media: "Manage images, videos and documents.",
-  knowledge: "Manage the knowledge behind your demo assistant.",
-  leads: "View and manage inquiries from your website.",
-  users: "Manage your demonstration team members.",
+  knowledge: "Manage the knowledge base powering your RAG AI assistant.",
+  leads: "View and manage inquiries submitted from your website.",
+  users: "View and manage CMS administrator accounts.",
 };
 export function ManagerPage({
   section,
@@ -87,6 +111,7 @@ export function ManagerPage({
       "users",
     ].includes(v);
   if (section === "settings") return <SettingsPage />;
+  if (section === "audit") return <AuditLogsPage />;
   if (!isCollection(section))
     return (
       <div className="admin-empty">
@@ -124,12 +149,13 @@ function CollectionManager({
   action?: string | undefined;
   update: (q: string, status: string, category: string, action?: string) => void;
 }) {
-  const { collections, save, remove } = useDemo();
+  const { collections, save, remove, uploadMedia } = useDemo();
   const rows = collections[collection];
   const [editing, setEditing] = useState<DemoRecord | null>(null);
   const [preview, setPreview] = useState<DemoRecord | null>(null);
   const [deleting, setDeleting] = useState<DemoRecord | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  const [sortOrder, setSortOrder] = useState<"default" | "asc" | "desc">("default");
   const fileRef = useRef<HTMLInputElement>(null);
   const title = adminItems.find((i) => i.section === collection)?.title ?? collection;
   useEffect(() => {
@@ -137,11 +163,17 @@ function CollectionManager({
   }, [action]);
   const tabs =
     collection === "leads"
-      ? ["All", "New", "Contacted", "Qualified", "Closed"]
+      ? ["All", "New", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"]
       : collection === "users"
         ? ["All", "Active", "Inactive"]
-        : ["All", "Published", "Draft", "Archived"];
-  const visible = filterRecords(rows, query, status, category);
+        : ["All", "Published", "In Review", "Scheduled", "Draft", "Archived"];
+  const filtered = filterRecords(rows, query, status, category);
+  const visible =
+    sortOrder === "default"
+      ? filtered
+      : [...filtered].sort((a, b) =>
+          sortOrder === "asc" ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title),
+        );
   const closeEdit = () => {
     setEditing(null);
     setNewOpen(false);
@@ -163,20 +195,66 @@ function CollectionManager({
           <h1>{title}</h1>
           <p>{descriptions[collection]}</p>
         </div>
-        <button className="button" onClick={openNew}>
-          {collection === "media" ? <Upload size={15} /> : <Plus size={15} />}
-          {collection === "pages"
-            ? "Create Page"
-            : collection === "case-studies"
-              ? "Create Case Study"
-              : collection === "blog-posts"
-                ? "Add New Post"
-                : collection === "media"
-                  ? "Upload Media"
-                  : collection === "knowledge"
-                    ? "Add Knowledge"
-                    : `Add ${singular[collection]}`}
-        </button>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          {collection === "leads" && (
+            <button
+              className="button button-outline"
+              onClick={async () => {
+                try {
+                  const { csv } = await exportLeadsCsvFn();
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `unity-leads-${new Date().toISOString().slice(0, 10)}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  toast.success("Leads exported to CSV");
+                } catch {
+                  toast.error("Export requires Lead Manager or Admin permissions.");
+                }
+              }}
+            >
+              Export CSV
+            </button>
+          )}
+          {collection === "users" && (
+            <button
+              className="button button-outline"
+              onClick={async () => {
+                const email = window.prompt("Invite admin email:");
+                if (!email) return;
+                const role =
+                  window.prompt(
+                    "Role (Super Admin, Administrator, Content Editor, Lead Manager, Viewer):",
+                    "Content Editor",
+                  ) ?? "Content Editor";
+                try {
+                  const res = await inviteUserFn({ data: { email, role } });
+                  toast.success(`Invitation created (token: ${res.token.slice(0, 10)}...)`);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Failed to invite user");
+                }
+              }}
+            >
+              Invite User
+            </button>
+          )}
+          <button className="button" onClick={openNew}>
+            {collection === "media" ? <Upload size={15} /> : <Plus size={15} />}
+            {collection === "pages"
+              ? "Create Page"
+              : collection === "case-studies"
+                ? "Create Case Study"
+                : collection === "blog-posts"
+                  ? "Add New Post"
+                  : collection === "media"
+                    ? "Upload Media"
+                    : collection === "knowledge"
+                      ? "Add Knowledge"
+                      : `Add ${singular[collection]}`}
+          </button>
+        </div>
       </div>
       <div className="manager-toolbar">
         <div className="filter-tabs admin-tabs">
@@ -221,6 +299,15 @@ function CollectionManager({
               ))}
             </select>
           )}
+          <select
+            aria-label="Sort records"
+            value={sortOrder}
+            onChange={(e) => setSortOrder(e.target.value as "default" | "asc" | "desc")}
+          >
+            <option value="default">Sort: Default</option>
+            <option value="asc">Title: A → Z</option>
+            <option value="desc">Title: Z → A</option>
+          </select>
         </div>
       </div>
       {collection === "media" && (
@@ -230,31 +317,16 @@ function CollectionManager({
           type="file"
           aria-label="Upload media file"
           accept="image/*,video/*,.pdf"
-          onChange={(e) => {
+          onChange={async (e) => {
             const file = e.target.files?.[0];
+            e.target.value = "";
             if (!file) return;
             if (file.size > 10 * 1024 * 1024) {
-              toast.error("Please use a file smaller than 10 MB for this demo.");
+              toast.error("Please use a file smaller than 10 MB.");
               return;
             }
-            const reader = new FileReader();
-            reader.onload = () => {
-              save(
-                "media",
-                record(`media-${Date.now()}`, file.name, {
-                  image: typeof reader.result === "string" ? reader.result : "",
-                  subtitle: file.name,
-                  category: file.type.startsWith("image/")
-                    ? "Image"
-                    : file.type.startsWith("video/")
-                      ? "Video"
-                      : "Document",
-                }),
-              );
-              toast.success("Media added to this demo session");
-            };
-            reader.readAsDataURL(file);
-            e.target.value = "";
+            const ok = await uploadMedia(file);
+            if (ok) toast.success("Media uploaded to server storage");
           }}
         />
       )}
@@ -320,11 +392,13 @@ function CollectionManager({
               )}
               {collection !== "partners" && collection !== "testimonials" && <h3>{item.title}</h3>}
               {collection === "testimonials" ? (
-                <p>“{item.content}”</p>
+                <p>“{stripHtml(item.content)}”</p>
               ) : collection !== "media" && collection !== "partners" ? (
-                <p>{item.content}</p>
+                <p>{stripHtml(item.content)}</p>
               ) : collection === "media" ? (
-                <p>{item.category} · Session asset</p>
+                <p>
+                  {item.category} · {item.role || "Server storage"}
+                </p>
               ) : null}
               <div className="card-manager-actions">
                 <button
@@ -448,7 +522,7 @@ function CollectionManager({
                       </td>
                     </>
                   ) : collection === "knowledge" ? (
-                    <td className="answer-cell">{item.content.slice(0, 75)}…</td>
+                    <td className="answer-cell">{stripHtml(item.content).slice(0, 75)}…</td>
                   ) : (
                     <td>{collection === "pages" ? item.subtitle : item.category}</td>
                   )}
@@ -492,6 +566,33 @@ function CollectionManager({
                       >
                         <Eye size={14} />
                       </button>
+                      {["pages", "services", "case-studies", "blog-posts", "knowledge"].includes(
+                        collection,
+                      ) && (
+                        <button
+                          className="table-action"
+                          title="Duplicate"
+                          aria-label={`Duplicate ${item.title}`}
+                          onClick={async () => {
+                            const suffix = Date.now().toString().slice(-4);
+                            const nextId = `${item.id}-copy-${suffix}`;
+                            const nextSubtitle =
+                              collection === "pages"
+                                ? `${item.subtitle === "/" ? "/home" : item.subtitle || "/page"}-copy-${suffix}`
+                                : item.subtitle;
+                            const ok = await save(collection, {
+                              ...item,
+                              id: nextId,
+                              title: `${item.title} (Copy)`,
+                              subtitle: nextSubtitle,
+                              status: "Draft",
+                            });
+                            if (ok) toast.success("Duplicated as Draft");
+                          }}
+                        >
+                          <Plus size={14} />
+                        </button>
+                      )}
                       <button
                         className="table-action"
                         aria-label={`Delete ${item.title}`}
@@ -509,7 +610,7 @@ function CollectionManager({
             <span>
               Showing {visible.length} of {rows.length} {title.toLowerCase()}
             </span>
-            <span>Unity CMS · Demo content</span>
+            <span>Unity CMS · PostgreSQL</span>
           </div>
         </div>
       )}
@@ -525,20 +626,24 @@ function CollectionManager({
       )}
       <p className="admin-demo-notice">
         {collection === "partners"
-          ? "Platform cards demonstrate technology expertise. No verified partnership or certification is claimed."
+          ? "Platform cards highlight supported technologies. No third-party partnership affiliation is claimed."
           : collection === "users"
-            ? "Roles and accounts are visual demo data only. They do not grant permissions or provide real authentication."
-            : "All content shown is demonstration data. Changes are held in this session and reset on refresh."}
+            ? "Administrator accounts are stored in PostgreSQL with scrypt password hashes and revocable sessions."
+            : "Changes are persisted to PostgreSQL and sync immediately with the public website and RAG assistant."}
       </p>
+      {collection === "knowledge" && <RagPlaygroundPanel />}
+      {collection === "pages" && <PageBuilderPanel pages={rows} />}
       <EditorModal
         collection={collection}
         item={editing}
         open={newOpen || !!editing}
         onClose={closeEdit}
-        onSave={(item) => {
-          save(collection, item);
-          closeEdit();
-          toast.success(`${singular[collection]} saved in this demo session`);
+        onSave={async (item) => {
+          const ok = await save(collection, item);
+          if (ok) {
+            closeEdit();
+            toast.success(`${singular[collection]} saved to database`);
+          }
         }}
       />
       <Dialog.Root
@@ -552,8 +657,24 @@ function CollectionManager({
           <Dialog.Content className="modal-content confirm-modal">
             <Dialog.Title>Delete {singular[collection]}?</Dialog.Title>
             <Dialog.Description>
-              Remove “{deleting?.title}” from this demo session? This action cannot be undone until
-              the demo is refreshed.
+              Remove “{deleting?.title}” from the database? This action cannot be undone.
+              {collection === "media" &&
+                deleting &&
+                (() => {
+                  const refs = (
+                    ["pages", "services", "case-studies", "blog-posts", "testimonials"] as const
+                  ).reduce(
+                    (acc, col) =>
+                      acc +
+                      collections[col].filter(
+                        (r) => r.image === deleting.image || r.image === deleting.id,
+                      ).length,
+                    0,
+                  );
+                  return refs > 0
+                    ? ` Warning: ${refs} content record(s) currently reference this media asset.`
+                    : "";
+                })()}
             </Dialog.Description>
             <div className="modal-footer">
               <button className="button button-outline" onClick={() => setDeleting(null)}>
@@ -561,10 +682,13 @@ function CollectionManager({
               </button>
               <button
                 className="button danger-button"
-                onClick={() => {
-                  if (deleting) remove(collection, deleting.id);
+                onClick={async () => {
+                  const target = deleting;
                   setDeleting(null);
-                  toast.success("Item deleted from this demo");
+                  if (target) {
+                    const ok = await remove(collection, target.id);
+                    if (ok) toast.success("Item deleted from database");
+                  }
                 }}
               >
                 Delete
@@ -588,9 +712,17 @@ function EditorModal({
   item: DemoRecord | null;
   open: boolean;
   onClose: () => void;
-  onSave: (item: DemoRecord) => void;
+  onSave: (item: DemoRecordWithPassword) => void | Promise<void>;
 }) {
+  const { collections, uploadMedia, remove } = useDemo();
+  const deviceFileRef = useRef<HTMLInputElement>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [draft, setDraft] = useState<DemoRecord>(record("", ""));
+  const [password, setPassword] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [revisions, setRevisions] = useState<
+    { id: string; version: number; snapshot: DemoRecord; createdAt: string }[]
+  >([]);
   const [format, setFormat] = useState<string[]>([]);
   const [chooseImage, setChooseImage] = useState(false);
   const title = singular[collection];
@@ -611,8 +743,17 @@ function EditorModal({
                 : "servers",
           }),
       );
+      setPassword("");
+      setScheduledAt("");
       setFormat([]);
       setChooseImage(false);
+      if (item?.id) {
+        listRevisionsFn({ data: { collection, recordId: item.id } })
+          .then((res) => setRevisions(res.revisions))
+          .catch(() => setRevisions([]));
+      } else {
+        setRevisions([]);
+      }
     }
   }, [item, open, collection]);
   const set = (key: keyof DemoRecord, value: string) => setDraft((d) => ({ ...d, [key]: value }));
@@ -640,7 +781,7 @@ function EditorModal({
                 {item ? "Edit" : "Add"} {title}
               </Dialog.Title>
               <Dialog.Description>
-                Update your demonstration {title.toLowerCase()}. Changes reset on refresh.
+                Update {title.toLowerCase()} record in PostgreSQL.
               </Dialog.Description>
             </div>
             <Dialog.Close className="icon-button" aria-label="Close editor">
@@ -655,7 +796,7 @@ function EditorModal({
                 toast.error("Please enter a title or name.");
                 return;
               }
-              onSave({
+              void onSave({
                 ...draft,
                 title: draft.title.trim(),
                 id: draft.id || `${collection}-${Date.now()}`,
@@ -663,6 +804,8 @@ function EditorModal({
                 ...(collection === "pages" && !draft.subtitle
                   ? { subtitle: "/" + draft.title.toLowerCase().replaceAll(" ", "-") }
                   : {}),
+                ...(collection === "users" && password ? { password } : {}),
+                ...(draft.status === "Scheduled" && scheduledAt ? { scheduledAt } : {}),
               });
             }}
           >
@@ -711,15 +854,26 @@ function EditorModal({
                   onChange={(e) => set("status", e.target.value)}
                 >
                   {(collection === "leads"
-                    ? ["New", "Contacted", "Qualified", "Closed"]
+                    ? ["New", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"]
                     : collection === "users"
                       ? ["Active", "Inactive"]
-                      : ["Draft", "Published", "Archived"]
+                      : ["Draft", "In Review", "Scheduled", "Published", "Archived"]
                   ).map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
               </label>
+              {draft.status === "Scheduled" && (
+                <label>
+                  Scheduled Publish Date &amp; Time
+                  <input
+                    type="datetime-local"
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    required
+                  />
+                </label>
+              )}
               {[
                 "services",
                 "testimonials",
@@ -757,17 +911,33 @@ function EditorModal({
                 </label>
               )}
               {collection === "users" && (
-                <label>
-                  Role
-                  <select
-                    value={draft.role || "Editor"}
-                    onChange={(e) => set("role", e.target.value)}
-                  >
-                    <option>Super Admin</option>
-                    <option>Admin</option>
-                    <option>Editor</option>
-                  </select>
-                </label>
+                <>
+                  <label>
+                    Role
+                    <select
+                      value={draft.role || "Editor"}
+                      onChange={(e) => set("role", e.target.value)}
+                    >
+                      <option>Super Admin</option>
+                      <option>Admin</option>
+                      <option>Editor</option>
+                    </select>
+                  </label>
+                  <label className="span-full">
+                    {item ? "New Password (optional)" : "Password (min 8 chars)"}
+                    <input
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      minLength={8}
+                      required={!item}
+                      placeholder={
+                        item ? "Leave blank to keep existing password" : "Set login password"
+                      }
+                      autoComplete="new-password"
+                    />
+                  </label>
+                </>
               )}
               {collection === "leads" && (
                 <label>
@@ -802,79 +972,30 @@ function EditorModal({
                       : collection === "leads"
                         ? "Inquiry Message"
                         : "Main Content"}
-                  {["pages", "blog-posts"].includes(collection) && (
-                    <div className="editor-toolbar">
-                      {[
-                        { id: "bold", Icon: Bold, label: "Bold" },
-                        { id: "italic", Icon: Italic, label: "Italic" },
-                        { id: "underline", Icon: Underline, label: "Underline" },
-                        { id: "list", Icon: List, label: "Insert bullet list" },
-                        { id: "ordered", Icon: ListOrdered, label: "Insert numbered list" },
-                        { id: "link", Icon: Link2, label: "Insert link" },
-                      ].map((b) => (
-                        <button
-                          type="button"
-                          key={b.id}
-                          aria-label={b.label}
-                          aria-pressed={format.includes(b.id)}
-                          className={format.includes(b.id) ? "active" : ""}
-                          onClick={() => {
-                            if (b.id === "list" || b.id === "ordered" || b.id === "link")
-                              set(
-                                "content",
-                                draft.content +
-                                  (b.id === "list"
-                                    ? "\n• List item"
-                                    : b.id === "ordered"
-                                      ? "\n1. List item"
-                                      : "\n[Link text](https://example.com)"),
-                              );
-                            else {
-                              setFormat((prev) =>
-                                prev.includes(b.id)
-                                  ? prev.filter((v) => v !== b.id)
-                                  : [...prev, b.id],
-                              );
-                              set(
-                                "content",
-                                b.id === "bold"
-                                  ? `**${draft.content}**`
-                                  : b.id === "italic"
-                                    ? `_${draft.content}_`
-                                    : `<u>${draft.content}</u>`,
-                              );
-                            }
-                          }}
-                        >
-                          <b.Icon size={15} />
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        aria-label="Insert image"
-                        onClick={() => setChooseImage(!chooseImage)}
-                      >
-                        <ImagePlus size={16} />
-                      </button>
-                      <span>Demo text formatting</span>
-                    </div>
+                  {["pages", "services", "case-studies", "blog-posts"].includes(collection) ? (
+                    <RichTextEditor
+                      value={draft.content}
+                      onChange={(html) => set("content", html)}
+                      placeholder="Write your rich content here…"
+                    />
+                  ) : (
+                    <textarea
+                      aria-label={
+                        collection === "knowledge"
+                          ? "Answer"
+                          : collection === "testimonials"
+                            ? "Testimonial"
+                            : collection === "leads"
+                              ? "Inquiry Message"
+                              : "Main Content"
+                      }
+                      rows={5}
+                      value={draft.content}
+                      onChange={(e) => set("content", e.target.value)}
+                      placeholder="Write your content here…"
+                      className={format.join(" ")}
+                    />
                   )}
-                  <textarea
-                    aria-label={
-                      collection === "knowledge"
-                        ? "Answer"
-                        : collection === "testimonials"
-                          ? "Testimonial"
-                          : collection === "leads"
-                            ? "Inquiry Message"
-                            : "Main Content"
-                    }
-                    rows={collection === "pages" || collection === "blog-posts" ? 9 : 5}
-                    value={draft.content}
-                    onChange={(e) => set("content", e.target.value)}
-                    placeholder="Write your content here…"
-                    className={format.join(" ")}
-                  />
                 </label>
               )}
               {collection === "case-studies" && (
@@ -890,16 +1011,60 @@ function EditorModal({
               {hasImage && (
                 <div className="span-full image-selector">
                   <label>Featured Image</label>
-                  <div>
-                    {draft.image && <DemoImage name={draft.image} alt="Selected demo image" />}
+                  <div
+                    style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}
+                  >
+                    {draft.image && <DemoImage name={draft.image} alt="Selected image" />}
+                    <input
+                      ref={deviceFileRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden-file-input"
+                      aria-label="Upload image from device"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        if (file.size > 10 * 1024 * 1024) {
+                          toast.error("Please choose an image smaller than 10 MB.");
+                          return;
+                        }
+                        setUploadingImage(true);
+                        const url = await uploadMedia(file);
+                        setUploadingImage(false);
+                        if (url) {
+                          set("image", url);
+                          toast.success("Image uploaded from device");
+                        }
+                      }}
+                    />
+                    <button
+                      className="button"
+                      type="button"
+                      disabled={uploadingImage}
+                      onClick={() => deviceFileRef.current?.click()}
+                    >
+                      <Upload size={16} />
+                      {uploadingImage ? "Uploading..." : "Upload from Device"}
+                    </button>
                     <button
                       className="button button-outline"
                       type="button"
                       onClick={() => setChooseImage(!chooseImage)}
                     >
                       <ImagePlus size={16} />
-                      Choose Image
+                      Choose from Library
                     </button>
+                    {draft.image && (
+                      <button
+                        className="button button-outline"
+                        type="button"
+                        onClick={() => set("image", "")}
+                      >
+                        <Trash2 size={15} />
+                        Remove Image
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -912,8 +1077,6 @@ function EditorModal({
                       aria-label={`Choose ${name} image`}
                       onClick={() => {
                         set("image", name);
-                        if (collection === "pages" || collection === "blog-posts")
-                          set("content", draft.content + `\n![${name}](${url})`);
                         setChooseImage(false);
                       }}
                     >
@@ -923,11 +1086,76 @@ function EditorModal({
                       </span>
                     </button>
                   ))}
+                  {collections.media
+                    .filter((m) => m.category === "Image" && m.image)
+                    .map((m) => (
+                      <div className="image-choice-card" key={m.id}>
+                        <button
+                          type="button"
+                          aria-label={`Choose ${m.title}`}
+                          onClick={() => {
+                            set("image", m.image);
+                            setChooseImage(false);
+                          }}
+                        >
+                          <DemoImage name={m.image} alt={m.title} />
+                          <span>{m.title}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="image-choice-delete"
+                          aria-label={`Delete ${m.title} from gallery`}
+                          title="Delete from gallery"
+                          onClick={async () => {
+                            const ok = await remove("media", m.id);
+                            if (ok) {
+                              if (draft.image === m.image || draft.image === m.id) {
+                                set("image", "");
+                              }
+                              toast.success("Image deleted from gallery");
+                            }
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
+              {revisions.length > 0 && (
+                <div
+                  className="span-full"
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid var(--border)",
+                    background: "var(--background)",
+                  }}
+                >
+                  <strong style={{ fontSize: "12px", display: "block", marginBottom: "6px" }}>
+                    Revision History ({revisions.length})
+                  </strong>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                    {revisions.slice(0, 5).map((rev) => (
+                      <button
+                        key={rev.id}
+                        type="button"
+                        className="button button-outline"
+                        style={{ padding: "5px 9px", fontSize: "11px", minHeight: "auto" }}
+                        onClick={() => {
+                          setDraft(rev.snapshot);
+                          toast.success(`Loaded revision v${rev.version}`);
+                        }}
+                      >
+                        Restore v{rev.version} ({new Date(rev.createdAt).toLocaleDateString()})
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
             <div className="modal-footer">
-              <span className="demo-note">Session-only demonstration</span>
+              <span className="demo-note">Saved to PostgreSQL</span>
               <button className="button button-outline" type="button" onClick={onClose}>
                 Cancel
               </button>
@@ -951,6 +1179,28 @@ function PreviewModal({
   collection: Collection;
   onClose: () => void;
 }) {
+  const [events, setEvents] = useState<
+    { id: string; eventType: string; note: string; createdAt: string }[]
+  >([]);
+  const [note, setNote] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
+
+  useEffect(() => {
+    if (!item || collection !== "leads") {
+      setEvents([]);
+      return;
+    }
+    let active = true;
+    getLeadEventsFn({ data: { leadId: item.id } })
+      .then((res) => {
+        if (active) setEvents(res.events);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [item, collection]);
+
   return (
     <Dialog.Root
       open={!!item}
@@ -967,7 +1217,9 @@ function PreviewModal({
                 {collection === "leads" ? "Inquiry Details" : "Content Preview"}
               </Dialog.Title>
               <Dialog.Description>
-                Sample content from your current demo session.
+                {collection === "leads"
+                  ? "Lead record and PostgreSQL activity timeline."
+                  : "Live record from PostgreSQL CMS."}
               </Dialog.Description>
             </div>
             <Dialog.Close className="icon-button" aria-label="Close preview">
@@ -1019,8 +1271,104 @@ function PreviewModal({
                   {item.role}
                 </p>
               )}
-              <p className="preview-text">{item.content}</p>
-              <small className="demo-note">Demonstration content · {item.date}</small>
+              {isHtmlContent(item.content) ? (
+                <div
+                  className="preview-text rich-content"
+                  dangerouslySetInnerHTML={{ __html: item.content }}
+                />
+              ) : (
+                <p className="preview-text">{item.content}</p>
+              )}
+              <small className="demo-note">PostgreSQL record · {item.date}</small>
+              {collection === "media" && item.image && (
+                <div style={{ marginTop: "10px" }}>
+                  <button
+                    type="button"
+                    className="button button-outline"
+                    onClick={async () => {
+                      await navigator.clipboard?.writeText(item.image);
+                      toast.success("Copied media URL to clipboard");
+                    }}
+                  >
+                    Copy Media URL
+                  </button>
+                </div>
+              )}
+
+              {collection === "leads" && (
+                <div
+                  style={{
+                    marginTop: "16px",
+                    borderTop: "1px solid var(--border)",
+                    paddingTop: "14px",
+                  }}
+                >
+                  <strong style={{ fontSize: "12px", display: "block", marginBottom: "8px" }}>
+                    Activity &amp; Internal Notes
+                  </strong>
+                  <form
+                    style={{ display: "flex", gap: "8px", marginBottom: "10px" }}
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!note.trim() || savingNote) return;
+                      setSavingNote(true);
+                      try {
+                        const res = await addLeadNoteFn({
+                          data: { leadId: item.id, note: note.trim() },
+                        });
+                        setEvents(res.events);
+                        setNote("");
+                        toast.success("Note added to lead timeline");
+                      } catch {
+                        toast.error("Failed to save lead note");
+                      } finally {
+                        setSavingNote(false);
+                      }
+                    }}
+                  >
+                    <input
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      placeholder="Add follow-up note..."
+                      style={{ flex: 1, padding: "8px 10px", fontSize: "12px" }}
+                    />
+                    <button type="submit" className="button" disabled={savingNote}>
+                      Add Note
+                    </button>
+                  </form>
+                  {events.length === 0 ? (
+                    <p style={{ fontSize: "11px" }}>No recorded events yet.</p>
+                  ) : (
+                    <ul
+                      style={{
+                        listStyle: "none",
+                        padding: 0,
+                        margin: 0,
+                        display: "grid",
+                        gap: "6px",
+                      }}
+                    >
+                      {events.map((ev) => (
+                        <li
+                          key={ev.id}
+                          style={{
+                            fontSize: "11px",
+                            padding: "6px 8px",
+                            borderRadius: "6px",
+                            background: "var(--background)",
+                            border: "1px solid var(--border)",
+                          }}
+                        >
+                          <strong>{ev.eventType}</strong>: {ev.note}{" "}
+                          <span style={{ opacity: 0.65 }}>
+                            ({new Date(ev.createdAt).toLocaleString()})
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </Dialog.Content>
@@ -1029,10 +1377,26 @@ function PreviewModal({
   );
 }
 function SettingsPage() {
+  const { siteSettings, saveSiteSettings } = useDemo();
   const [selected, setSelected] = useState<string | null>(null);
-  const [company, setCompany] = useState("Unity Database Group, LLC");
-  const [email, setEmail] = useState("hello@unity.example");
+  const [company, setCompany] = useState(siteSettings.companyName);
+  const [email, setEmail] = useState(siteSettings.contactEmail);
+  const [phone, setPhone] = useState(siteSettings.phone);
+  const [address, setAddress] = useState(siteSettings.address);
+  const [tagline, setTagline] = useState(siteSettings.tagline);
+  const [seoTitle, setSeoTitle] = useState(siteSettings.seoTitle);
+  const [seoDescription, setSeoDescription] = useState(siteSettings.seoDescription);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    setCompany(siteSettings.companyName);
+    setEmail(siteSettings.contactEmail);
+    setPhone(siteSettings.phone);
+    setAddress(siteSettings.address);
+    setTagline(siteSettings.tagline);
+    setSeoTitle(siteSettings.seoTitle);
+    setSeoDescription(siteSettings.seoDescription);
+  }, [siteSettings]);
   const cards = [
     { title: "General Settings", text: "Site title, logo and brand information.", Icon: Settings2 },
     { title: "SEO Settings", text: "Titles, descriptions and search appearance.", Icon: Globe2 },
@@ -1073,10 +1437,10 @@ function SettingsPage() {
       <div className="settings-demo-panel">
         <ShieldCheck size={27} />
         <div>
-          <h2>Designed for the next phase.</h2>
+          <h2>PostgreSQL &amp; RAG Active</h2>
           <p>
-            Production integrations, real accounts and security will be configured after client
-            approval. Nothing on this screen connects to a live service.
+            CMS content, leads, and admin sessions persist in PostgreSQL. Published services, case
+            studies, insights, and knowledge entries feed the Phase 3 RAG assistant automatically.
           </p>
         </div>
       </div>
@@ -1092,7 +1456,7 @@ function SettingsPage() {
             <div className="modal-heading">
               <div>
                 <Dialog.Title>{selected}</Dialog.Title>
-                <Dialog.Description>Visual demonstration settings only.</Dialog.Description>
+                <Dialog.Description>Unity CMS configuration overview.</Dialog.Description>
               </div>
               <Dialog.Close className="icon-button" aria-label="Close settings">
                 <X size={20} />
@@ -1101,10 +1465,20 @@ function SettingsPage() {
             {selected === "General Settings" ? (
               <form
                 className="editor-form"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  setSaved(true);
-                  toast.success("General settings saved for this demonstration");
+                  const ok = await saveSiteSettings({
+                    ...siteSettings,
+                    companyName: company,
+                    contactEmail: email,
+                    phone,
+                    address,
+                    tagline,
+                  });
+                  if (ok) {
+                    setSaved(true);
+                    toast.success("General settings saved to PostgreSQL");
+                  }
                 }}
               >
                 <div className="form-grid">
@@ -1112,7 +1486,7 @@ function SettingsPage() {
                     Company Name
                     <input value={company} onChange={(e) => setCompany(e.target.value)} required />
                   </label>
-                  <label className="span-full">
+                  <label>
                     Contact Email
                     <input
                       value={email}
@@ -1121,21 +1495,77 @@ function SettingsPage() {
                       required
                     />
                   </label>
+                  <label>
+                    Phone
+                    <input value={phone} onChange={(e) => setPhone(e.target.value)} />
+                  </label>
                   <label className="span-full">
-                    Tagline
-                    <input defaultValue="Optimize. Secure. Modernize." />
+                    Business Address
+                    <input value={address} onChange={(e) => setAddress(e.target.value)} required />
+                  </label>
+                  <label className="span-full">
+                    Tagline / Slogan
+                    <input value={tagline} onChange={(e) => setTagline(e.target.value)} required />
                   </label>
                 </div>
                 {saved && (
                   <p className="settings-saved">
                     <Check size={16} />
-                    Demo settings saved. Public company details remain sample content.
+                    Settings saved to PostgreSQL and synced to the public website.
                   </p>
                 )}
                 <div className="modal-footer">
                   <button type="submit" className="button">
                     <Save size={15} />
-                    Save Demo Settings
+                    Save Settings
+                  </button>
+                </div>
+              </form>
+            ) : selected === "SEO Settings" ? (
+              <form
+                className="editor-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const ok = await saveSiteSettings({
+                    ...siteSettings,
+                    seoTitle,
+                    seoDescription,
+                  });
+                  if (ok) {
+                    setSaved(true);
+                    toast.success("SEO settings saved to PostgreSQL");
+                  }
+                }}
+              >
+                <div className="form-grid">
+                  <label className="span-full">
+                    Default Site Title
+                    <input
+                      value={seoTitle}
+                      onChange={(e) => setSeoTitle(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="span-full">
+                    Default Meta Description
+                    <textarea
+                      rows={3}
+                      value={seoDescription}
+                      onChange={(e) => setSeoDescription(e.target.value)}
+                      required
+                    />
+                  </label>
+                </div>
+                {saved && (
+                  <p className="settings-saved">
+                    <Check size={16} />
+                    SEO settings saved to PostgreSQL.
+                  </p>
+                )}
+                <div className="modal-footer">
+                  <button type="submit" className="button">
+                    <Save size={15} />
+                    Save SEO Settings
                   </button>
                 </div>
               </form>
@@ -1143,8 +1573,8 @@ function SettingsPage() {
               <div className="settings-modal-body">
                 <p>
                   {selected === "Users & Permissions"
-                    ? "Explore team roles in the Users & Roles screen. These are sample roles and do not control real access."
-                    : "The assistant uses published questions and answers from Chatbot Knowledge. It does not make AI requests."}
+                    ? "Manage administrator accounts in Users & Roles. Authentication uses scrypt password hashes and revocable PostgreSQL sessions."
+                    : "The RAG assistant retrieves published Services, Case Studies, Insights, and Chatbot Knowledge from PostgreSQL (using Gemini/OpenAI when configured, or local RAG fallback)."}
                 </p>
                 <Link
                   to="/admin/$section"
@@ -1161,13 +1591,13 @@ function SettingsPage() {
                 <span className="settings-placeholder-icon">
                   <Settings2 size={35} />
                 </span>
-                <h2>Reserved for Phase 2</h2>
+                <h2>{selected}</h2>
                 <p>
                   {selected === "SEO Settings"
-                    ? "Search engine settings will be reviewed after client approval. No SEO services are configured."
+                    ? "Route metadata is configured per page in TanStack Router head() definitions."
                     : selected === "Integrations"
-                      ? "No email, CRM, analytics or production services are connected. Integrations will be agreed with the client after approval."
-                      : "This demonstration uses temporary session data. Refreshing the page restores sample content and resets the demo login. No production backups or maintenance tasks are configured."}
+                      ? "PostgreSQL (Drizzle ORM) and Gemini/OpenAI RAG providers are configured via environment variables (.env)."
+                      : "PostgreSQL persistence is active. Daily pg_dump backups and recovery scripts are located in scripts/backup-postgres.sh and docs/POSTGRES_VPS_GUIDE.md."}
                 </p>
                 <button className="button button-outline" onClick={() => setSelected(null)}>
                   Got It
@@ -1177,6 +1607,385 @@ function SettingsPage() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      <RedirectsPanel />
+    </>
+  );
+}
+
+function RagPlaygroundPanel() {
+  const [query, setQuery] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [result, setResult] = useState<{
+    corpusCount: number;
+    retrieved: { id: string; kind: string; title: string; url: string }[];
+    reply: string;
+    mode: string;
+    sources: { title: string; url: string }[];
+  } | null>(null);
+  const [logs, setLogs] = useState<
+    {
+      id: string;
+      query: string;
+      mode: string;
+      provider: string;
+      sourcesCount: number;
+      createdAt: string;
+    }[]
+  >([]);
+
+  useEffect(() => {
+    getChatLogsFn()
+      .then((res) => setLogs(res.logs))
+      .catch(() => {});
+  }, []);
+
+  return (
+    <section
+      className="dashboard-panel"
+      style={{ marginTop: "20px", padding: "20px", display: "grid", gap: "14px" }}
+    >
+      <div>
+        <h2 style={{ fontSize: "17px" }}>RAG Assistant Playground &amp; Monitoring</h2>
+        <p style={{ fontSize: "12px" }}>
+          Test queries against published PostgreSQL content, inspect retrieved source chunks, and
+          monitor recent chat usage.
+        </p>
+      </div>
+      <form
+        style={{ display: "flex", gap: "8px" }}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!query.trim() || testing) return;
+          setTesting(true);
+          try {
+            const res = await testRagQueryFn({ data: { query: query.trim() } });
+            setResult(res);
+            const updatedLogs = await getChatLogsFn().catch(() => null);
+            if (updatedLogs) setLogs(updatedLogs.logs);
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Failed to run RAG test");
+          } finally {
+            setTesting(false);
+          }
+        }}
+      >
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Ask a test question (e.g., How do you handle cloud migration?)..."
+          style={{ flex: 1, padding: "9px 12px", fontSize: "12px" }}
+        />
+        <button type="submit" className="button" disabled={testing}>
+          {testing ? "Testing..." : "Test RAG"}
+        </button>
+      </form>
+      {result && (
+        <div
+          style={{
+            padding: "12px",
+            borderRadius: "8px",
+            background: "var(--background)",
+            border: "1px solid var(--border)",
+            display: "grid",
+            gap: "8px",
+            fontSize: "12px",
+          }}
+        >
+          <div>
+            <strong>Mode:</strong> {result.mode} · <strong>Indexed Docs:</strong>{" "}
+            {result.corpusCount}
+          </div>
+          <div>
+            <strong>Reply:</strong> {result.reply}
+          </div>
+          <div>
+            <strong>Retrieved Context:</strong>{" "}
+            {result.retrieved.map((d) => `${d.kind}: ${d.title} (${d.url})`).join(" | ") || "None"}
+          </div>
+        </div>
+      )}
+      {logs.length > 0 && (
+        <div>
+          <strong style={{ fontSize: "12px" }}>Recent Chat Queries ({logs.length})</strong>
+          <ul
+            style={{
+              listStyle: "none",
+              padding: 0,
+              margin: "8px 0 0",
+              display: "grid",
+              gap: "4px",
+            }}
+          >
+            {logs.slice(0, 6).map((l) => (
+              <li key={l.id} style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
+                [{l.mode}/{l.provider}] “{l.query}” · {l.sourcesCount} citations ·{" "}
+                {new Date(l.createdAt).toLocaleString()}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PageBuilderPanel({ pages }: { pages: DemoRecord[] }) {
+  const [selectedSlug, setSelectedSlug] = useState(pages[0]?.subtitle || "/");
+  const [blocks, setBlocks] = useState<PageBlock[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!selectedSlug) return;
+    listPageBlocksFn({ data: { pageSlug: selectedSlug } })
+      .then((res) => setBlocks(res.blocks))
+      .catch(() => {});
+  }, [selectedSlug]);
+
+  return (
+    <section
+      className="dashboard-panel"
+      style={{ marginTop: "20px", padding: "20px", display: "grid", gap: "14px" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "12px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div>
+          <h2 style={{ fontSize: "17px" }}>Visual Page Block Builder</h2>
+          <p style={{ fontSize: "12px" }}>
+            Add, reorder, and toggle approved sections for any public page route.
+          </p>
+        </div>
+        <select
+          aria-label="Select page route"
+          value={selectedSlug}
+          onChange={(e) => setSelectedSlug(e.target.value)}
+          style={{ padding: "8px 10px", fontSize: "12px" }}
+        >
+          {pages.map((p) => (
+            <option key={p.id} value={p.subtitle || "/"}>
+              {p.title} ({p.subtitle || "/"})
+            </option>
+          ))}
+        </select>
+      </div>
+      <PageBlockEditor blocks={blocks} onChange={setBlocks} />
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button
+          type="button"
+          className="button"
+          disabled={saving}
+          onClick={async () => {
+            setSaving(true);
+            try {
+              const res = await savePageBlocksFn({ data: { pageSlug: selectedSlug, blocks } });
+              setBlocks(res.blocks);
+              toast.success(`Saved ${res.blocks.length} page blocks for ${selectedSlug}`);
+            } catch (err) {
+              toast.error(err instanceof Error ? err.message : "Failed to save page blocks");
+            } finally {
+              setSaving(false);
+            }
+          }}
+        >
+          <Save size={15} /> {saving ? "Saving..." : "Save Page Blocks"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function RedirectsPanel() {
+  const [redirects, setRedirects] = useState<
+    { id: string; fromPath: string; toPath: string; statusCode: number; enabled: boolean }[]
+  >([]);
+  const [fromPath, setFromPath] = useState("");
+  const [toPath, setToPath] = useState("");
+  const [statusCode, setStatusCode] = useState(301);
+
+  useEffect(() => {
+    listRedirectsFn()
+      .then((res) => setRedirects(res.redirects))
+      .catch(() => {});
+  }, []);
+
+  return (
+    <section
+      className="dashboard-panel"
+      style={{ marginTop: "24px", padding: "20px", display: "grid", gap: "14px" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "8px",
+        }}
+      >
+        <div>
+          <h2 style={{ fontSize: "17px" }}>SEO Redirects &amp; Sitemap</h2>
+          <p style={{ fontSize: "12px" }}>
+            Manage 301/302 URL redirects and verify your live{" "}
+            <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="text-link">
+              /sitemap.xml
+            </a>
+            .
+          </p>
+        </div>
+      </div>
+      <form
+        style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!fromPath.trim() || !toPath.trim()) return;
+          try {
+            const res = await saveRedirectFn({
+              data: { fromPath: fromPath.trim(), toPath: toPath.trim(), statusCode },
+            });
+            setRedirects(res.redirects);
+            setFromPath("");
+            setToPath("");
+            toast.success("Redirect saved");
+          } catch (err) {
+            toast.error(err instanceof Error ? err.message : "Failed to save redirect");
+          }
+        }}
+      >
+        <input
+          value={fromPath}
+          onChange={(e) => setFromPath(e.target.value)}
+          placeholder="/old-path"
+          style={{ padding: "8px 10px", fontSize: "12px", minWidth: "160px" }}
+        />
+        <input
+          value={toPath}
+          onChange={(e) => setToPath(e.target.value)}
+          placeholder="/new-path"
+          style={{ padding: "8px 10px", fontSize: "12px", minWidth: "160px", flex: 1 }}
+        />
+        <select
+          value={statusCode}
+          onChange={(e) => setStatusCode(Number(e.target.value))}
+          style={{ padding: "8px 10px", fontSize: "12px" }}
+        >
+          <option value={301}>301 Permanent</option>
+          <option value={302}>302 Temporary</option>
+        </select>
+        <button type="submit" className="button">
+          Add Redirect
+        </button>
+      </form>
+      {redirects.length > 0 && (
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "6px" }}>
+          {redirects.map((r) => (
+            <li
+              key={r.id}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                fontSize: "12px",
+                padding: "8px 10px",
+                border: "1px solid var(--border)",
+                borderRadius: "8px",
+              }}
+            >
+              <span>
+                <code>{r.fromPath}</code> → <code>{r.toPath}</code> ({r.statusCode})
+              </span>
+              <button
+                type="button"
+                className="table-action"
+                aria-label={`Delete redirect ${r.fromPath}`}
+                onClick={async () => {
+                  const res = await deleteRedirectFn({ data: { id: r.id } });
+                  setRedirects(res.redirects);
+                  toast.success("Redirect deleted");
+                }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AuditLogsPage() {
+  const [logs, setLogs] = useState<
+    {
+      id: string;
+      actorUserId: string | null;
+      action: string;
+      entityType: string;
+      entityId: string;
+      createdAt: string;
+    }[]
+  >([]);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    listAuditLogsFn({ data: query ? { query } : {} })
+      .then((res) => setLogs(res.logs))
+      .catch(() => {});
+  }, [query]);
+
+  return (
+    <>
+      <div className="admin-breadcrumb">
+        <Link to="/admin">Workspace</Link>
+        <span>/</span>
+        <span>Audit Logs</span>
+      </div>
+      <div className="admin-page-heading">
+        <div>
+          <h1>Audit Logs</h1>
+          <p>Security, authentication, and CMS mutation history in PostgreSQL.</p>
+        </div>
+        <label className="search-field">
+          <Search size={15} />
+          <input
+            aria-label="Search audit logs"
+            placeholder="Filter by action, entity, or ID..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Resource</th>
+              <th>Record ID</th>
+              <th>Actor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {logs.map((l) => (
+              <tr key={l.id}>
+                <td>{new Date(l.createdAt).toLocaleString()}</td>
+                <td>
+                  <code>{l.action}</code>
+                </td>
+                <td>{l.entityType}</td>
+                <td>{l.entityId || "—"}</td>
+                <td>{l.actorUserId || "system"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

@@ -1,7 +1,13 @@
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, ne } from "drizzle-orm";
 import { getDb, type UnityDb } from "../client.server";
-import { adminSessions, adminUsers, auditLogs } from "../schema";
+import {
+  adminSessions,
+  adminUsers,
+  auditLogs,
+  passwordResetTokens,
+  userInvitations,
+} from "../schema";
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 const RATE_LIMIT_WINDOW_MS = 1000 * 60 * 15; // 15 minutes
@@ -182,4 +188,275 @@ export async function revokeSession(
       entityId: revoked.userId,
     });
   }
+}
+
+/** Protect the last active Super Admin from accidental deactivation, demotion, or deletion. */
+export async function assertNotLastSuperAdmin(
+  targetUserId: string,
+  nextRole?: string,
+  nextStatus?: string,
+  isDelete = false,
+  db: UnityDb = getDb(),
+): Promise<void> {
+  const [target] = await db
+    .select({ id: adminUsers.id, role: adminUsers.role, status: adminUsers.status })
+    .from(adminUsers)
+    .where(eq(adminUsers.id, targetUserId))
+    .limit(1);
+
+  if (!target || target.role !== "Super Admin" || target.status !== "Active") return;
+
+  const removingPrivilege =
+    isDelete ||
+    (nextRole !== undefined && nextRole !== "Super Admin") ||
+    (nextStatus !== undefined && nextStatus !== "Active");
+  if (!removingPrivilege) return;
+
+  const others = await db
+    .select({ id: adminUsers.id })
+    .from(adminUsers)
+    .where(
+      and(
+        eq(adminUsers.role, "Super Admin"),
+        eq(adminUsers.status, "Active"),
+        ne(adminUsers.id, targetUserId),
+      ),
+    )
+    .limit(1);
+
+  if (others.length === 0) {
+    throw new Error("Cannot deactivate, demote, or delete the last active Super Admin.");
+  }
+}
+
+/** List active sessions for a user (admin-only). */
+export async function listUserSessions(userId: string, db: UnityDb = getDb()) {
+  const rows = await db
+    .select({
+      id: adminSessions.id,
+      ipAddress: adminSessions.ipAddress,
+      userAgent: adminSessions.userAgent,
+      expiresAt: adminSessions.expiresAt,
+      revokedAt: adminSessions.revokedAt,
+      createdAt: adminSessions.createdAt,
+    })
+    .from(adminSessions)
+    .where(eq(adminSessions.userId, userId))
+    .orderBy(desc(adminSessions.createdAt))
+    .limit(10);
+
+  return rows.map((r) => ({
+    id: r.id,
+    ipAddress: r.ipAddress,
+    userAgent: r.userAgent,
+    expiresAt: r.expiresAt.toISOString(),
+    revokedAt: r.revokedAt ? r.revokedAt.toISOString() : null,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+/** Revoke a specific session by ID. */
+export async function revokeSessionById(
+  sessionId: string,
+  actorUserId: string,
+  db: UnityDb = getDb(),
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx
+      .update(adminSessions)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(adminSessions.id, sessionId), isNull(adminSessions.revokedAt)));
+    await tx.insert(auditLogs).values({
+      actorUserId,
+      action: "auth.session_revoked",
+      entityType: "admin_sessions",
+      entityId: sessionId,
+    });
+  });
+}
+
+/** Create a single-use 48-hour invitation token for a new CMS user. */
+export async function createUserInvitation(
+  email: string,
+  role: string,
+  invitedBy: string,
+  db: UnityDb = getDb(),
+): Promise<{ token: string; expiresAt: string }> {
+  const rawToken = randomBytes(24).toString("base64url");
+  const tokenHash = hashSessionToken(rawToken);
+  const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 48);
+
+  await db.transaction(async (tx) => {
+    await tx.insert(userInvitations).values({
+      email: email.trim().toLowerCase(),
+      role,
+      tokenHash,
+      invitedBy,
+      expiresAt,
+    });
+    await tx.insert(auditLogs).values({
+      actorUserId: invitedBy,
+      action: "user.invited",
+      entityType: "user_invitations",
+      metadata: { email: email.trim().toLowerCase(), role },
+    });
+  });
+
+  return { token: rawToken, expiresAt: expiresAt.toISOString() };
+}
+
+/** Accept a single-use invitation token and create/activate the admin user. */
+export async function acceptUserInvitation(
+  rawToken: string,
+  name: string,
+  password: string,
+  db: UnityDb = getDb(),
+): Promise<{ email: string }> {
+  if (password.length < 12) {
+    throw new Error("Password must be at least 12 characters.");
+  }
+  const tokenHash = hashSessionToken(rawToken);
+  const now = new Date();
+
+  const [invite] = await db
+    .select()
+    .from(userInvitations)
+    .where(
+      and(
+        eq(userInvitations.tokenHash, tokenHash),
+        isNull(userInvitations.acceptedAt),
+        gt(userInvitations.expiresAt, now),
+      ),
+    )
+    .limit(1);
+
+  if (!invite) {
+    throw new Error("Invitation token is invalid or expired.");
+  }
+
+  const userId = `user-${Date.now()}`;
+  const passwordHash = hashPassword(password);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(adminUsers)
+      .values({
+        id: userId,
+        name: name.trim(),
+        email: invite.email,
+        role: invite.role,
+        status: "Active",
+        passwordHash,
+      })
+      .onConflictDoUpdate({
+        target: adminUsers.email,
+        set: {
+          name: name.trim(),
+          role: invite.role,
+          status: "Active",
+          passwordHash,
+          updatedAt: now,
+        },
+      });
+    await tx
+      .update(userInvitations)
+      .set({ acceptedAt: now })
+      .where(eq(userInvitations.id, invite.id));
+    await tx.insert(auditLogs).values({
+      actorUserId: userId,
+      action: "user.invitation_accepted",
+      entityType: "admin_users",
+      entityId: userId,
+    });
+  });
+
+  return { email: invite.email };
+}
+
+/** Create a single-use 1-hour password reset token without revealing account existence. */
+export async function createPasswordResetToken(
+  email: string,
+  db: UnityDb = getDb(),
+): Promise<{ token: string | null }> {
+  const [user] = await db
+    .select({ id: adminUsers.id, status: adminUsers.status })
+    .from(adminUsers)
+    .where(eq(adminUsers.email, email.trim().toLowerCase()))
+    .limit(1);
+
+  if (!user || user.status !== "Active") {
+    return { token: null };
+  }
+
+  const rawToken = randomBytes(24).toString("base64url");
+  const tokenHash = hashSessionToken(rawToken);
+  const expiresAt = new Date(Date.now() + 1000 * 60 * 60);
+
+  await db.transaction(async (tx) => {
+    await tx.insert(passwordResetTokens).values({
+      userId: user.id,
+      tokenHash,
+      expiresAt,
+    });
+    await tx.insert(auditLogs).values({
+      actorUserId: user.id,
+      action: "auth.password_reset_requested",
+      entityType: "admin_users",
+      entityId: user.id,
+    });
+  });
+
+  return { token: rawToken };
+}
+
+/** Consume a single-use password reset token, update password, and revoke existing sessions. */
+export async function consumePasswordResetToken(
+  rawToken: string,
+  newPassword: string,
+  db: UnityDb = getDb(),
+): Promise<void> {
+  if (newPassword.length < 12) {
+    throw new Error("Password must be at least 12 characters.");
+  }
+  const tokenHash = hashSessionToken(rawToken);
+  const now = new Date();
+
+  const [resetRow] = await db
+    .select()
+    .from(passwordResetTokens)
+    .where(
+      and(
+        eq(passwordResetTokens.tokenHash, tokenHash),
+        isNull(passwordResetTokens.usedAt),
+        gt(passwordResetTokens.expiresAt, now),
+      ),
+    )
+    .limit(1);
+
+  if (!resetRow) {
+    throw new Error("Password reset token is invalid or expired.");
+  }
+
+  const passwordHash = hashPassword(newPassword);
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(adminUsers)
+      .set({ passwordHash, updatedAt: now })
+      .where(eq(adminUsers.id, resetRow.userId));
+    await tx
+      .update(passwordResetTokens)
+      .set({ usedAt: now })
+      .where(eq(passwordResetTokens.id, resetRow.id));
+    await tx
+      .update(adminSessions)
+      .set({ revokedAt: now })
+      .where(and(eq(adminSessions.userId, resetRow.userId), isNull(adminSessions.revokedAt)));
+    await tx.insert(auditLogs).values({
+      actorUserId: resetRow.userId,
+      action: "auth.password_reset_completed",
+      entityType: "admin_users",
+      entityId: resetRow.userId,
+    });
+  });
 }

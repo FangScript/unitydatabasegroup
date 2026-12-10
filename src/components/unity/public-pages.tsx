@@ -18,16 +18,33 @@ import { useDemo } from "./demo-context";
 import { ConsultationBanner, PageIntro, SectionLabel, ServiceIcon } from "./shared";
 import { ServiceCards, TechnologyGrid } from "./home";
 import { DemoImage, processAssets } from "./media";
-import { services, solutions, filterRecords, validateInquiry, record } from "@/lib/demo-data";
+import {
+  services,
+  solutions,
+  filterRecords,
+  validateInquiry,
+  record,
+  stripHtml,
+  isHtmlContent,
+} from "@/lib/demo-data";
 import { toast } from "sonner";
 import { Reveal } from "./visual-motion";
+function usePageRecord(slug: string) {
+  const { collections } = useDemo();
+  return collections.pages.find((p) => p.subtitle === slug && p.status === "Published");
+}
 export function ServicesPage() {
+  const page = usePageRecord("/services");
   return (
     <>
       <PageIntro
         label="EXPERTISE THAT MOVES YOU FORWARD"
-        title="Your data. Our expertise."
-        description="Comprehensive database and cloud services, built around the outcomes that matter to your business."
+        title={page?.title && page.title !== "Services" ? page.title : "Your data. Our expertise."}
+        description={
+          page?.content
+            ? stripHtml(page.content)
+            : "Comprehensive database and cloud services, built around the outcomes that matter to your business."
+        }
       />
       <section className="container page-section">
         <div className="section-heading">
@@ -52,12 +69,17 @@ export function ServicesPage() {
   );
 }
 export function SolutionsPage() {
+  const page = usePageRecord("/solutions");
   return (
     <>
       <PageIntro
         label="SOLUTIONS FOR REAL BUSINESS CHALLENGES"
-        title="Built for what’s next."
-        description="Turn complex data challenges into practical solutions that help your business perform, protect and grow."
+        title={page?.title && page.title !== "Solutions" ? page.title : "Built for what’s next."}
+        description={
+          page?.content
+            ? stripHtml(page.content)
+            : "Turn complex data challenges into practical solutions that help your business perform, protect and grow."
+        }
       />
       <section className="container page-section">
         <div className="solution-grid">
@@ -165,7 +187,7 @@ export function DetailPage({ slug, solution = false }: { slug: string; solution?
       <PageIntro
         label={solution ? "OUR SOLUTIONS" : "OUR SERVICES"}
         title={title}
-        description={description}
+        description={stripHtml(description)}
       >
         <Link to="/contact" className="button">
           Discuss Your Project <ArrowUpRight size={16} />
@@ -233,12 +255,21 @@ export function DetailPage({ slug, solution = false }: { slug: string; solution?
   );
 }
 export function AboutPage() {
+  const page = usePageRecord("/about");
   return (
     <>
       <PageIntro
         label="ABOUT UNITY DATABASE GROUP"
-        title="Your data deserves a dedicated partner."
-        description="We bring people, technology and purpose together to help businesses unlock the full potential of their data."
+        title={
+          page?.title && page.title !== "About Us"
+            ? page.title
+            : "Your data deserves a dedicated partner."
+        }
+        description={
+          page?.content
+            ? stripHtml(page.content)
+            : "We bring people, technology and purpose together to help businesses unlock the full potential of their data."
+        }
       />
       <section className="container detail-split page-section">
         <div>
@@ -354,8 +385,9 @@ export function ListingPage({
   update: (q: string, cat: string) => void;
 }) {
   const { collections } = useDemo();
-  const rows = kind === "cases" ? collections["case-studies"] : collections["blog-posts"];
   const isCases = kind === "cases";
+  const page = usePageRecord(isCases ? "/case-studies" : "/insights");
+  const rows = isCases ? collections["case-studies"] : collections["blog-posts"];
   const categories = ["All", ...new Set(rows.map((r) => r.category))];
   const visible = filterRecords(rows, query, "Published", category);
   return (
@@ -366,9 +398,11 @@ export function ListingPage({
           isCases ? "Real challenges. New possibilities." : "Insights for a data-driven future."
         }
         description={
-          isCases
-            ? "Explore how a thoughtful approach to data can transform business outcomes. These are fictional demonstration projects."
-            : "Explore our perspectives on database performance, security, cloud strategy and the possibilities ahead."
+          page?.content
+            ? stripHtml(page.content)
+            : isCases
+              ? "Explore how a thoughtful approach to data can transform business outcomes. These are fictional demonstration projects."
+              : "Explore our perspectives on database performance, security, cloud strategy and the possibilities ahead."
         }
       />
       <section className="container page-section">
@@ -408,7 +442,7 @@ export function ListingPage({
                 </span>
                 <h2>{r.title}</h2>
                 <p>
-                  {r.subtitle} {r.content.slice(0, 130)}…
+                  {r.subtitle} {stripHtml(r.content).slice(0, 130)}…
                 </p>
                 {isCases ? (
                   <Link to="/case-studies/$slug" params={{ slug: r.id }} className="text-link">
@@ -467,7 +501,11 @@ export function ArticleDetail({ slug, kind }: { slug: string; kind: "cases" | "b
             <span>{item.date}</span>
           </div>
           <h2>{isCases ? "The Challenge" : "A stronger foundation starts with understanding."}</h2>
-          <p>{item.content}</p>
+          {isHtmlContent(item.content) ? (
+            <div className="rich-content" dangerouslySetInnerHTML={{ __html: item.content }} />
+          ) : (
+            <p>{item.content}</p>
+          )}
           <h2>{isCases ? "Our Approach" : "Start with a clear picture."}</h2>
           <p>
             Every environment is different. We begin with an assessment of the current systems,
@@ -518,15 +556,22 @@ export function ArticleDetail({ slug, kind }: { slug: string; kind: "cases" | "b
   );
 }
 export function ContactPage() {
-  const { save } = useDemo();
+  const { save, siteSettings } = useDemo();
+  const page = usePageRecord("/contact");
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
   return (
     <>
       <PageIntro
         label="LET’S START A CONVERSATION"
-        title="Your next chapter starts here."
-        description="Tell us about your data challenges. We’ll help you find a clearer path forward."
+        title={
+          page?.title && page.title !== "Contact" ? page.title : "Your next chapter starts here."
+        }
+        description={
+          page?.content
+            ? stripHtml(page.content)
+            : "Tell us about your data challenges. We’ll help you find a clearer path forward."
+        }
       />
       <section className="container contact-grid page-section">
         <div className="contact-copy">
@@ -545,7 +590,7 @@ export function ContactPage() {
               <Mail size={21} />
               <div>
                 <strong>Email Us</strong>
-                <p>hello@unity.example</p>
+                <p>{siteSettings.contactEmail}</p>
               </div>
             </span>
             <span>
@@ -559,7 +604,7 @@ export function ContactPage() {
               <MapPin size={21} />
               <div>
                 <strong>Company Location</strong>
-                <p>2004 State Room Dr., Stafford, VA 22554</p>
+                <p>{siteSettings.address}</p>
               </div>
             </span>
           </div>
@@ -679,12 +724,17 @@ export function ContactPage() {
   );
 }
 export function LegalPage({ terms = false }: { terms?: boolean }) {
+  const page = usePageRecord(terms ? "/terms" : "/privacy");
   return (
     <>
       <PageIntro
         label="CLIENT PRESENTATION"
-        title={terms ? "Terms of Use" : "Privacy Policy"}
-        description="Demonstration information for the Unity Database Group frontend sample."
+        title={page?.title || (terms ? "Terms of Use" : "Privacy Policy")}
+        description={
+          page?.content
+            ? stripHtml(page.content)
+            : "Demonstration information for the Unity Database Group frontend sample."
+        }
       />
       <section className="container legal-content page-section">
         <h2>{terms ? "About this demonstration" : "Your information in this demo"}</h2>

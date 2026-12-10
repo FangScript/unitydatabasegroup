@@ -16,9 +16,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useDemo } from "./demo-context";
 import { ConsultationBanner, SectionLabel, ServiceIcon } from "./shared";
-import { DemoImage, serviceAssets } from "./media";
+import { DemoImage, images, serviceAssets } from "./media";
 import { HeroMotion, Reveal } from "./visual-motion";
-import { services } from "@/lib/demo-data";
+import { isHtmlContent, services, stripHtml } from "@/lib/demo-data";
 export function TechnologyGrid() {
   const platforms = [
     { name: "Microsoft SQL Server", slug: "microsoftsqlserver" },
@@ -78,7 +78,7 @@ export function ServiceCards({ all = false }: { all?: boolean }) {
                   </span>
                 )}
                 <h3>{s.title}</h3>
-                <p>{s.content}</p>
+                <p>{stripHtml(s.content)}</p>
                 <Link to="/services/$slug" params={{ slug: s.id }} className="text-link">
                   Learn More <ArrowRight size={16} />
                 </Link>
@@ -122,8 +122,18 @@ function Counter({ value, suffix }: { value: number; suffix: string }) {
   );
 }
 export function HomePage() {
-  const { collections } = useDemo();
+  const { collections, siteSettings } = useDemo();
   const [testimonial, setTestimonial] = useState(0);
+  const homePage = collections.pages.find(
+    (p) => (p.subtitle === "/" || p.id === "0") && p.status === "Published",
+  );
+  const heroImageSrc =
+    homePage?.image === "servers"
+      ? images.servers
+      : homePage?.image === "office"
+        ? images.office
+        : homePage?.image || "/assets/hero-premium.png";
+  const heroDescription = homePage?.content?.trim();
   const quotes = collections.testimonials.filter((r) => r.status === "Published");
   const quote = quotes[testimonial % Math.max(1, quotes.length)];
   const study = collections["case-studies"].find((r) => r.status === "Published");
@@ -135,17 +145,24 @@ export function HomePage() {
             <div className="hero-copy">
               <span className="hero-badge">
                 <Sparkles size={12} />
-                Unified Data. Unlimited Possibilities.
+                {siteSettings.tagline}
               </span>
               <h1>
                 Reliable databases.
                 <br />
                 <span>A stronger business.</span>
               </h1>
-              <p>
-                Expert database and cloud consulting services that improve performance, strengthen
-                security, and prepare your business for what’s next.
-              </p>
+              {heroDescription && isHtmlContent(heroDescription) ? (
+                <div
+                  className="hero-rich-copy"
+                  dangerouslySetInnerHTML={{ __html: heroDescription }}
+                />
+              ) : (
+                <p>
+                  {heroDescription ||
+                    "Expert database and cloud consulting services that improve performance, strengthen security, and prepare your business for what’s next."}
+                </p>
+              )}
               <div className="hero-buttons">
                 <Link to="/contact" className="button">
                   Get a Consultation <ArrowUpRight size={17} />
@@ -167,7 +184,7 @@ export function HomePage() {
             </div>
             <aside className="hero-visual" aria-label="Database and cloud expertise">
               <img
-                src="/assets/hero-premium.png"
+                src={heroImageSrc}
                 alt="Lavender database servers connected to a cloud"
                 width={1536}
                 height={1024}

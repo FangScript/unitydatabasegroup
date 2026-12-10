@@ -1,5 +1,6 @@
 import { asc, desc, eq } from "drizzle-orm";
 import { getDb, type UnityDb } from "../client.server";
+import { hashPassword } from "./auth.repository";
 import {
   adminUsers,
   auditLogs,
@@ -268,11 +269,12 @@ export async function readAllCollections(
 /** Upsert a CMS record inside a PostgreSQL transaction and record an audit log entry. */
 export async function upsertRecord(
   collection: Collection,
-  item: DemoRecord,
+  item: DemoRecord & { password?: string; scheduledAt?: string },
   actorUserId?: string,
   db: UnityDb = getDb(),
 ): Promise<void> {
   const now = new Date();
+  const scheduledDate = item.scheduledAt ? new Date(item.scheduledAt) : null;
   await db.transaction(async (tx) => {
     switch (collection) {
       case "pages": {
@@ -287,6 +289,7 @@ export async function upsertRecord(
             content: item.content,
             image: item.image,
             displayDate: item.date,
+            scheduledAt: scheduledDate,
             updatedAt: now,
           })
           .onConflictDoUpdate({
@@ -298,6 +301,7 @@ export async function upsertRecord(
               content: item.content,
               image: item.image,
               displayDate: item.date,
+              scheduledAt: scheduledDate,
               updatedAt: now,
             },
           });
@@ -549,15 +553,19 @@ export async function upsertRecord(
         break;
       }
       case "users": {
+        const normalizedEmail = item.email.trim().toLowerCase();
+        const passwordHash =
+          item.password && item.password.length >= 8 ? hashPassword(item.password) : undefined;
         await tx
           .insert(adminUsers)
           .values({
             id: item.id,
             name: item.title,
-            email: item.email,
+            email: normalizedEmail,
             role: item.role || "Editor",
             department: item.subtitle,
             status: item.status || "Active",
+            ...(passwordHash ? { passwordHash } : {}),
             displayDate: item.date,
             updatedAt: now,
           })
@@ -565,10 +573,11 @@ export async function upsertRecord(
             target: adminUsers.id,
             set: {
               name: item.title,
-              email: item.email,
+              email: normalizedEmail,
               role: item.role || "Editor",
               department: item.subtitle,
               status: item.status || "Active",
+              ...(passwordHash ? { passwordHash } : {}),
               displayDate: item.date,
               updatedAt: now,
             },

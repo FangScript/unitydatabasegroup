@@ -240,23 +240,70 @@ export const knowledge = [
 export function initialCollections(): Record<Collection, DemoRecord[]> {
   return {
     pages: [
-      "Home",
-      "Services",
-      "Solutions",
-      "About Us",
-      "Case Studies",
-      "Insights",
-      "Contact",
-      "Privacy Policy",
-      "Terms of Use",
-    ].map((title, i) =>
-      record(String(i), title, {
-        subtitle:
-          title === "Home"
-            ? "/"
-            : "/" + title.toLowerCase().replaceAll(" ", "-").replace("about-us", "about"),
-        content: "Expert database and cloud consulting designed for real business impact.",
-        image: i % 2 ? "servers" : "office",
+      {
+        title: "Home",
+        slug: "/",
+        image: "/assets/hero-premium.png",
+        content:
+          "Expert database and cloud consulting services that improve performance, strengthen security, and prepare your business for what’s next.",
+      },
+      {
+        title: "Services",
+        slug: "/services",
+        image: "/assets/service-performance.jpg",
+        content:
+          "Comprehensive database and cloud services, built around the outcomes that matter to your business.",
+      },
+      {
+        title: "Solutions",
+        slug: "/solutions",
+        image: "/assets/service-cloud.jpg",
+        content:
+          "Turn complex data challenges into practical solutions that help your business perform, protect and grow.",
+      },
+      {
+        title: "About Us",
+        slug: "/about",
+        image: "office",
+        content:
+          "We bring people, technology and purpose together to help businesses unlock the full potential of their data.",
+      },
+      {
+        title: "Case Studies",
+        slug: "/case-studies",
+        image: "servers",
+        content: "Explore how a thoughtful approach to data can transform business outcomes.",
+      },
+      {
+        title: "Insights",
+        slug: "/insights",
+        image: "/assets/service-insights.jpg",
+        content:
+          "Explore our perspectives on database performance, security, cloud strategy and the possibilities ahead.",
+      },
+      {
+        title: "Contact",
+        slug: "/contact",
+        image: "office",
+        content: "Tell us about your data challenges. We’ll help you find a clearer path forward.",
+      },
+      {
+        title: "Privacy Policy",
+        slug: "/privacy",
+        image: "servers",
+        content: "Privacy policy and data handling practices for Unity Database Group, LLC.",
+      },
+      {
+        title: "Terms of Use",
+        slug: "/terms",
+        image: "servers",
+        content: "Terms of use for the Unity Database Group, LLC website and services.",
+      },
+    ].map((p, i) =>
+      record(String(i), p.title, {
+        subtitle: p.slug,
+        content: p.content,
+        image: p.image,
       }),
     ),
     services: services.map((s) =>
@@ -372,6 +419,40 @@ export function demoAnswer(question: string, entries: DemoRecord[]): string {
     "I can help with our services, supported platforms, DBA support and requesting a consultation. Try a suggested question below. This is a demonstration assistant."
   );
 }
+export type SiteSettingsData = {
+  companyName: string;
+  tagline: string;
+  contactEmail: string;
+  phone: string;
+  address: string;
+  seoTitle: string;
+  seoDescription: string;
+  chatbotGreeting: string;
+};
+
+export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
+  companyName: "Unity Database Group, LLC",
+  tagline: "Unified Data. Unlimited Possibilities.",
+  contactEmail: "hello@unity.example",
+  phone: "Contact details to be confirmed",
+  address: "2004 State Room Dr., Stafford, VA 22554",
+  seoTitle: "Database & Cloud Consulting | Unity Database Group, LLC",
+  seoDescription: "Expert database and cloud consulting for a stronger, future-ready business.",
+  chatbotGreeting:
+    "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
+};
+
+export function stripHtml(input: string): string {
+  return input
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function isHtmlContent(input: string): boolean {
+  return /<[a-z][\s\S]*>/i.test(input);
+}
+
 export function validateInquiry(name: string, email: string, message: string): string {
   if (!name.trim()) return "Please enter your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Please enter a valid email address.";

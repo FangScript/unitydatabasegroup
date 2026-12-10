@@ -1,7 +1,15 @@
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { getDb, type UnityDb } from "../client.server";
-import { leadEvents, leads } from "../schema";
+import { auditLogs, leadEvents, leads } from "../schema";
 import type { DemoRecord } from "@/lib/demo-data";
+
+export type LeadEventItem = {
+  id: string;
+  leadId: string;
+  eventType: string;
+  note: string;
+  createdAt: string;
+};
 
 /** Persist a public contact form submission with an initial lead event in a transaction. */
 export async function submitPublicLead(item: DemoRecord, db: UnityDb = getDb()): Promise<void> {
@@ -43,4 +51,48 @@ export async function listAllLeads(db: UnityDb = getDb()): Promise<DemoRecord[]>
     role: r.phoneOrRole,
     source: r.source,
   }));
+}
+
+/** Retrieve timeline events for a specific lead (admin-only). */
+export async function getLeadEvents(
+  leadId: string,
+  db: UnityDb = getDb(),
+): Promise<LeadEventItem[]> {
+  const rows = await db
+    .select()
+    .from(leadEvents)
+    .where(eq(leadEvents.leadId, leadId))
+    .orderBy(desc(leadEvents.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    leadId: r.leadId,
+    eventType: r.eventType,
+    note: r.note,
+    createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+/** Add an internal follow-up note to a lead and record an audit log entry. */
+export async function addLeadNote(
+  leadId: string,
+  note: string,
+  actorUserId?: string,
+  db: UnityDb = getDb(),
+): Promise<LeadEventItem[]> {
+  await db.transaction(async (tx) => {
+    await tx.insert(leadEvents).values({
+      leadId,
+      eventType: "note",
+      note: note.trim(),
+    });
+    if (actorUserId) {
+      await tx.insert(auditLogs).values({
+        actorUserId,
+        action: "lead.note_added",
+        entityType: "leads",
+        entityId: leadId,
+      });
+    }
+  });
+  return getLeadEvents(leadId, db);
 }
