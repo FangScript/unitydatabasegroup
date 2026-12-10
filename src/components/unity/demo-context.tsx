@@ -52,12 +52,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         : [...prev[collection], item],
     }));
 
-    const req =
-      collection === "leads" && !loggedIn
-        ? submitLeadFn({ data: item })
-        : saveCmsRecordFn({ data: { collection, item } });
+    if (collection === "leads" && !loggedIn) {
+      void submitLeadFn({ data: item }).catch((err) =>
+        console.error("Failed to submit inquiry:", err),
+      );
+      return;
+    }
 
-    void req
+    void saveCmsRecordFn({ data: { collection, item } })
       .then((res) => setCollections(res.collections))
       .catch((err) => console.error("Failed to persist CMS record:", err));
   };

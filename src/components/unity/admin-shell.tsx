@@ -46,7 +46,7 @@ export function AdminShell() {
   const [notifications, setNotifications] = useState(false);
   const [profile, setProfile] = useState(false);
   const [search, setSearch] = useState("");
-  const [email, setEmail] = useState("admin@unitydatabasegroup.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -110,6 +110,7 @@ export function AdminShell() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@unitydatabasegroup.com"
                 autoComplete="username"
                 required
               />
@@ -135,9 +136,8 @@ export function AdminShell() {
             </button>
           </form>
           <div className="login-disclaimer">
-            Authenticated CMS session. Configure <code>ADMIN_EMAIL</code> /{" "}
-            <code>ADMIN_PASSWORD</code> in your environment (default local password:{" "}
-            <code>UnityAdmin2026!</code>).
+            Authenticated PostgreSQL CMS session. Bootstrap your administrator account on the server
+            using <code>scripts/bootstrap-admin.ts</code>.
           </div>
           <Link to="/" className="text-link">
             Back to Website <ArrowUpRight size={14} />

@@ -32,3 +32,8 @@ dist-ssr
 *.sw?
 
 .data/
+
+.env
+.env.*
+!.env.example
+backups/

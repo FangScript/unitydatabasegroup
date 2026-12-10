@@ -1,5 +1,6 @@
 import { demoAnswer, services, solutions } from "./demo-data";
-import { readCollections } from "./cms-store.server";
+import { readPublishedKnowledgeCorpus } from "../db/repositories/knowledge.repository";
+import { isDevLocalMode, readDevCollections } from "./dev-local-store.server";
 
 export type ChatTurn = {
   role: "user" | "assistant";
@@ -76,9 +77,39 @@ function tokenize(input: string): string[] {
     .filter((w) => w.length > 1 && !STOP_WORDS.has(w));
 }
 
-/** Build a retrieval corpus from all published CMS collections and core site pages. */
+/** Build a retrieval corpus from all published PostgreSQL CMS collections and core site pages. */
 export async function buildRagCorpus(): Promise<RagDoc[]> {
-  const collections = await readCollections();
+  const published = isDevLocalMode()
+    ? await (async () => {
+        const c = await readDevCollections();
+        return {
+          services: c.services
+            .filter((r) => r.status === "Published")
+            .map((r) => ({ id: r.id, title: r.title, description: r.content })),
+          caseStudies: c["case-studies"]
+            .filter((r) => r.status === "Published")
+            .map((r) => ({
+              id: r.id,
+              title: r.title,
+              subtitle: r.subtitle,
+              category: r.category,
+              content: r.content,
+            })),
+          blogPosts: c["blog-posts"]
+            .filter((r) => r.status === "Published")
+            .map((r) => ({
+              id: r.id,
+              title: r.title,
+              subtitle: r.subtitle,
+              category: r.category,
+              content: r.content,
+            })),
+          knowledge: c.knowledge
+            .filter((r) => r.status === "Published")
+            .map((r) => ({ id: r.id, question: r.title, answer: r.content })),
+        };
+      })()
+    : await readPublishedKnowledgeCorpus();
   const docs: RagDoc[] = [
     {
       id: "company-overview",
@@ -103,14 +134,14 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
     },
   ];
 
-  for (const s of collections.services.filter((r) => r.status === "Published")) {
+  for (const s of published.services) {
     const extra = services.find((item) => item.slug === s.id);
     docs.push({
       id: `service-${s.id}`,
       kind: "Service",
       title: s.title,
       url: `/services/${s.id}`,
-      text: [s.content, extra?.short, ...(extra?.benefits ?? [])].filter(Boolean).join(" "),
+      text: [s.description, extra?.short, ...(extra?.benefits ?? [])].filter(Boolean).join(" "),
     });
   }
 
@@ -124,7 +155,7 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
     });
   }
 
-  for (const cs of collections["case-studies"].filter((r) => r.status === "Published")) {
+  for (const cs of published.caseStudies) {
     docs.push({
       id: `case-${cs.id}`,
       kind: "Case Study",
@@ -134,7 +165,7 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
     });
   }
 
-  for (const post of collections["blog-posts"].filter((r) => r.status === "Published")) {
+  for (const post of published.blogPosts) {
     docs.push({
       id: `insight-${post.id}`,
       kind: "Insight",
@@ -144,13 +175,13 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
     });
   }
 
-  for (const k of collections.knowledge.filter((r) => r.status === "Published")) {
+  for (const k of published.knowledge) {
     docs.push({
       id: `faq-${k.id}`,
       kind: "FAQ",
-      title: k.title,
+      title: k.question,
       url: "/services",
-      text: k.content,
+      text: k.answer,
     });
   }
 
@@ -321,9 +352,8 @@ export async function generateChatReply(
     return { reply: synthesized, mode: "rag-local", sources };
   }
 
-  const collections = await readCollections();
   return {
-    reply: demoAnswer(trimmed, collections.knowledge),
+    reply: demoAnswer(trimmed, []),
     mode: "rag-local",
     sources: [{ title: "Services", url: "/services" }],
   };
