@@ -1,5 +1,6 @@
 import {
   boolean,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -432,4 +433,343 @@ export const chatLogs = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("chat_logs_created_at_idx").on(table.createdAt)],
+);
+
+export type ChatbotAppearance = {
+  primaryColor: string;
+  secondaryColor: string;
+  headerBg: string;
+  position: "bottom-right" | "bottom-left";
+  desktopWidth: number;
+  showCitations: boolean;
+  showFeedback: boolean;
+  showLeadForm: boolean;
+  autoGreeting: boolean;
+  suggestedQuestions: string[];
+};
+
+export type ChatbotMonitoring = {
+  errorAlertsEnabled: boolean;
+  dailyTokenLimit: number;
+  costAlertUsd: number;
+};
+
+export const chatbotSettings = pgTable("chatbot_settings", {
+  id: text("id").primaryKey(),
+  enabled: boolean("enabled").notNull().default(true),
+  displayName: text("display_name").notNull().default("Unity AI Assistant"),
+  defaultLanguage: varchar("default_language", { length: 32 }).notNull().default("en"),
+  welcomeMessage: text("welcome_message")
+    .notNull()
+    .default(
+      "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
+    ),
+  availabilityMessage: text("availability_message")
+    .notNull()
+    .default("Here to help you move forward"),
+  aiProvider: varchar("ai_provider", { length: 32 }).notNull().default("gemini"),
+  aiModel: text("ai_model").notNull().default("gemini-2.5-flash"),
+  fallbackProvider: varchar("fallback_provider", { length: 32 }).notNull().default("local"),
+  temperature: doublePrecision("temperature").notNull().default(0.3),
+  maxOutputTokens: integer("max_output_tokens").notNull().default(450),
+  timeoutMs: integer("timeout_ms").notNull().default(15000),
+  streamingEnabled: boolean("streaming_enabled").notNull().default(true),
+  embeddingProvider: varchar("embedding_provider", { length: 32 }).notNull().default("local"),
+  embeddingModel: text("embedding_model").notNull().default("unity-lexical-hash-v1"),
+  embeddingDimensions: integer("embedding_dimensions").notNull().default(128),
+  embeddingBatchSize: integer("embedding_batch_size").notNull().default(16),
+  searchMode: varchar("search_mode", { length: 32 }).notNull().default("hybrid"),
+  topK: integer("top_k").notNull().default(5),
+  vectorWeight: doublePrecision("vector_weight").notNull().default(0.6),
+  keywordWeight: doublePrecision("keyword_weight").notNull().default(0.4),
+  rerankEnabled: boolean("rerank_enabled").notNull().default(true),
+  contextTokenBudget: integer("context_token_budget").notNull().default(2400),
+  groundingPolicy: varchar("grounding_policy", { length: 32 }).notNull().default("strict"),
+  historyLength: integer("history_length").notNull().default(8),
+  retentionDays: integer("retention_days").notNull().default(90),
+  storeTranscripts: boolean("store_transcripts").notNull().default(true),
+  collectFeedback: boolean("collect_feedback").notNull().default(true),
+  leadCaptureEnabled: boolean("lead_capture_enabled").notNull().default(true),
+  leadRequirePhone: boolean("lead_require_phone").notNull().default(false),
+  leadEscalationMessage: text("lead_escalation_message")
+    .notNull()
+    .default(
+      "Would you like to share your contact details so a Unity database specialist can follow up?",
+    ),
+  rateLimitPerMinute: integer("rate_limit_per_minute").notNull().default(30),
+  maxMessageLength: integer("max_message_length").notNull().default(1000),
+  allowedOrigins: text("allowed_origins").notNull().default("*"),
+  appearance: jsonb("appearance")
+    .$type<ChatbotAppearance>()
+    .notNull()
+    .default({
+      primaryColor: "#5a287f",
+      secondaryColor: "#f3ebfb",
+      headerBg: "linear-gradient(135deg, #4b1d70, #7c3aed)",
+      position: "bottom-right",
+      desktopWidth: 380,
+      showCitations: true,
+      showFeedback: true,
+      showLeadForm: true,
+      autoGreeting: true,
+      suggestedQuestions: [
+        "What services does Unity offer?",
+        "Which database platforms do you support?",
+        "Do you provide ongoing DBA support?",
+        "How can I request a consultation?",
+      ],
+    }),
+  monitoring: jsonb("monitoring").$type<ChatbotMonitoring>().notNull().default({
+    errorAlertsEnabled: true,
+    dailyTokenLimit: 500000,
+    costAlertUsd: 25,
+  }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const chatbotKnowledgeSources = pgTable(
+  "chatbot_knowledge_sources",
+  {
+    id: text("id").primaryKey(),
+    sourceType: varchar("source_type", { length: 32 }).notNull(),
+    title: text("title").notNull(),
+    url: text("url").notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("Published"),
+    syncMode: varchar("sync_mode", { length: 32 }).notNull().default("auto"),
+    enabled: boolean("enabled").notNull().default(true),
+    contentHash: text("content_hash").notNull().default(""),
+    lastIndexedAt: timestamp("last_indexed_at", { withTimezone: true }),
+    errorMessage: text("error_message").notNull().default(""),
+    metadata: jsonb("metadata")
+      .$type<Record<string, string | number | boolean | null>>()
+      .default({}),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("chatbot_sources_type_status_idx").on(table.sourceType, table.status),
+    index("chatbot_sources_enabled_idx").on(table.enabled),
+  ],
+);
+
+export const chatbotDocuments = pgTable(
+  "chatbot_documents",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => chatbotKnowledgeSources.id, { onDelete: "cascade" }),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    fileSize: integer("file_size").notNull().default(0),
+    storagePath: text("storage_path").notNull().default(""),
+    extractedText: text("extracted_text").notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("Uploaded"),
+    chunkCount: integer("chunk_count").notNull().default(0),
+    errorMessage: text("error_message").notNull().default(""),
+    uploadedBy: text("uploaded_by").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("chatbot_docs_source_idx").on(table.sourceId),
+    index("chatbot_docs_status_idx").on(table.status),
+  ],
+);
+
+export const chatbotChunks = pgTable(
+  "chatbot_chunks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => chatbotKnowledgeSources.id, { onDelete: "cascade" }),
+    sourceType: varchar("source_type", { length: 32 }).notNull(),
+    sourceTitle: text("source_title").notNull(),
+    canonicalUrl: text("canonical_url").notNull().default(""),
+    chunkIndex: integer("chunk_index").notNull().default(0),
+    content: text("content").notNull(),
+    contentHash: text("content_hash").notNull(),
+    status: varchar("status", { length: 32 }).notNull().default("Published"),
+    embeddingModel: text("embedding_model").notNull().default("unity-lexical-hash-v1"),
+    embeddingDimensions: integer("embedding_dimensions").notNull().default(128),
+    embeddingJson: jsonb("embedding_json").$type<number[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("chatbot_chunks_source_idx").on(table.sourceId, table.chunkIndex),
+    index("chatbot_chunks_status_model_idx").on(table.status, table.embeddingModel),
+  ],
+);
+
+export const chatbotEmbeddingJobs = pgTable(
+  "chatbot_embedding_jobs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sourceId: text("source_id").notNull(),
+    jobType: varchar("job_type", { length: 32 }).notNull().default("reindex"),
+    status: varchar("status", { length: 32 }).notNull().default("Pending"),
+    attempts: integer("attempts").notNull().default(0),
+    totalChunks: integer("total_chunks").notNull().default(0),
+    processedChunks: integer("processed_chunks").notNull().default(0),
+    errorMessage: text("error_message").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("chatbot_jobs_status_idx").on(table.status),
+    index("chatbot_jobs_source_idx").on(table.sourceId),
+  ],
+);
+
+export const chatbotConversations = pgTable(
+  "chatbot_conversations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    visitorId: text("visitor_id").notNull().default(""),
+    title: text("title").notNull().default("New conversation"),
+    modelUsed: text("model_used").notNull().default("local"),
+    leadStatus: varchar("lead_status", { length: 32 }).notNull().default("None"),
+    escalated: boolean("escalated").notNull().default(false),
+    flagged: boolean("flagged").notNull().default(false),
+    isPlayground: boolean("is_playground").notNull().default(false),
+    messageCount: integer("message_count").notNull().default(0),
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("chatbot_conv_activity_idx").on(table.lastActivityAt),
+    index("chatbot_conv_playground_idx").on(table.isPlayground),
+  ],
+);
+
+export const chatbotMessages = pgTable(
+  "chatbot_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => chatbotConversations.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 16 }).notNull(),
+    content: text("content").notNull(),
+    model: text("model").notNull().default("local"),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    promptTokens: integer("prompt_tokens").notNull().default(0),
+    completionTokens: integer("completion_tokens").notNull().default(0),
+    fallbackUsed: boolean("fallback_used").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("chatbot_msgs_conv_created_idx").on(table.conversationId, table.createdAt)],
+);
+
+export const chatbotMessageSources = pgTable(
+  "chatbot_message_sources",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatbotMessages.id, { onDelete: "cascade" }),
+    chunkId: text("chunk_id").notNull().default(""),
+    sourceTitle: text("source_title").notNull(),
+    sourceUrl: text("source_url").notNull(),
+    score: doublePrecision("score").notNull().default(0),
+    excerpt: text("excerpt").notNull().default(""),
+  },
+  (table) => [index("chatbot_msg_sources_msg_idx").on(table.messageId)],
+);
+
+export const chatbotFeedback = pgTable(
+  "chatbot_feedback",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => chatbotConversations.id, { onDelete: "cascade" }),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatbotMessages.id, { onDelete: "cascade" }),
+    rating: varchar("rating", { length: 16 }).notNull(),
+    comment: text("comment").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("chatbot_feedback_conv_idx").on(table.conversationId)],
+);
+
+export const chatbotLeads = pgTable(
+  "chatbot_leads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    conversationId: uuid("conversation_id").references(() => chatbotConversations.id, {
+      onDelete: "set null",
+    }),
+    leadId: text("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    serviceInterest: text("service_interest").notNull().default(""),
+    consentGiven: boolean("consent_given").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("chatbot_leads_lead_idx").on(table.leadId)],
+);
+
+export const chatbotPromptVersions = pgTable(
+  "chatbot_prompt_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    version: integer("version").notNull(),
+    status: varchar("status", { length: 32 }).notNull().default("Draft"),
+    assistantName: text("assistant_name").notNull().default("Unity AI Assistant"),
+    welcomeMessage: text("welcome_message")
+      .notNull()
+      .default(
+        "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
+      ),
+    communicationStyle: text("communication_style")
+      .notNull()
+      .default("Professional, clear, consultative, and concise"),
+    supportedLanguages: text("supported_languages").notNull().default("English"),
+    responseLength: varchar("response_length", { length: 32 }).notNull().default("concise"),
+    suggestedQuestions: jsonb("suggested_questions")
+      .$type<string[]>()
+      .notNull()
+      .default([
+        "What services does Unity offer?",
+        "Which database platforms do you support?",
+        "Do you provide ongoing DBA support?",
+        "How can I request a consultation?",
+      ]),
+    escalationWording: text("escalation_wording")
+      .notNull()
+      .default(
+        "Would you like to share your contact details or visit our Contact page so a Unity specialist can follow up?",
+      ),
+    businessInstructions: text("business_instructions")
+      .notNull()
+      .default(
+        "Focus on Unity Database Group's database performance, data security, cloud readiness, reporting & insights, and ongoing DBA support capabilities.",
+      ),
+    createdBy: text("created_by").notNull().default("admin"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("chatbot_prompts_status_idx").on(table.status, table.version)],
+);
+
+export const chatbotEvaluations = pgTable(
+  "chatbot_evaluations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    question: text("question").notNull(),
+    expectedSource: text("expected_source").notNull().default(""),
+    expectedFacts: text("expected_facts").notNull().default(""),
+    shouldEscalate: boolean("should_escalate").notNull().default(false),
+    lastAnswer: text("last_answer").notNull().default(""),
+    lastScore: doublePrecision("last_score").notNull().default(0),
+    passed: boolean("passed").notNull().default(false),
+    lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("chatbot_evals_created_idx").on(table.createdAt)],
 );

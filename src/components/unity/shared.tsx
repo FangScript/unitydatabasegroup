@@ -9,26 +9,45 @@ import {
   Headset,
 } from "lucide-react";
 import type { ReactNode } from "react";
+export function LogoMark({
+  light = false,
+  className = "",
+}: {
+  light?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 40 44" aria-hidden="true" className={className}>
+      <path
+        d="M 6 4 V 25 C 6 34 12 38 18 38 C 23 38 25 34 25 25 V 15"
+        fill="none"
+        stroke={light ? "#ffffff" : "var(--deep-purple)"}
+        strokeWidth="5.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M 34 4 V 25 C 34 34 28 38 22 38 C 17 38 15 34 15 25 V 15"
+        fill="none"
+        stroke={light ? "#e2ccf7" : "var(--primary)"}
+        strokeWidth="5.2"
+        strokeLinecap="round"
+      />
+      <circle
+        cx="20"
+        cy="18"
+        r="5.2"
+        fill="none"
+        stroke={light ? "#f5ebff" : "var(--logo-light)"}
+        strokeWidth="4.2"
+      />
+    </svg>
+  );
+}
+
 export function Logo({ small = false }: { small?: boolean }) {
   return (
     <span className={`unity-logo ${small ? "small" : ""}`}>
-      <svg viewBox="0 0 40 44" aria-hidden="true">
-        <path
-          d="M 6 4 V 25 C 6 34 12 38 18 38 C 23 38 25 34 25 25 V 15"
-          fill="none"
-          stroke="var(--deep-purple)"
-          strokeWidth="5.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M 34 4 V 25 C 34 34 28 38 22 38 C 17 38 15 34 15 25 V 15"
-          fill="none"
-          stroke="var(--primary)"
-          strokeWidth="5.2"
-          strokeLinecap="round"
-        />
-        <circle cx="20" cy="18" r="5.2" fill="none" stroke="var(--logo-light)" strokeWidth="4.2" />
-      </svg>
+      <LogoMark />
       <span>
         <strong>Unity</strong>
         <span>Database Group, LLC</span>

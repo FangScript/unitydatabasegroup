@@ -19,33 +19,54 @@ import { ConsultationBanner, SectionLabel, ServiceIcon } from "./shared";
 import { DemoImage, images, serviceAssets } from "./media";
 import { HeroMotion, Reveal } from "./visual-motion";
 import { caseStudyDetails, isHtmlContent, services, stripHtml } from "@/lib/demo-data";
+const DEVICON_SLUGS: Record<string, string> = {
+  "microsoft sql server": "microsoftsqlserver",
+  oracle: "oracle",
+  postgresql: "postgresql",
+  mysql: "mysql",
+  aws: "amazonwebservices",
+  "microsoft azure": "azure",
+  "google cloud": "googlecloud",
+  mongodb: "mongodb",
+  redis: "redis",
+  mariadb: "mariadb",
+  sqlite: "sqlite",
+  docker: "docker",
+  kubernetes: "kubernetes",
+};
+
 export function TechnologyGrid() {
-  const platforms = [
-    { name: "Microsoft SQL Server", slug: "microsoftsqlserver" },
-    { name: "Oracle", slug: "oracle" },
-    { name: "PostgreSQL", slug: "postgresql" },
-    { name: "MySQL", slug: "mysql" },
-    { name: "AWS", slug: "amazonwebservices" },
-    { name: "Microsoft Azure", slug: "azure" },
-    { name: "Google Cloud", slug: "googlecloud" },
-  ];
+  const { collections } = useDemo();
+  const platforms = collections.partners.filter((p) => p.status === "Published");
   return (
     <div className="technology-grid">
-      {platforms.map((p) => (
-        <div className="technology-logo" key={p.slug}>
-          <img
-            src={`https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${p.slug}/${p.slug}-original.svg`}
-            alt=""
-            width="28"
-            height="28"
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-          />
-          <span>{p.name}</span>
-        </div>
-      ))}
+      {platforms.map((p) => {
+        const slug =
+          DEVICON_SLUGS[p.title.trim().toLowerCase()] ??
+          p.title
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, "");
+        return (
+          <div className="technology-logo" key={p.id}>
+            {p.image ? (
+              <DemoImage name={p.image} alt="" className="tech-custom-icon" />
+            ) : (
+              <img
+                src={`https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${slug}/${slug}-original.svg`}
+                alt=""
+                width="28"
+                height="28"
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            )}
+            <span>{p.title}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }

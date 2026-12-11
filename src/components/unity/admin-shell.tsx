@@ -104,7 +104,7 @@ export function AdminShell() {
             <Logo />
           </Link>
           <div>
-            <span className="eyebrow">UNITY CMS · PHASE 2</span>
+            <span className="eyebrow">UNITY CMS · ENTERPRISE</span>
             <h1>
               A beautiful website.
               <br />A simpler way to manage it.
@@ -225,6 +225,16 @@ export function AdminShell() {
               </Link>
             ),
           )}
+          <Link
+            to="/admin/chatbot/$tab"
+            params={{ tab: "knowledge" }}
+            className={selected === "chatbot" ? "selected" : ""}
+            onClick={() => setMobile(false)}
+            title="RAG AI Studio"
+          >
+            <Bot size={17} />
+            <span>RAG AI Studio</span>
+          </Link>
         </nav>
         <div className="sidebar-bottom">
           <div>
@@ -432,8 +442,8 @@ export function AdminShell() {
           <Outlet />
         </div>
         <footer className="admin-footer">
-          <span>Unity CMS · Phase 2</span>
-          <span>Signed session · Persistent server store</span>
+          <span>Unity CMS · Enterprise</span>
+          <span>PostgreSQL · Signed server session</span>
         </footer>
       </div>
     </div>

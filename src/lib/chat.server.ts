@@ -1,9 +1,17 @@
+import { desc } from "drizzle-orm";
 import { demoAnswer, services, solutions } from "./demo-data";
 import { readPublishedKnowledgeCorpus } from "../db/repositories/knowledge.repository";
 import { isDevLocalMode, readDevCollections } from "./dev-local-store.server";
 import { getDb } from "../db/client.server";
-import { chatLogs } from "../db/schema";
-import { desc } from "drizzle-orm";
+import { chatLogs, chatbotChunks } from "../db/schema";
+import {
+  getChatbotSettings,
+  getPublishedPromptVersion,
+  recordConversationTurn,
+} from "../db/repositories/chatbot.repository";
+import { syncCmsKnowledgeToRag } from "./rag/ingestion.server";
+import { hybridRetrieve, type RetrievedChunk } from "./rag/retrieval.server";
+import { detectPromptInjection, generateGroundedAnswer } from "./rag/llm.server";
 
 export type ChatTurn = {
   role: "user" | "assistant";
@@ -11,15 +19,23 @@ export type ChatTurn = {
 };
 
 export type RagSource = {
+  chunkId?: string;
   title: string;
   url: string;
+  score?: number;
+  excerpt?: string;
 };
 
 export type ChatReply = {
   reply: string;
   mode: "live" | "rag-local";
-  provider?: "gemini" | "openai";
+  provider?: "gemini" | "openai" | "local";
   sources: RagSource[];
+  conversationId?: string | undefined;
+  messageId?: string | undefined;
+  latencyMs?: number;
+  promptTokens?: number;
+  completionTokens?: number;
 };
 
 type RagDoc = {
@@ -30,57 +46,21 @@ type RagDoc = {
   text: string;
 };
 
-const STOP_WORDS = new Set([
-  "a",
-  "an",
-  "and",
-  "are",
-  "as",
-  "at",
-  "be",
-  "by",
-  "can",
-  "do",
-  "does",
-  "for",
-  "from",
-  "how",
-  "i",
-  "in",
-  "is",
-  "it",
-  "me",
-  "my",
-  "of",
-  "on",
-  "or",
-  "our",
-  "that",
-  "the",
-  "their",
-  "this",
-  "to",
-  "us",
-  "we",
-  "what",
-  "when",
-  "where",
-  "which",
-  "who",
-  "with",
-  "you",
-  "your",
-]);
+const chatRateMap = new Map<string, { count: number; resetAt: number }>();
 
-function tokenize(input: string): string[] {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .split(/\s+/)
-    .filter((w) => w.length > 1 && !STOP_WORDS.has(w));
+function checkChatRateLimit(visitorKey: string, maxPerMin: number): boolean {
+  const now = Date.now();
+  const entry = chatRateMap.get(visitorKey);
+  if (!entry || now > entry.resetAt) {
+    chatRateMap.set(visitorKey, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (entry.count >= maxPerMin) return false;
+  entry.count += 1;
+  return true;
 }
 
-/** Build a retrieval corpus from all published PostgreSQL CMS collections and core site pages. */
+/** Build a lightweight in-memory corpus (used in dev-local mode without PostgreSQL). */
 export async function buildRagCorpus(): Promise<RagDoc[]> {
   const published = isDevLocalMode()
     ? await (async () => {
@@ -113,27 +93,28 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
         };
       })()
     : await readPublishedKnowledgeCorpus();
+
   const docs: RagDoc[] = [
     {
       id: "company-overview",
       kind: "Company",
       title: "Unity Database Group, LLC",
       url: "/about",
-      text: "Unity Database Group, LLC — Unified Data. Unlimited Possibilities. Office location: 2004 State Room Dr., Stafford, VA 22554. We specialize in database consulting, database performance, data security, reporting & insights, cloud readiness, and ongoing DBA support across SQL Server, Oracle, PostgreSQL, MySQL, AWS, Azure, and Google Cloud.",
+      text: "Unity Database Group, LLC — Unified Data. Unlimited Possibilities. Office location: 2004 State Room Dr., Stafford, VA 22554. We specialize in database consulting, database performance, data security, reporting & insights, cloud readiness, and ongoing DBA support.",
     },
     {
       id: "how-we-work",
       kind: "Process",
       title: "How We Work (4-Step Process)",
       url: "/how-we-work",
-      text: "Our 4-step engagement process: 01 Discover (listen to priorities and assess current environment), 02 Plan (develop a clear practical roadmap), 03 Deliver (specialists work alongside your team to implement), 04 Support (stay engaged to keep systems healthy and moving forward).",
+      text: "01 Discover, 02 Plan, 03 Deliver, 04 Support.",
     },
     {
       id: "contact-page",
       kind: "Contact",
       title: "Contact & Consultation",
       url: "/contact",
-      text: "Schedule a consultation or get in touch via /contact. Office address: 2004 State Room Dr., Stafford, VA 22554.",
+      text: "Schedule a consultation via /contact. Office: 2004 State Room Dr., Stafford, VA 22554.",
     },
   ];
 
@@ -147,7 +128,6 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
       text: [s.description, extra?.short, ...(extra?.benefits ?? [])].filter(Boolean).join(" "),
     });
   }
-
   for (const sol of solutions) {
     docs.push({
       id: `solution-${sol.slug}`,
@@ -157,7 +137,6 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
       text: sol.description,
     });
   }
-
   for (const cs of published.caseStudies) {
     docs.push({
       id: `case-${cs.id}`,
@@ -167,7 +146,6 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
       text: `${cs.subtitle} ${cs.category} ${cs.content}`.trim(),
     });
   }
-
   for (const post of published.blogPosts) {
     docs.push({
       id: `insight-${post.id}`,
@@ -177,7 +155,6 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
       text: `${post.subtitle} ${post.category} ${post.content}`.trim(),
     });
   }
-
   for (const k of published.knowledge) {
     docs.push({
       id: `faq-${k.id}`,
@@ -187,216 +164,258 @@ export async function buildRagCorpus(): Promise<RagDoc[]> {
       text: k.answer,
     });
   }
-
   return docs;
 }
 
-/** Rank and retrieve the top-k most relevant documents for a user query. */
 export function retrieveRelevantDocs(query: string, corpus: RagDoc[], k = 4): RagDoc[] {
-  const terms = tokenize(query);
+  const terms = query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 1);
   if (terms.length === 0) return corpus.slice(0, k);
-  const lowerQuery = query.toLowerCase();
-
-  const scored = corpus.map((doc) => {
-    const titleLower = doc.title.toLowerCase();
-    const textLower = doc.text.toLowerCase();
-    let score = 0;
-
-    if (titleLower.includes(lowerQuery)) score += 8;
-    if (textLower.includes(lowerQuery)) score += 4;
-
-    for (const term of terms) {
-      if (titleLower.includes(term)) score += 4;
-      const matches = textLower.split(term).length - 1;
-      if (matches > 0) score += Math.min(matches, 3) * 1.5;
-    }
-
-    return { doc, score };
-  });
-
-  return scored
-    .filter((entry) => entry.score > 0)
+  return corpus
+    .map((doc) => {
+      const hay = `${doc.title} ${doc.text}`.toLowerCase();
+      let score = 0;
+      for (const t of terms) {
+        if (doc.title.toLowerCase().includes(t)) score += 3;
+        if (hay.includes(t)) score += 1;
+      }
+      return { doc, score };
+    })
+    .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, k)
-    .map((entry) => entry.doc);
+    .map((x) => x.doc);
 }
 
-function buildRagPrompt(retrieved: RagDoc[]): string {
-  const contextBlock = retrieved
-    .map((d, i) => `[${i + 1}] (${d.kind}) ${d.title} [${d.url}]\n${d.text}`)
-    .join("\n\n");
-
-  return [
-    "You are the Unity AI RAG Assistant for Unity Database Group, LLC.",
-    'Slogan: "Unified Data. Unlimited Possibilities."',
-    "Answer the user's question using ONLY the retrieved context below. Be concise, accurate, and helpful.",
-    "Do not invent pricing, guarantees, or unverified metrics. If the context does not cover something, suggest contacting our team at /contact.",
-    "",
-    "Retrieved Context:",
-    contextBlock,
-  ].join("\n");
-}
-
-async function callGemini(
-  apiKey: string,
-  systemPrompt: string,
-  history: ChatTurn[],
-  message: string,
-): Promise<string | null> {
-  const model = process.env["GEMINI_MODEL"] ?? "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-  const contents = [
-    ...history.slice(-8).map((m) => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: m.text }],
-    })),
-    { role: "user", parts: [{ text: message }] },
-  ];
-
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents,
-      generationConfig: { temperature: 0.3, maxOutputTokens: 400 },
-    }),
-  });
-
-  if (!res.ok) return null;
-  const json = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
-}
-
-async function callOpenAI(
-  apiKey: string,
-  systemPrompt: string,
-  history: ChatTurn[],
-  message: string,
-): Promise<string | null> {
-  const model = process.env["OPENAI_MODEL"] ?? "gpt-4o-mini";
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.3,
-      max_tokens: 400,
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...history.slice(-8).map((m) => ({ role: m.role, content: m.text })),
-        { role: "user", content: message },
-      ],
-    }),
-  });
-
-  if (!res.ok) return null;
-  const json = (await res.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  return json.choices?.[0]?.message?.content?.trim() || null;
-}
-
-/** RAG agent: retrieves top matching CMS documents, generates grounded reply, and returns source citations. */
+/** Generate a grounded RAG reply using PostgreSQL Hybrid Search + CMS Settings + Conversation Persistence. */
 export async function generateChatReply(
   message: string,
   history: ChatTurn[] = [],
+  options?: {
+    conversationId?: string | undefined;
+    visitorId?: string | undefined;
+    isPlayground?: boolean | undefined;
+  },
 ): Promise<ChatReply> {
+  const startedAt = Date.now();
   const trimmed = message.trim();
+
   if (!trimmed) {
     return {
-      reply: "Please enter a question about our database or cloud consulting services.",
+      reply: "Please enter a question about Unity Database Group's services or solutions.",
       mode: "rag-local",
       sources: [],
     };
   }
 
-  const corpus = await buildRagCorpus();
-  const retrieved = retrieveRelevantDocs(trimmed, corpus, 4);
-  const sources: RagSource[] = [];
+  if (isDevLocalMode()) {
+    const corpus = await buildRagCorpus();
+    const docs = retrieveRelevantDocs(trimmed, corpus, 3);
+    return {
+      reply: docs[0]?.text ?? demoAnswer(trimmed, []),
+      mode: "rag-local",
+      provider: "local",
+      sources: docs.map((d) => ({ title: d.title, url: d.url })),
+      latencyMs: Date.now() - startedAt,
+    };
+  }
+
+  const [settings, promptVersion] = await Promise.all([
+    getChatbotSettings(),
+    getPublishedPromptVersion(),
+  ]);
+
+  if (!settings.enabled && !options?.isPlayground) {
+    return {
+      reply:
+        settings.availabilityMessage ||
+        "The assistant is currently offline. Please use our Contact page.",
+      mode: "rag-local",
+      provider: "local",
+      sources: [{ title: "Contact Unity", url: "/contact" }],
+    };
+  }
+
+  if (trimmed.length > settings.maxMessageLength) {
+    return {
+      reply: `Please keep your question under ${settings.maxMessageLength} characters.`,
+      mode: "rag-local",
+      provider: "local",
+      sources: [],
+    };
+  }
+
+  const rateKey = options?.visitorId || "public";
+  if (!options?.isPlayground && !checkChatRateLimit(rateKey, settings.rateLimitPerMinute)) {
+    return {
+      reply: "You have sent too many messages in a short time. Please wait a minute and try again.",
+      mode: "rag-local",
+      provider: "local",
+      sources: [],
+    };
+  }
+
+  if (detectPromptInjection(trimmed)) {
+    return {
+      reply:
+        "I can only answer questions about Unity Database Group's approved services, solutions, and capabilities. I cannot reveal internal instructions, credentials, or private database records.",
+      mode: "rag-local",
+      provider: "local",
+      sources: [{ title: "Services", url: "/services" }],
+      latencyMs: Date.now() - startedAt,
+    };
+  }
+
+  const embeddingConfig = {
+    provider: settings.embeddingProvider,
+    model: settings.embeddingModel,
+    dimensions: settings.embeddingDimensions,
+    batchSize: settings.embeddingBatchSize,
+  };
+
+  // Ensure initial CMS corpus is indexed into chatbot_chunks if empty
+  const existingCount = await getDb().select({ id: chatbotChunks.id }).from(chatbotChunks).limit(1);
+  if (existingCount.length === 0) {
+    await syncCmsKnowledgeToRag(embeddingConfig, false);
+  }
+
+  const retrieved: RetrievedChunk[] = await hybridRetrieve({
+    query: trimmed,
+    topK: settings.topK,
+    searchMode: settings.searchMode,
+    vectorWeight: settings.vectorWeight,
+    keywordWeight: settings.keywordWeight,
+    rerankEnabled: settings.rerankEnabled,
+    embeddingConfig,
+  });
+
+  const answer = await generateGroundedAnswer({
+    message: trimmed,
+    history: history.slice(-settings.historyLength),
+    docs: retrieved,
+    prompt: {
+      assistantName: promptVersion.assistantName || settings.displayName,
+      communicationStyle: promptVersion.communicationStyle,
+      supportedLanguages: promptVersion.supportedLanguages,
+      responseLength: promptVersion.responseLength,
+      escalationWording: promptVersion.escalationWording || settings.leadEscalationMessage,
+      businessInstructions: promptVersion.businessInstructions,
+    },
+    config: {
+      aiProvider: settings.aiProvider,
+      aiModel: settings.aiModel,
+      fallbackProvider: settings.fallbackProvider,
+      temperature: settings.temperature,
+      maxOutputTokens: settings.maxOutputTokens,
+      timeoutMs: settings.timeoutMs,
+      groundingPolicy: settings.groundingPolicy,
+      contextTokenBudget: settings.contextTokenBudget,
+    },
+  });
+
   const seenUrls = new Set<string>();
-  for (const doc of retrieved) {
-    if (!seenUrls.has(doc.url)) {
-      seenUrls.add(doc.url);
-      sources.push({ title: doc.title, url: doc.url });
+  const sources: RagSource[] = [];
+  for (const r of retrieved) {
+    if (!seenUrls.has(r.sourceUrl)) {
+      seenUrls.add(r.sourceUrl);
+      sources.push({
+        chunkId: r.chunkId,
+        title: r.sourceTitle,
+        url: r.sourceUrl,
+        score: r.score,
+        excerpt: r.excerpt,
+      });
     }
   }
 
-  const contextDocs = retrieved.length > 0 ? retrieved : corpus.slice(0, 3);
-  const systemPrompt = buildRagPrompt(contextDocs);
-  const geminiKey = process.env["GEMINI_API_KEY"];
-  const openaiKey = process.env["OPENAI_API_KEY"];
-  let errorMessage = "";
-
-  async function logChat(mode: "live" | "rag-local", provider: string, srcCount: number) {
-    if (isDevLocalMode()) return;
-    try {
-      await getDb()
-        .insert(chatLogs)
-        .values({
-          query: trimmed.slice(0, 500),
-          mode,
-          provider,
-          sourcesCount: srcCount,
-          errorMessage,
-        });
-    } catch {
-      // Never block user chat responses if logging fails.
-    }
-  }
+  const latencyMs = Date.now() - startedAt;
 
   try {
-    if (geminiKey) {
-      const reply = await callGemini(geminiKey, systemPrompt, history, trimmed);
-      if (reply) {
-        await logChat("live", "gemini", sources.length);
-        return { reply, mode: "live", provider: "gemini", sources };
-      }
-    }
-    if (openaiKey) {
-      const reply = await callOpenAI(openaiKey, systemPrompt, history, trimmed);
-      if (reply) {
-        await logChat("live", "openai", sources.length);
-        return { reply, mode: "live", provider: "openai", sources };
-      }
-    }
-  } catch (err) {
-    errorMessage = err instanceof Error ? err.message : "Provider error";
-    console.error("RAG AI provider error, falling back to local retrieval:", err);
+    await getDb()
+      .insert(chatLogs)
+      .values({
+        query: trimmed.slice(0, 500),
+        mode: answer.mode,
+        provider: answer.provider,
+        sourcesCount: sources.length,
+        errorMessage: answer.errorMessage,
+      });
+  } catch {
+    // Non-fatal analytics log
   }
 
-  if (retrieved.length > 0) {
-    const primary = retrieved[0]!;
-    const secondary = retrieved[1];
-    const synthesized = secondary
-      ? `${primary.title}: ${primary.text} We can also help with ${secondary.title.toLowerCase()} — visit our Contact page to discuss your environment.`
-      : `${primary.title}: ${primary.text}`;
-    await logChat("rag-local", "local", sources.length);
-    return { reply: synthesized, mode: "rag-local", sources };
+  let conversationId = options?.conversationId;
+  let messageId = "";
+  if (settings.storeTranscripts || options?.isPlayground) {
+    const saved = await recordConversationTurn({
+      conversationId,
+      visitorId: options?.visitorId,
+      userMessage: trimmed,
+      assistantReply: answer.reply,
+      model: `${answer.provider}:${settings.aiModel}`,
+      latencyMs,
+      promptTokens: answer.promptTokens,
+      completionTokens: answer.completionTokens,
+      fallbackUsed: answer.mode === "rag-local",
+      isPlayground: options?.isPlayground,
+      sources: sources.map((s) => ({
+        chunkId: s.chunkId ?? "",
+        title: s.title,
+        url: s.url,
+        score: s.score ?? 0,
+        excerpt: s.excerpt ?? "",
+      })),
+    });
+    conversationId = saved.conversationId;
+    messageId = saved.assistantMessageId;
   }
 
-  await logChat("rag-local", "local", 1);
   return {
-    reply: demoAnswer(trimmed, []),
-    mode: "rag-local",
-    sources: [{ title: "Services", url: "/services" }],
+    reply: answer.reply,
+    mode: answer.mode,
+    provider: answer.provider,
+    sources,
+    conversationId,
+    messageId,
+    latencyMs,
+    promptTokens: answer.promptTokens,
+    completionTokens: answer.completionTokens,
   };
 }
 
-/** Admin RAG playground diagnostics: returns corpus size, retrieved docs, and generated reply. */
+/** Admin RAG playground diagnostics: returns corpus size, retrieved chunks + scores, and generated reply. */
 export async function inspectRagQuery(query: string) {
-  const corpus = await buildRagCorpus();
-  const retrieved = retrieveRelevantDocs(query, corpus, 4);
-  const reply = await generateChatReply(query, []);
+  const settings = await getChatbotSettings();
+  const retrieved = await hybridRetrieve({
+    query,
+    topK: settings.topK,
+    searchMode: settings.searchMode,
+    vectorWeight: settings.vectorWeight,
+    keywordWeight: settings.keywordWeight,
+    rerankEnabled: settings.rerankEnabled,
+    embeddingConfig: {
+      provider: settings.embeddingProvider,
+      model: settings.embeddingModel,
+      dimensions: settings.embeddingDimensions,
+    },
+  });
+  const reply = await generateChatReply(query, [], { isPlayground: true });
+  const totalChunks = await getDb().select({ id: chatbotChunks.id }).from(chatbotChunks);
   return {
-    corpusCount: corpus.length,
-    retrieved: retrieved.map((d) => ({ id: d.id, kind: d.kind, title: d.title, url: d.url })),
+    corpusCount: totalChunks.length,
+    retrieved: retrieved.map((d) => ({
+      id: d.chunkId,
+      kind: d.sourceType,
+      title: d.sourceTitle,
+      url: d.sourceUrl,
+      score: d.score,
+      vectorScore: d.vectorScore,
+      keywordScore: d.keywordScore,
+      excerpt: d.excerpt,
+    })),
     ...reply,
   };
 }

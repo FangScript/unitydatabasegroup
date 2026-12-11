@@ -186,6 +186,26 @@ export const saveCmsRecordFn = createServerFn({ method: "POST" })
       });
     }
 
+    if (
+      ["pages", "services", "case-studies", "blog-posts", "knowledge"].includes(data.collection)
+    ) {
+      try {
+        const [{ getChatbotSettings }, { syncCmsKnowledgeToRag }] = await Promise.all([
+          import("../db/repositories/chatbot.repository"),
+          import("./rag/ingestion.server"),
+        ]);
+        const cfg = await getChatbotSettings();
+        await syncCmsKnowledgeToRag({
+          provider: cfg.embeddingProvider,
+          model: cfg.embeddingModel,
+          dimensions: cfg.embeddingDimensions,
+          batchSize: cfg.embeddingBatchSize,
+        });
+      } catch {
+        // Non-fatal sync error; job error is recorded on source
+      }
+    }
+
     await emitUpdate(eventType);
     const collections = await readAllCollections({
       includeUnpublished: true,
@@ -215,6 +235,25 @@ export const removeCmsRecordFn = createServerFn({ method: "POST" })
     }
 
     await deleteRecord(data.collection, data.id, session.userId);
+    if (
+      ["pages", "services", "case-studies", "blog-posts", "knowledge"].includes(data.collection)
+    ) {
+      try {
+        const [{ getChatbotSettings }, { syncCmsKnowledgeToRag }] = await Promise.all([
+          import("../db/repositories/chatbot.repository"),
+          import("./rag/ingestion.server"),
+        ]);
+        const cfg = await getChatbotSettings();
+        await syncCmsKnowledgeToRag({
+          provider: cfg.embeddingProvider,
+          model: cfg.embeddingModel,
+          dimensions: cfg.embeddingDimensions,
+          batchSize: cfg.embeddingBatchSize,
+        });
+      } catch {
+        // Non-fatal sync error
+      }
+    }
     await emitUpdate(
       data.collection === "users"
         ? "user.updated"
@@ -596,11 +635,509 @@ export const uploadMediaFn = createServerFn({ method: "POST" })
     return { collections, uploadedId: id, url };
   });
 
+export const getPublicChatbotConfigFn = createServerFn({ method: "GET" }).handler(async () => {
+  const { DEFAULT_CHATBOT_SETTINGS, getChatbotSettings, getPublishedPromptVersion } =
+    await import("../db/repositories/chatbot.repository");
+  if (isDevLocalMode()) {
+    return {
+      enabled: DEFAULT_CHATBOT_SETTINGS.enabled,
+      displayName: DEFAULT_CHATBOT_SETTINGS.displayName,
+      welcomeMessage: DEFAULT_CHATBOT_SETTINGS.welcomeMessage,
+      availabilityMessage: DEFAULT_CHATBOT_SETTINGS.availabilityMessage,
+      leadCaptureEnabled: DEFAULT_CHATBOT_SETTINGS.leadCaptureEnabled,
+      leadRequirePhone: DEFAULT_CHATBOT_SETTINGS.leadRequirePhone,
+      leadEscalationMessage: DEFAULT_CHATBOT_SETTINGS.leadEscalationMessage,
+      appearance: DEFAULT_CHATBOT_SETTINGS.appearance,
+    };
+  }
+  const [settings, prompt] = await Promise.all([getChatbotSettings(), getPublishedPromptVersion()]);
+  return {
+    enabled: settings.enabled,
+    displayName: prompt.assistantName || settings.displayName,
+    welcomeMessage: prompt.welcomeMessage || settings.welcomeMessage,
+    availabilityMessage: settings.availabilityMessage,
+    leadCaptureEnabled: settings.leadCaptureEnabled,
+    leadRequirePhone: settings.leadRequirePhone,
+    leadEscalationMessage: prompt.escalationWording || settings.leadEscalationMessage,
+    appearance: {
+      ...settings.appearance,
+      suggestedQuestions:
+        prompt.suggestedQuestions.length > 0
+          ? prompt.suggestedQuestions
+          : settings.appearance.suggestedQuestions,
+    },
+  };
+});
+
 export const chatAssistantFn = createServerFn({ method: "POST" })
   .validator(
-    (data: { message: string; history?: { role: "user" | "assistant"; text: string }[] }) => data,
+    (data: {
+      message: string;
+      history?: { role: "user" | "assistant"; text: string }[];
+      conversationId?: string;
+      visitorId?: string;
+    }) => data,
   )
   .handler(async ({ data }) => {
     const chat = await import("./chat.server");
-    return chat.generateChatReply(data.message, data.history ?? []);
+    return chat.generateChatReply(data.message, data.history ?? [], {
+      ...(data.conversationId ? { conversationId: data.conversationId } : {}),
+      ...(data.visitorId ? { visitorId: data.visitorId } : {}),
+    });
   });
+
+export const submitChatbotFeedbackFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      conversationId: string;
+      messageId: string;
+      rating: "up" | "down";
+      comment?: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    if (isDevLocalMode()) return { ok: true };
+    const { getDb } = await import("../db/client.server");
+    const { chatbotFeedback } = await import("../db/schema");
+    await getDb()
+      .insert(chatbotFeedback)
+      .values({
+        conversationId: data.conversationId,
+        messageId: data.messageId,
+        rating: data.rating,
+        comment: (data.comment ?? "").slice(0, 500),
+      });
+    return { ok: true };
+  });
+
+export const submitChatbotLeadFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      conversationId?: string;
+      name: string;
+      email: string;
+      company?: string;
+      phone?: string;
+      serviceInterest: string;
+      message: string;
+      consentGiven: boolean;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const err = validateInquiry(data.name, data.email, data.message);
+    if (err) throw new Error(err);
+    if (!data.consentGiven) throw new Error("Consent is required to submit your details.");
+
+    if (isDevLocalMode()) return { ok: true, leadId: `lead-${Date.now()}`, deduplicated: false };
+
+    const { saveChatbotLead } = await import("../db/repositories/chatbot.repository");
+    const res = await saveChatbotLead({
+      ...(data.conversationId ? { conversationId: data.conversationId } : {}),
+      name: data.name,
+      email: data.email,
+      company: data.company ?? "",
+      phone: data.phone ?? "",
+      serviceInterest: data.serviceInterest,
+      message: data.message,
+      consentGiven: data.consentGiven,
+    });
+    await emitUpdate("lead.created");
+    return { ok: true, ...res };
+  });
+
+export const ragPlaygroundFn = createServerFn({ method: "POST" })
+  .validator((data: { query: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const chat = await import("./chat.server");
+    return chat.inspectRagQuery(data.query);
+  });
+
+export const getChatbotDashboardStateFn = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdminSession("rag:manage");
+  const [
+    {
+      getChatbotAnalytics,
+      getChatbotSettings,
+      listChatbotConversations,
+      listChatbotDocuments,
+      listChatbotJobs,
+      listChatbotSources,
+      listEvaluations,
+      listPromptVersions,
+    },
+    { getChunkStatsByModel },
+  ] = await Promise.all([
+    import("../db/repositories/chatbot.repository"),
+    import("./rag/retrieval.server"),
+  ]);
+
+  const [
+    settings,
+    sources,
+    documents,
+    jobs,
+    promptVersions,
+    conversations,
+    analytics,
+    evaluations,
+    chunkStats,
+  ] = await Promise.all([
+    getChatbotSettings(),
+    listChatbotSources(),
+    listChatbotDocuments(),
+    listChatbotJobs(),
+    listPromptVersions(),
+    listChatbotConversations(false),
+    getChatbotAnalytics(),
+    listEvaluations(),
+    getChunkStatsByModel(),
+  ]);
+
+  return {
+    settings,
+    sources,
+    documents,
+    jobs,
+    promptVersions,
+    conversations,
+    analytics,
+    evaluations,
+    chunkStats,
+    apiKeyStatus: {
+      geminiConfigured: Boolean(process.env["GEMINI_API_KEY"]),
+      openaiConfigured: Boolean(process.env["OPENAI_API_KEY"]),
+    },
+  };
+});
+
+export const saveChatbotSettingsFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      settings: import("../db/repositories/chatbot.repository").ChatbotSettingsDto;
+      reindexIfModelChanged?: boolean;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("rag:manage");
+    const [
+      { getChatbotSettings, saveChatbotSettings },
+      { syncCmsKnowledgeToRag },
+      { getDb },
+      { auditLogs },
+    ] = await Promise.all([
+      import("../db/repositories/chatbot.repository"),
+      import("./rag/ingestion.server"),
+      import("../db/client.server"),
+      import("../db/schema"),
+    ]);
+
+    const prev = await getChatbotSettings();
+    const next = await saveChatbotSettings(data.settings);
+    await getDb()
+      .insert(auditLogs)
+      .values({
+        actorUserId: session.userId,
+        action: "chatbot.settings.updated",
+        entityType: "chatbot_settings",
+        entityId: "default",
+        metadata: {
+          aiProvider: next.aiProvider,
+          aiModel: next.aiModel,
+          embeddingModel: next.embeddingModel,
+          searchMode: next.searchMode,
+        },
+      });
+
+    if (
+      data.reindexIfModelChanged !== false &&
+      (prev.embeddingModel !== next.embeddingModel ||
+        prev.embeddingProvider !== next.embeddingProvider ||
+        prev.embeddingDimensions !== next.embeddingDimensions)
+    ) {
+      await syncCmsKnowledgeToRag(
+        {
+          provider: next.embeddingProvider,
+          model: next.embeddingModel,
+          dimensions: next.embeddingDimensions,
+          batchSize: next.embeddingBatchSize,
+        },
+        true,
+      );
+    }
+
+    await emitUpdate("chatbot.knowledge.updated");
+    return next;
+  });
+
+export const syncAllRagSourcesFn = createServerFn({ method: "POST" })
+  .validator((data: { forceReindex?: boolean }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const [{ getChatbotSettings }, { syncCmsKnowledgeToRag }] = await Promise.all([
+      import("../db/repositories/chatbot.repository"),
+      import("./rag/ingestion.server"),
+    ]);
+    const cfg = await getChatbotSettings();
+    const res = await syncCmsKnowledgeToRag(
+      {
+        provider: cfg.embeddingProvider,
+        model: cfg.embeddingModel,
+        dimensions: cfg.embeddingDimensions,
+        batchSize: cfg.embeddingBatchSize,
+      },
+      Boolean(data.forceReindex),
+    );
+    await emitUpdate("chatbot.knowledge.updated");
+    return res;
+  });
+
+export const toggleRagSourceFn = createServerFn({ method: "POST" })
+  .validator((data: { id: string; enabled: boolean }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const { getDb } = await import("../db/client.server");
+    const { chatbotChunks, chatbotKnowledgeSources } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    const db = getDb();
+    await db
+      .update(chatbotKnowledgeSources)
+      .set({
+        enabled: data.enabled,
+        status: data.enabled ? "Published" : "Disabled",
+        updatedAt: new Date(),
+      })
+      .where(eq(chatbotKnowledgeSources.id, data.id));
+    await db
+      .update(chatbotChunks)
+      .set({ status: data.enabled ? "Published" : "Disabled", updatedAt: new Date() })
+      .where(eq(chatbotChunks.sourceId, data.id));
+    await emitUpdate("chatbot.knowledge.updated");
+    return { ok: true };
+  });
+
+export const uploadRagDocumentFn = createServerFn({ method: "POST" })
+  .validator((data: { filename: string; mimeType: string; base64Data: string }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("rag:manage");
+    const [{ getChatbotSettings }, { ingestDocumentUpload }] = await Promise.all([
+      import("../db/repositories/chatbot.repository"),
+      import("./rag/ingestion.server"),
+    ]);
+    const cfg = await getChatbotSettings();
+    const res = await ingestDocumentUpload({
+      filename: data.filename,
+      mimeType: data.mimeType,
+      base64Data: data.base64Data,
+      uploadedBy: session.email,
+      embeddingConfig: {
+        provider: cfg.embeddingProvider,
+        model: cfg.embeddingModel,
+        dimensions: cfg.embeddingDimensions,
+        batchSize: cfg.embeddingBatchSize,
+      },
+    });
+    await emitUpdate("chatbot.knowledge.updated");
+    return res;
+  });
+
+export const deleteRagDocumentFn = createServerFn({ method: "POST" })
+  .validator((data: { sourceId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const { getDb } = await import("../db/client.server");
+    const { chatbotKnowledgeSources } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    await getDb()
+      .delete(chatbotKnowledgeSources)
+      .where(eq(chatbotKnowledgeSources.id, data.sourceId));
+    await emitUpdate("chatbot.knowledge.updated");
+    return { ok: true };
+  });
+
+export const addRagUrlSourceFn = createServerFn({ method: "POST" })
+  .validator((data: { title: string; url: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const [{ getChatbotSettings }, { validateSafeExternalUrl, syncExternalUrlSource }] =
+      await Promise.all([
+        import("../db/repositories/chatbot.repository"),
+        import("./rag/ingestion.server"),
+      ]);
+    const safeUrl = await validateSafeExternalUrl(data.url);
+    const id = `url:${Date.now()}`;
+    const { getDb } = await import("../db/client.server");
+    const { chatbotKnowledgeSources } = await import("../db/schema");
+    await getDb()
+      .insert(chatbotKnowledgeSources)
+      .values({
+        id,
+        sourceType: "url",
+        title: data.title.trim() || safeUrl.hostname,
+        url: safeUrl.toString(),
+        status: "Published",
+        syncMode: "manual",
+        enabled: true,
+      });
+    const cfg = await getChatbotSettings();
+    const res = await syncExternalUrlSource(id, {
+      provider: cfg.embeddingProvider,
+      model: cfg.embeddingModel,
+      dimensions: cfg.embeddingDimensions,
+      batchSize: cfg.embeddingBatchSize,
+    });
+    await emitUpdate("chatbot.knowledge.updated");
+    return { id, ...res };
+  });
+
+export const syncRagUrlSourceFn = createServerFn({ method: "POST" })
+  .validator((data: { sourceId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const [{ getChatbotSettings }, { syncExternalUrlSource }] = await Promise.all([
+      import("../db/repositories/chatbot.repository"),
+      import("./rag/ingestion.server"),
+    ]);
+    const cfg = await getChatbotSettings();
+    const res = await syncExternalUrlSource(data.sourceId, {
+      provider: cfg.embeddingProvider,
+      model: cfg.embeddingModel,
+      dimensions: cfg.embeddingDimensions,
+      batchSize: cfg.embeddingBatchSize,
+    });
+    await emitUpdate("chatbot.knowledge.updated");
+    return res;
+  });
+
+export const savePromptVersionFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      assistantName: string;
+      welcomeMessage: string;
+      communicationStyle: string;
+      supportedLanguages: string;
+      responseLength: string;
+      suggestedQuestions: string[];
+      escalationWording: string;
+      businessInstructions: string;
+      publish?: boolean;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("rag:manage");
+    const { createPromptVersion } = await import("../db/repositories/chatbot.repository");
+    const created = await createPromptVersion({ ...data, createdBy: session.email });
+    await emitUpdate("chatbot.knowledge.updated");
+    return created;
+  });
+
+export const publishPromptVersionFn = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const { publishPromptVersion } = await import("../db/repositories/chatbot.repository");
+    await publishPromptVersion(data.id);
+    await emitUpdate("chatbot.knowledge.updated");
+    return { ok: true };
+  });
+
+export const getConversationDetailFn = createServerFn({ method: "GET" })
+  .validator((data: { conversationId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const { getChatbotConversationDetail } = await import("../db/repositories/chatbot.repository");
+    return getChatbotConversationDetail(data.conversationId);
+  });
+
+export const toggleConversationFlagFn = createServerFn({ method: "POST" })
+  .validator((data: { conversationId: string; flagged: boolean }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const { getDb } = await import("../db/client.server");
+    const { chatbotConversations } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    await getDb()
+      .update(chatbotConversations)
+      .set({ flagged: data.flagged })
+      .where(eq(chatbotConversations.id, data.conversationId));
+    return { ok: true };
+  });
+
+export const deleteConversationFn = createServerFn({ method: "POST" })
+  .validator((data: { conversationId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const { getDb } = await import("../db/client.server");
+    const { chatbotConversations } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    await getDb()
+      .delete(chatbotConversations)
+      .where(eq(chatbotConversations.id, data.conversationId));
+    return { ok: true };
+  });
+
+export const createEvaluationFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      name: string;
+      question: string;
+      expectedSource?: string;
+      expectedFacts?: string;
+      shouldEscalate?: boolean;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    await requireAdminSession("rag:manage");
+    const { getDb } = await import("../db/client.server");
+    const { chatbotEvaluations } = await import("../db/schema");
+    const [row] = await getDb()
+      .insert(chatbotEvaluations)
+      .values({
+        name: data.name.trim(),
+        question: data.question.trim(),
+        expectedSource: (data.expectedSource ?? "").trim(),
+        expectedFacts: (data.expectedFacts ?? "").trim(),
+        shouldEscalate: Boolean(data.shouldEscalate),
+      })
+      .returning();
+    return row;
+  });
+
+export const runEvaluationsFn = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdminSession("rag:manage");
+  const [{ getDb }, { chatbotEvaluations }, chat] = await Promise.all([
+    import("../db/client.server"),
+    import("../db/schema"),
+    import("./chat.server"),
+  ]);
+  const { eq } = await import("drizzle-orm");
+  const db = getDb();
+  const rows = await db.select().from(chatbotEvaluations);
+  for (const ev of rows) {
+    const res = await chat.inspectRagQuery(ev.question);
+    const factOk =
+      !ev.expectedFacts ||
+      ev.expectedFacts
+        .toLowerCase()
+        .split(",")
+        .every((f) => res.reply.toLowerCase().includes(f.trim()));
+    const srcOk =
+      !ev.expectedSource ||
+      res.sources.some(
+        (s) =>
+          s.url.toLowerCase().includes(ev.expectedSource.toLowerCase()) ||
+          s.title.toLowerCase().includes(ev.expectedSource.toLowerCase()),
+      );
+    const passed = factOk && srcOk;
+    await db
+      .update(chatbotEvaluations)
+      .set({
+        lastAnswer: res.reply.slice(0, 1000),
+        lastScore: passed ? 1 : 0,
+        passed,
+        lastRunAt: new Date(),
+      })
+      .where(eq(chatbotEvaluations.id, ev.id));
+  }
+  return { ok: true, count: rows.length };
+});

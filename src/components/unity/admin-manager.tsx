@@ -761,6 +761,7 @@ function EditorModal({
     "pages",
     "services",
     "testimonials",
+    "partners",
     "case-studies",
     "blog-posts",
     "media",
@@ -1082,7 +1083,17 @@ function EditorModal({
                     >
                       <img src={url} alt={name} width="160" height="100" />
                       <span>
-                        {name === "office" ? "Enterprise Headquarters" : "Database & Cloud"}
+                        {(
+                          {
+                            office: "Enterprise Headquarters",
+                            servers: "Database & Cloud",
+                            hero: "Hero Database Cloud",
+                            support: "DBA Support Banner",
+                            "case-healthcare": "Case Study: Healthcare",
+                            "case-finance": "Case Study: Finance",
+                            "case-retail": "Case Study: Retail",
+                          } as Record<string, string>
+                        )[name] ?? name}
                       </span>
                     </button>
                   ))}
@@ -1403,7 +1414,11 @@ function SettingsPage() {
     { title: "Integrations", text: "Email, CRM and external services.", Icon: Mail },
     { title: "Users & Permissions", text: "Team roles and access settings.", Icon: ShieldCheck },
     { title: "Chatbot Settings", text: "Assistant appearance and knowledge.", Icon: Bot },
-    { title: "Backup & Maintenance", text: "Demo reset and maintenance overview.", Icon: Database },
+    {
+      title: "Backup & Maintenance",
+      text: "PostgreSQL backup, recovery, and maintenance overview.",
+      Icon: Database,
+    },
   ];
   return (
     <>
@@ -1440,7 +1455,7 @@ function SettingsPage() {
           <h2>PostgreSQL &amp; RAG Active</h2>
           <p>
             CMS content, leads, and admin sessions persist in PostgreSQL. Published services, case
-            studies, insights, and knowledge entries feed the Phase 3 RAG assistant automatically.
+            studies, insights, and knowledge entries feed the AI RAG assistant automatically.
           </p>
         </div>
       </div>

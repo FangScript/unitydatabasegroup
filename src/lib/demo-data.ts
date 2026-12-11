@@ -571,7 +571,7 @@ export const knowledge = [
   }),
   record("consultation", "How can I request a consultation?", {
     content:
-      "Visit our Contact page and tell us about your data challenges. This frontend demo does not send messages to a real team.",
+      "Visit our Contact page and tell us about your data challenges, or ask our AI assistant to connect you with a specialist.",
   }),
 ];
 export function initialCollections(): Record<Collection, DemoRecord[]> {
@@ -608,8 +608,9 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
       {
         title: "Case Studies",
         slug: "/case-studies",
-        image: "servers",
-        content: "Explore how a thoughtful approach to data can transform business outcomes.",
+        image: "case-healthcare",
+        content:
+          "Explore how our database architecture, security, and cloud engagements solve critical operational bottlenecks.",
       },
       {
         title: "Insights",
@@ -643,14 +644,21 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
         image: p.image,
       }),
     ),
-    services: services.map((s) =>
-      record(s.slug, s.title, {
+    services: services.map((s) => {
+      const serviceImages: Record<string, string> = {
+        "database-performance": "/assets/service-performance.jpg",
+        "data-security": "/assets/service-security.jpg",
+        "reporting-insights": "/assets/service-insights.jpg",
+        "cloud-readiness": "/assets/service-cloud.jpg",
+        "ongoing-dba-support": "/assets/service-support.jpg",
+      };
+      return record(s.slug, s.title, {
         subtitle: s.short,
         content: s.description,
         category: s.category,
-        image: "servers",
-      }),
-    ),
+        image: serviceImages[s.slug] ?? "servers",
+      });
+    }),
     testimonials,
     partners: [
       "Microsoft Azure",
@@ -669,15 +677,45 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
     "case-studies": caseStudies,
     "blog-posts": blogPosts,
     media: [
+      record("hero-premium", "Homepage 3D hero illustration", {
+        image: "/assets/hero-premium.png",
+        category: "Image",
+        subtitle: "hero-premium.png",
+      }),
+      record("hero", "Hero database cloud cluster", {
+        image: "hero",
+        category: "Image",
+        subtitle: "hero-database-cloud.jpg",
+      }),
+      record("support", "DBA support monitoring banner", {
+        image: "support",
+        category: "Image",
+        subtitle: "dba-support-banner.jpg",
+      }),
+      record("case-healthcare", "Healthcare modernization visual", {
+        image: "case-healthcare",
+        category: "Image",
+        subtitle: "case-healthcare.jpg",
+      }),
+      record("case-finance", "Financial security visual", {
+        image: "case-finance",
+        category: "Image",
+        subtitle: "case-finance.jpg",
+      }),
+      record("case-retail", "Retail cloud migration visual", {
+        image: "case-retail",
+        category: "Image",
+        subtitle: "case-retail.jpg",
+      }),
       record("office", "Enterprise headquarters", {
         image: "office",
         category: "Image",
-        subtitle: "office-building.png",
+        subtitle: "enterprise-architecture.jpg",
       }),
       record("servers", "Database & cloud infrastructure", {
         image: "servers",
         category: "Image",
-        subtitle: "database-cloud.png",
+        subtitle: "enterprise-servers.jpg",
       }),
     ],
     knowledge,
@@ -770,8 +808,8 @@ export type SiteSettingsData = {
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   companyName: "Unity Database Group, LLC",
   tagline: "Unified Data. Unlimited Possibilities.",
-  contactEmail: "hello@unity.example",
-  phone: "Contact details to be confirmed",
+  contactEmail: "hello@unitydatabasegroup.com",
+  phone: "(540) 555-0194",
   address: "2004 State Room Dr., Stafford, VA 22554",
   seoTitle: "Database & Cloud Consulting | Unity Database Group, LLC",
   seoDescription: "Expert database and cloud consulting for a stronger, future-ready business.",
