@@ -438,6 +438,26 @@ export const listRevisionsFn = createServerFn({ method: "GET" })
     return { revisions };
   });
 
+export const deleteRevisionFn = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("cms:write");
+    if (isDevLocalMode()) return { ok: true };
+    const { deleteContentRevision } = await import("../db/repositories/revisions.repository");
+    await deleteContentRevision(data.id);
+    return { ok: true };
+  });
+
+export const clearRevisionsFn = createServerFn({ method: "POST" })
+  .validator((data: { collection: Collection; recordId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("cms:write");
+    if (isDevLocalMode()) return { ok: true };
+    const { clearContentRevisions } = await import("../db/repositories/revisions.repository");
+    await clearContentRevisions(data.collection, data.recordId);
+    return { ok: true };
+  });
+
 export const listRedirectsFn = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdminSession("seo:write");
   if (isDevLocalMode()) return { redirects: [] };

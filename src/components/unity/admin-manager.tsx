@@ -40,7 +40,9 @@ import {
 } from "@/lib/demo-data";
 import {
   addLeadNoteFn,
+  clearRevisionsFn,
   deleteRedirectFn,
+  deleteRevisionFn,
   exportLeadsCsvFn,
   getChatLogsFn,
   getLeadEventsFn,
@@ -1143,23 +1145,90 @@ function EditorModal({
                     background: "var(--background)",
                   }}
                 >
-                  <strong style={{ fontSize: "12px", display: "block", marginBottom: "6px" }}>
-                    Revision History ({revisions.length})
-                  </strong>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                    {revisions.slice(0, 5).map((rev) => (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <strong style={{ fontSize: "12px" }}>
+                      Revision History ({revisions.length})
+                    </strong>
+                    {item?.id && (
                       <button
-                        key={rev.id}
                         type="button"
                         className="button button-outline"
-                        style={{ padding: "5px 9px", fontSize: "11px", minHeight: "auto" }}
-                        onClick={() => {
-                          setDraft(rev.snapshot);
-                          toast.success(`Loaded revision v${rev.version}`);
+                        style={{
+                          padding: "3px 8px",
+                          fontSize: "10px",
+                          minHeight: "auto",
+                          color: "#b42318",
+                        }}
+                        onClick={async () => {
+                          await clearRevisionsFn({ data: { collection, recordId: item.id } });
+                          setRevisions([]);
+                          toast.success("Revision history cleared");
                         }}
                       >
-                        Restore v{rev.version} ({new Date(rev.createdAt).toLocaleDateString()})
+                        <Trash2 size={12} /> Clear All
                       </button>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                    {revisions.slice(0, 5).map((rev) => (
+                      <div
+                        key={rev.id}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          borderRadius: "999px",
+                          border: "1px solid var(--border)",
+                          background: "var(--card)",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          style={{
+                            padding: "5px 9px",
+                            fontSize: "11px",
+                            minHeight: "auto",
+                            border: 0,
+                            borderRadius: 0,
+                          }}
+                          onClick={() => {
+                            setDraft(rev.snapshot);
+                            toast.success(`Loaded revision v${rev.version}`);
+                          }}
+                        >
+                          Restore v{rev.version} ({new Date(rev.createdAt).toLocaleDateString()})
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete revision v${rev.version}`}
+                          title={`Delete revision v${rev.version}`}
+                          style={{
+                            padding: "5px 8px",
+                            border: 0,
+                            borderLeft: "1px solid var(--border)",
+                            background: "transparent",
+                            color: "#b42318",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                          }}
+                          onClick={async () => {
+                            await deleteRevisionFn({ data: { id: rev.id } });
+                            setRevisions((prev) => prev.filter((r) => r.id !== rev.id));
+                            toast.success(`Deleted revision v${rev.version}`);
+                          }}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
                     ))}
                   </div>
                 </div>

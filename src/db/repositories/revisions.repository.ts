@@ -73,6 +73,24 @@ export async function listContentRevisions(
   }));
 }
 
+/** Delete a single revision log entry by ID. */
+export async function deleteContentRevision(id: string, db: UnityDb = getDb()): Promise<void> {
+  await db.delete(contentRevisions).where(eq(contentRevisions.id, id));
+}
+
+/** Delete all revision log entries for a specific CMS record. */
+export async function clearContentRevisions(
+  collection: Collection,
+  recordId: string,
+  db: UnityDb = getDb(),
+): Promise<void> {
+  await db
+    .delete(contentRevisions)
+    .where(
+      and(eq(contentRevisions.collection, collection), eq(contentRevisions.recordId, recordId)),
+    );
+}
+
 /** Server-side scheduled publication runner: transitions due 'Scheduled' records to 'Published'. */
 export async function publishDueScheduledContent(db: UnityDb = getDb()): Promise<number> {
   const now = new Date();
