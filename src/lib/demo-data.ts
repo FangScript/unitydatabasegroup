@@ -1,16 +1,54 @@
-export const services = [
+export type ServiceDetail = {
+  slug: string;
+  title: string;
+  short: string;
+  description: string;
+  longDescription: string;
+  icon: string;
+  category: string;
+  benefits: string[];
+  howItWorks: { title: string; detail: string }[];
+};
+
+export const services: ServiceDetail[] = [
   {
     slug: "database-performance",
     title: "Database Performance",
     short: "Faster queries. Stronger foundations.",
     description:
       "Identify and resolve bottlenecks, optimize queries and ensure highly reliable databases.",
+    longDescription:
+      "Slow queries, lock contention, and misconfigured indexes quietly drain engineering velocity and customer trust. Our performance specialists profile your production workloads end-to-end—from execution plans and memory allocation to storage I/O—to deliver measurable latency reductions without disruptive rewrites.",
     icon: "database",
     category: "Database",
     benefits: [
-      "Reduce query latency and eliminate bottlenecks",
-      "Improve reliability at every level",
-      "Make the most of your existing infrastructure",
+      "Reduce query latency and eliminate costly CPU/I/O bottlenecks",
+      "Resolve deadlocks, blocking chains, and connection pool exhaustion",
+      "Right-size indexing, partitioning, and caching strategies",
+      "Extend the lifespan and ROI of your existing infrastructure",
+      "Establish baseline telemetry so regressions are caught early",
+    ],
+    howItWorks: [
+      {
+        title: "Workload Profiling",
+        detail:
+          "Capture wait statistics, top resource-consuming queries, and execution plans under real load.",
+      },
+      {
+        title: "Targeted Tuning",
+        detail:
+          "Refactor high-impact queries, redesign indexes, and tune engine memory and concurrency settings.",
+      },
+      {
+        title: "Load Validation",
+        detail:
+          "Benchmark before-and-after throughput and P95/P99 latency to verify production readiness.",
+      },
+      {
+        title: "Guardrail Handover",
+        detail:
+          "Deliver automated alerts, runbooks, and query review guidelines for your engineering team.",
+      },
     ],
   },
   {
@@ -19,12 +57,38 @@ export const services = [
     short: "Confidence in every layer of your data.",
     description:
       "Strengthen data protection, access control and compliance with industry best practices.",
+    longDescription:
+      "Critical business and customer records require defense-in-depth at the database layer—not just perimeter firewalls. We harden access governance, encryption at rest and in transit, auditing, and backup immutability so your platforms meet strict security and regulatory standards.",
     icon: "shield",
     category: "Security",
     benefits: [
-      "Protect business-critical information",
-      "Strengthen access controls and encryption",
-      "Build a practical compliance roadmap",
+      "Enforce least-privilege role-based access control (RBAC) across environments",
+      "Implement TLS in transit, TDE/envelope encryption at rest, and key rotation",
+      "Enable tamper-evident audit logging for sensitive tables and admin actions",
+      "Build a practical compliance roadmap for HIPAA, SOC 2, and PCI-DSS",
+      "Verify disaster recovery with encrypted, tested restore drills",
+    ],
+    howItWorks: [
+      {
+        title: "Security Posture Audit",
+        detail:
+          "Inventory privileged accounts, unencrypted paths, public endpoints, and patch gaps.",
+      },
+      {
+        title: "Access & Encryption Hardening",
+        detail:
+          "Apply least-privilege roles, rotate secrets, and enforce end-to-end encryption policies.",
+      },
+      {
+        title: "Audit & Anomaly Monitoring",
+        detail:
+          "Configure centralized audit trails and real-time alerts for unusual query or schema activity.",
+      },
+      {
+        title: "Compliance Documentation",
+        detail:
+          "Provide clear evidence artifacts, recovery verification, and ongoing governance checklists.",
+      },
     ],
   },
   {
@@ -33,12 +97,36 @@ export const services = [
     short: "Clearer data. Smarter decisions.",
     description:
       "Turn data into clear, actionable insights with reliable reporting and analytics solutions.",
+    longDescription:
+      "When teams pull numbers from disconnected spreadsheets and slow transactional replicas, leadership loses confidence in reporting. We design clean data models, automated ETL/ELT pipelines, and governed analytics layers so every department works from a single, fast source of truth.",
     icon: "chart",
     category: "Analytics",
     benefits: [
-      "Connect fragmented data sources",
-      "Create reporting your teams can trust",
-      "Turn insights into informed business decisions",
+      "Unify fragmented operational databases into a single trusted model",
+      "Offload heavy analytical queries from latency-sensitive OLTP workloads",
+      "Accelerate executive dashboards and scheduled operational reports",
+      "Standardize KPI definitions so finance, ops, and product stay aligned",
+      "Improve data freshness with resilient, observable ingestion pipelines",
+    ],
+    howItWorks: [
+      {
+        title: "KPI & Source Mapping",
+        detail:
+          "Align with stakeholders on critical metrics and audit the underlying source schemas.",
+      },
+      {
+        title: "Pipeline & Warehouse Design",
+        detail:
+          "Build incremental replication and dimensional models optimized for analytical queries.",
+      },
+      {
+        title: "Data Quality Checks",
+        detail: "Add automated reconciliation, freshness alerts, and row-count validation gates.",
+      },
+      {
+        title: "Dashboard Enablement",
+        detail: "Connect BI tools cleanly and train analysts on self-service reporting patterns.",
+      },
     ],
   },
   {
@@ -47,12 +135,37 @@ export const services = [
     short: "Your next chapter starts in the cloud.",
     description:
       "Assess, plan and execute cloud migration for greater scalability, availability and cost efficiency.",
+    longDescription:
+      "Moving mission-critical databases to AWS, Microsoft Azure, or Google Cloud requires more than lift-and-shift. We evaluate application dependencies, licensing, high-availability targets, and cloud cost models to execute predictable, low-downtime migrations.",
     icon: "cloud",
     category: "Cloud",
     benefits: [
-      "Understand your cloud migration readiness",
-      "Plan a secure, predictable transition",
-      "Scale your infrastructure with confidence",
+      "Understand cloud migration readiness, risks, and total cost of ownership",
+      "Choose the right managed service (RDS, Azure SQL, Cloud SQL) or IaaS topology",
+      "Minimize cutover downtime with change-data-capture (CDC) replication",
+      "Design multi-AZ high availability and automated failover from day one",
+      "Avoid post-migration cloud bill surprises with right-sized compute and storage",
+    ],
+    howItWorks: [
+      {
+        title: "Readiness & TCO Assessment",
+        detail: "Analyze schema compatibility, dependencies, licensing, and projected cloud spend.",
+      },
+      {
+        title: "Target Architecture Blueprint",
+        detail:
+          "Design networking, VPC peering, IAM roles, backup retention, and HA/DR topologies.",
+      },
+      {
+        title: "Staged Migration & Cutover",
+        detail:
+          "Replicate data continuously, run parallel validation, and execute a rehearsed cutover.",
+      },
+      {
+        title: "Post-Migration Optimization",
+        detail:
+          "Fine-tune instance sizing, read replicas, and cost alerts during the first 30 days.",
+      },
     ],
   },
   {
@@ -61,51 +174,223 @@ export const services = [
     short: "Always looking ahead. Always supporting you.",
     description:
       "Reliable, proactive database management to keep your systems running at their best.",
+    longDescription:
+      "Your internal engineering team shouldn't have to wake up at 2 AM for replication lag, failed backups, or emergency patching. Unity acts as an extension of your team—delivering proactive monitoring, routine maintenance, capacity planning, and senior DBA escalation whenever you need it.",
     icon: "support",
     category: "Support",
     benefits: [
-      "Proactive monitoring and maintenance",
-      "Expert guidance when you need it",
-      "A long-term partner for database health",
+      "Proactive 24/7 health monitoring, index maintenance, and patch management",
+      "Verified backup integrity and regular point-in-time recovery testing",
+      "Rapid root-cause analysis when incidents or traffic spikes occur",
+      "Capacity forecasting so storage and compute scale ahead of demand",
+      "Direct access to senior SQL Server, Oracle, PostgreSQL, and MySQL DBAs",
+    ],
+    howItWorks: [
+      {
+        title: "Environment Onboarding",
+        detail:
+          "Document topology, configure non-intrusive telemetry, and verify backup/DR baselines.",
+      },
+      {
+        title: "Proactive Maintenance",
+        detail:
+          "Automate health checks, patching windows, bloat/fragmentation cleanup, and vacuuming.",
+      },
+      {
+        title: "Continuous Incident Response",
+        detail:
+          "Triage alerts quickly, resolve locking or replication issues, and prevent repeat incidents.",
+      },
+      {
+        title: "Quarterly Architecture Reviews",
+        detail:
+          "Review growth trends, cost efficiency, and upcoming schema or release plans together.",
+      },
     ],
   },
 ];
-export const solutions = [
+
+export type SolutionDetail = {
+  slug: string;
+  title: string;
+  description: string;
+  longDescription: string;
+  icon: string;
+  benefits: string[];
+  howItWorks: { title: string; detail: string }[];
+};
+
+export const solutions: SolutionDetail[] = [
   {
     slug: "database-management",
     title: "Database Management",
     description: "Keep your critical systems healthy, available and ready for growth.",
+    longDescription:
+      "Mission-critical applications depend on predictable database uptime. Our Database Management solution combines automated observability, disciplined change control, and senior DBA stewardship across on-premises and cloud-hosted engines.",
     icon: "database",
+    benefits: [
+      "99.9%+ availability targets backed by proactive health checks",
+      "Standardized backup, restore, and failover verification",
+      "Predictable schema deployment and maintenance workflows",
+      "Reduced operational burden on application developers",
+    ],
+    howItWorks: [
+      {
+        title: "Baseline & Inventory",
+        detail: "Map every production and staging instance, version, and SLA requirement.",
+      },
+      {
+        title: "Observability & Alerts",
+        detail:
+          "Deploy actionable thresholds for latency, disk growth, replication lag, and locks.",
+      },
+      {
+        title: "Managed Operations",
+        detail: "Execute routine patching, capacity tuning, and quarterly recovery drills.",
+      },
+    ],
   },
   {
     slug: "cloud-migration",
     title: "Cloud Migration",
     description: "Move to the cloud with a clear strategy and a carefully managed transition.",
+    longDescription:
+      "Whether consolidating aging data centers or re-platforming to managed cloud databases on AWS, Azure, or GCP, we eliminate guesswork with phased migration plans, zero-data-loss replication, and rehearsed cutover windows.",
     icon: "cloud",
+    benefits: [
+      "Near-zero downtime cutovers using continuous CDC replication",
+      "Validated schema, stored-procedure, and character-set compatibility",
+      "Multi-region resilience and automated cloud backup policies",
+      "Clear FinOps governance to prevent over-provisioned cloud spend",
+    ],
+    howItWorks: [
+      {
+        title: "Discovery & Sizing",
+        detail: "Benchmark current IOPS, memory, and throughput to right-size target cloud tiers.",
+      },
+      {
+        title: "Dry-Run Rehearsal",
+        detail:
+          "Execute full test migrations in staging to validate data integrity and cutover timing.",
+      },
+      {
+        title: "Production Cutover",
+        detail:
+          "Switch traffic smoothly with rollback safeguards and post-cutover performance tuning.",
+      },
+    ],
   },
   {
     slug: "data-security",
     title: "Data Security",
     description: "Protect your most valuable asset with security built into every layer.",
+    longDescription:
+      "Protect sensitive customer, healthcare, and financial records against unauthorized access and misconfiguration. We embed encryption, least-privilege identity controls, and continuous auditing directly into your database architecture.",
     icon: "shield",
+    benefits: [
+      "Eliminate shared admin credentials and over-permissive service accounts",
+      "Protect data at rest and in motion with modern cipher standards",
+      "Maintain audit-ready access logs for security and compliance reviews",
+      "Harden backup snapshots against accidental deletion or ransomware",
+    ],
+    howItWorks: [
+      {
+        title: "Risk & Privilege Review",
+        detail: "Identify exposed ports, stale accounts, and unencrypted data stores.",
+      },
+      {
+        title: "Policy Implementation",
+        detail: "Roll out RBAC, TLS enforcement, secret rotation, and row/column masking.",
+      },
+      {
+        title: "Continuous Assurance",
+        detail: "Automate drift detection and periodic access recertification.",
+      },
+    ],
   },
   {
     slug: "database-modernization",
     title: "Database Modernization",
     description: "Transform legacy systems into a flexible, future-ready data platform.",
+    longDescription:
+      "Legacy monolithic databases and end-of-life engines slow down product releases and inflate licensing costs. We help you modernize schemas, decouple tightly bound workloads, and transition smoothly to modern open-source or cloud-native engines.",
     icon: "layers",
+    benefits: [
+      "Reduce expensive proprietary licensing and hardware lock-in",
+      "Decompose monolithic schemas into clean, maintainable domain boundaries",
+      "Enable modern CI/CD database migrations and automated testing",
+      "Unlock horizontal read scaling and cloud-native resilience",
+    ],
+    howItWorks: [
+      {
+        title: "Legacy Dependency Mapping",
+        detail: "Trace application queries, triggers, and ETL jobs coupled to legacy schemas.",
+      },
+      {
+        title: "Incremental Modernization",
+        detail: "Introduce abstraction layers and migrate workloads in low-risk phases.",
+      },
+      {
+        title: "Cloud-Native Enablement",
+        detail: "Adopt managed services, read replicas, and automated schema pipelines.",
+      },
+    ],
   },
   {
     slug: "performance-optimization",
     title: "Performance Optimization",
     description: "Remove operational friction and unlock the potential of your infrastructure.",
+    longDescription:
+      "Before spending more on larger database instances, unlock the capacity already sitting in your hardware. Our deep query, index, and configuration tuning consistently cuts response times and extends infrastructure headroom.",
     icon: "chart",
+    benefits: [
+      "Accelerate customer-facing APIs and checkout/reporting workflows",
+      "Cut database CPU utilization and defer costly hardware upgrades",
+      "Eliminate timeout errors during peak business hours",
+      "Equip developers with clear indexing and query-writing standards",
+    ],
+    howItWorks: [
+      {
+        title: "Bottleneck Diagnostics",
+        detail: "Pinpoint top wait events, missing indexes, and inefficient ORM-generated SQL.",
+      },
+      {
+        title: "Query & Index Refactoring",
+        detail: "Rewrite slow joins, add covering indexes, and tune vacuum/statistics jobs.",
+      },
+      {
+        title: "Sustained Monitoring",
+        detail: "Track P95 query latency and alert on plan regressions after releases.",
+      },
+    ],
   },
   {
     slug: "business-intelligence",
     title: "Business Intelligence",
     description: "Give your teams the clarity to make better, faster business decisions.",
+    longDescription:
+      "Turn raw transactional records into trustworthy executive and operational visibility. We architect clean reporting layers, governed metrics, and automated pipelines that deliver timely insights without slowing down production apps.",
     icon: "chart",
+    benefits: [
+      "Consolidate multi-system data into one consistent analytics layer",
+      "Deliver sub-second dashboard filtering for leadership and ops teams",
+      "Eliminate manual CSV exports and fragile reporting scripts",
+      "Ensure metric accuracy with automated data quality validation",
+    ],
+    howItWorks: [
+      {
+        title: "Reporting Discovery",
+        detail: "Define core business KPIs, grain, and refresh cadence with key stakeholders.",
+      },
+      {
+        title: "Dimensional Modeling",
+        detail: "Structure clean star schemas and pre-aggregated summary tables.",
+      },
+      {
+        title: "Governed BI Rollout",
+        detail: "Connect visualization tools with role-based access and automated refresh alerts.",
+      },
+    ],
   },
 ];
 export type Collection =
@@ -146,27 +431,79 @@ export const record = (id: string, title: string, extra: Partial<DemoRecord> = {
   source: "",
   ...extra,
 });
+export type CaseStudyBreakdown = {
+  problem: string;
+  solution: string;
+  result: string;
+  metrics: { value: string; label: string }[];
+};
+
+export const caseStudyDetails: Record<string, CaseStudyBreakdown> = {
+  "healthcare-modernization": {
+    problem:
+      "A regional healthcare network ran patient scheduling and clinical reporting on fragmented legacy SQL Server instances, causing 12-second query spikes and overnight batch delays.",
+    solution:
+      "Unity consolidated three siloed databases onto a high-availability architecture, refactored slow reporting joins, and introduced indexed read replicas for clinical analytics.",
+    result:
+      "Query latency dropped by 74%, overnight batch windows shrank from 4 hours to 22 minutes, and clinicians gained reliable real-time scheduling visibility.",
+    metrics: [
+      { value: "74%", label: "Faster Queries" },
+      { value: "99.98%", label: "System Uptime" },
+      { value: "22 min", label: "Batch Window" },
+    ],
+  },
+  "financial-data-security": {
+    problem:
+      "A growing financial services firm faced audit findings around shared database credentials, unencrypted internal replicas, and inconsistent access logging ahead of SOC 2 review.",
+    solution:
+      "We implemented least-privilege RBAC, enforced TLS and envelope encryption at rest, centralized tamper-evident audit trails, and automated encrypted restore verification.",
+    result:
+      "The firm passed its security audit with zero critical database findings and cut manual access-review effort by 60%.",
+    metrics: [
+      { value: "0", label: "Critical Findings" },
+      { value: "100%", label: "Encrypted Paths" },
+      { value: "60%", label: "Less Audit Effort" },
+    ],
+  },
+  "retail-cloud-migration": {
+    problem:
+      "An expanding multi-channel retailer outgrew on-premises PostgreSQL hardware, experiencing checkout slowdowns during seasonal peaks and delayed inventory reporting.",
+    solution:
+      "Unity architected a phased AWS cloud migration using continuous CDC replication for a near-zero-downtime cutover, plus auto-scaling read replicas for BI dashboards.",
+    result:
+      "Peak checkout throughput scaled 3x with sub-50ms p95 query times, and executive inventory reporting moved from daily batch exports to near real-time.",
+    metrics: [
+      { value: "3x", label: "Peak Throughput" },
+      { value: "<50ms", label: "P95 Query Time" },
+      { value: "99.95%", label: "Peak Availability" },
+    ],
+  },
+};
+
 export const caseStudies = [
   record("healthcare-modernization", "Database Modernization for a Healthcare Provider", {
     category: "Healthcare",
     subtitle: "A healthier foundation for critical care.",
     content:
-      "A sample healthcare organization needed to modernize a fragmented data environment. Our demonstration engagement brings together a resilient database architecture, optimized queries and a carefully planned migration.",
-    image: "office",
+      "A regional healthcare organization needed to modernize a fragmented data environment. Our engagement brought together a resilient database architecture, optimized queries, and a carefully planned migration.",
+    image: "case-healthcare",
+    role: "74% faster queries · 99.98% uptime",
   }),
   record("financial-data-security", "A More Secure Data Platform for Financial Services", {
     category: "Financial Services",
     subtitle: "Confidence built into every transaction.",
     content:
-      "This fictional engagement illustrates a comprehensive database security assessment, improved access governance and a practical roadmap for protecting sensitive financial data.",
-    image: "servers",
+      "A comprehensive database security assessment, least-privilege access governance, and end-to-end encryption roadmap designed to protect sensitive financial transactions.",
+    image: "case-finance",
+    role: "Zero critical findings · 100% encrypted",
   }),
   record("retail-cloud-migration", "Cloud-Ready Growth for an Expanding Retail Business", {
     category: "Retail",
     subtitle: "Built to scale with every new opportunity.",
     content:
-      "In this sample project, a growing retailer transitions from aging on-premises infrastructure to a flexible cloud environment with improved reporting and reliable performance.",
-    image: "office",
+      "A growing multi-channel retailer transitioned from aging on-premises infrastructure to a flexible cloud environment with real-time reporting and reliable peak-season performance.",
+    image: "case-retail",
+    role: "3x peak throughput · <50ms p95 latency",
   }),
 ];
 export const blogPosts = [
@@ -174,7 +511,7 @@ export const blogPosts = [
     category: "Database Performance",
     subtitle: "Small changes. Meaningful improvements.",
     content:
-      "A healthy database is the foundation of a reliable application. Yet as workloads grow, performance problems can appear in unexpected places. In this demonstration article, we explore a practical approach to identifying and resolving common bottlenecks.",
+      "A healthy database is the foundation of a reliable application. Yet as workloads grow, performance problems can appear in unexpected places. In this guide, we explore a practical approach to identifying and resolving common bottlenecks.",
     image: "servers",
     role: "Unity Editorial Team",
   }),

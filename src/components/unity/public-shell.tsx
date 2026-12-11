@@ -147,7 +147,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
               Database and cloud consulting services that improve performance, strengthen security,
               and prepare your business for what’s next.
             </p>
-            <span className="demo-note">{siteSettings.companyName}</span>
           </div>
           <div>
             <h3>Quick Links</h3>
@@ -162,9 +161,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Link to="/about">About Us</Link>
             <Link to="/insights">Insights & Resources</Link>
             <Link to="/contact">Contact</Link>
-            <Link to="/admin">
-              Admin Portal <ArrowUpRight size={12} />
-            </Link>
           </div>
           <div className="footer-contact">
             <h3>Contact Us</h3>
@@ -183,9 +179,36 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </div>
           <div>
             <h3>Stay Connected</h3>
-            <Link to="/contact" className="social-circle" aria-label="Connect with Unity">
-              <Linkedin size={17} />
-            </Link>
+            <div className="social-links">
+              <a
+                href="https://www.linkedin.com/company/unitydatabasegroup"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-circle"
+                aria-label="Unity Database Group on LinkedIn"
+                title="LinkedIn"
+              >
+                <Linkedin size={17} />
+              </a>
+              <a
+                href="https://x.com/unitydatabase"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-circle"
+                aria-label="Unity Database Group on X (Twitter)"
+                title="X (Twitter)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+            </div>
             <p className="small-copy">Let’s start a conversation.</p>
           </div>
         </div>

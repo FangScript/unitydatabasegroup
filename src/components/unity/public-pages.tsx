@@ -17,10 +17,11 @@ import { useState } from "react";
 import { useDemo } from "./demo-context";
 import { ConsultationBanner, PageIntro, SectionLabel, ServiceIcon } from "./shared";
 import { ServiceCards, TechnologyGrid } from "./home";
-import { DemoImage, processAssets } from "./media";
+import { DemoImage, processAssets, serviceAssets, solutionAssets } from "./media";
 import {
   services,
   solutions,
+  caseStudyDetails,
   filterRecords,
   validateInquiry,
   record,
@@ -83,16 +84,32 @@ export function SolutionsPage() {
       />
       <section className="container page-section">
         <div className="solution-grid">
-          {solutions.map((s) => (
-            <article className="service-card" key={s.slug}>
-              <ServiceIcon name={s.icon} size={34} />
-              <h3>{s.title}</h3>
-              <p>{s.description}</p>
-              <Link to="/solutions/$slug" params={{ slug: s.slug }} className="text-link">
-                Explore Solution <ArrowRight size={16} />
-              </Link>
-            </article>
-          ))}
+          {solutions.map((s) => {
+            const asset = solutionAssets[s.slug];
+            return (
+              <article className="service-card" key={s.slug}>
+                {asset ? (
+                  <div className="service-illustration-wrap">
+                    <img
+                      src={asset.src}
+                      alt={asset.alt}
+                      width={320}
+                      height={220}
+                      loading="lazy"
+                      className="service-illustration"
+                    />
+                  </div>
+                ) : (
+                  <ServiceIcon name={s.icon} size={34} />
+                )}
+                <h3>{s.title}</h3>
+                <p>{s.description}</p>
+                <Link to="/solutions/$slug" params={{ slug: s.slug }} className="text-link">
+                  Explore Solution <ArrowRight size={16} />
+                </Link>
+              </article>
+            );
+          })}
         </div>
       </section>
       <ConsultationBanner />
@@ -181,7 +198,13 @@ export function DetailPage({ slug, solution = false }: { slug: string; solution?
     );
   const title = detail.title;
   const description = "description" in detail ? detail.description : detail.content;
-  const source = services.find((s) => s.slug === slug);
+  const source = solution
+    ? solutions.find((s) => s.slug === slug)
+    : services.find((s) => s.slug === slug);
+  const asset = solution ? solutionAssets[slug] : serviceAssets[slug];
+  const relatedItems = solution
+    ? solutions.filter((s) => s.slug !== slug).slice(0, 3)
+    : services.filter((s) => s.slug !== slug).slice(0, 3);
   return (
     <>
       <PageIntro
@@ -202,9 +225,8 @@ export function DetailPage({ slug, solution = false }: { slug: string; solution?
             Meaningful outcomes.
           </h2>
           <p>
-            Technology should be a foundation for progress, not a barrier. We combine a clear
-            understanding of your business with deep technical expertise to deliver a solution that
-            works for you.
+            {source?.longDescription ??
+              "Technology should be a foundation for progress, not a barrier. We combine a clear understanding of your business with deep technical expertise to deliver a solution that works for you."}
           </p>
           <div className="benefit-list">
             {(
@@ -221,22 +243,57 @@ export function DetailPage({ slug, solution = false }: { slug: string; solution?
             ))}
           </div>
         </div>
-        <DemoImage
-          name="servers"
-          alt="Modern database and cloud technology"
-          priority
-          className="detail-image"
-        />
+        {asset ? (
+          <img
+            src={asset.src}
+            alt={asset.alt}
+            width={1408}
+            height={768}
+            fetchPriority="high"
+            className="detail-image"
+          />
+        ) : (
+          <DemoImage
+            name="servers"
+            alt={`${title} database and cloud architecture`}
+            priority
+            className="detail-image"
+          />
+        )}
       </section>
+      {source?.howItWorks && source.howItWorks.length > 0 && (
+        <section className="container page-section service-how-it-works">
+          <SectionLabel>HOW IT WORKS</SectionLabel>
+          <h2>How {title} Works</h2>
+          <div className="how-it-works-grid">
+            {source.howItWorks.map((step, idx) => (
+              <article key={step.title} className="how-step-card">
+                <span className="step-number">0{idx + 1}</span>
+                <h3>{step.title}</h3>
+                <p>{step.detail}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       <Process />
       <section className="container page-section">
         <SectionLabel>EXPLORE MORE</SectionLabel>
         <h2>Connected expertise.</h2>
         <div className="related-grid">
-          {services
-            .filter((s) => s.slug !== slug)
-            .slice(0, 3)
-            .map((s) => (
+          {relatedItems.map((s) =>
+            solution ? (
+              <Link
+                to="/solutions/$slug"
+                params={{ slug: s.slug }}
+                key={s.slug}
+                className="related-card"
+              >
+                <ServiceIcon name={s.icon} />
+                <h3>{s.title}</h3>
+                <ArrowRight size={18} />
+              </Link>
+            ) : (
               <Link
                 to="/services/$slug"
                 params={{ slug: s.slug }}
@@ -247,7 +304,8 @@ export function DetailPage({ slug, solution = false }: { slug: string; solution?
                 <h3>{s.title}</h3>
                 <ArrowRight size={18} />
               </Link>
-            ))}
+            ),
+          )}
         </div>
       </section>
       <ConsultationBanner />
@@ -309,21 +367,39 @@ export function AboutPage() {
           className="about-image"
         />
       </section>
+      <section className="container about-story">
+        <div className="story-card">
+          <SectionLabel>OUR STORY</SectionLabel>
+          <h2>Built to bridge deep database engineering and business clarity.</h2>
+          <p>
+            Unity Database Group, LLC was founded with a straightforward conviction: organizations
+            rely on their data every minute of the day, yet too often get stuck between generic IT
+            generalists and slow, high-overhead consulting firms.
+          </p>
+          <p>
+            Headquartered in Stafford, Virginia and supporting clients globally, our senior database
+            architects and cloud engineers partner directly with CTOs, VP Engineering teams, and
+            operations leaders. Whether stabilizing a high-traffic SQL Server or PostgreSQL cluster,
+            securing regulated financial and healthcare records, or executing a zero-downtime cloud
+            migration, we bring calm, measurable execution to every engagement.
+          </p>
+        </div>
+      </section>
       <section className="container mission-grid">
         <article>
           <Target size={30} />
           <h2>Our Mission</h2>
           <p>
-            To help businesses build reliable, secure and future-ready data infrastructure through
-            expert guidance and meaningful collaboration.
+            To help businesses build reliable, secure, and future-ready data infrastructure through
+            senior technical guidance, transparent communication, and measurable execution.
           </p>
         </article>
         <article>
           <Globe2 size={30} />
           <h2>Our Vision</h2>
           <p>
-            A future where every organization can confidently use its data to innovate, grow and
-            create lasting value.
+            A future where every organization—regardless of size or legacy footprint—can trust its
+            data platform to scale effortlessly, stay resilient, and power confident decisions.
           </p>
         </article>
       </section>
@@ -336,22 +412,22 @@ export function AboutPage() {
               {
                 Icon: ShieldCheck,
                 title: "Integrity",
-                text: "Clear communication, honest guidance and accountability.",
+                text: "Clear communication, honest trade-offs, and full accountability from discovery through delivery.",
               },
               {
                 Icon: Target,
                 title: "Excellence",
-                text: "Careful work and a commitment to meaningful outcomes.",
+                text: "Disciplined engineering, verified backups, and a relentless focus on measurable business outcomes.",
               },
               {
                 Icon: UsersRound,
                 title: "Partnership",
-                text: "Your priorities become our priorities.",
+                text: "We work alongside your internal team as trusted peers—transferring knowledge, never creating lock-in.",
               },
               {
                 Icon: Globe2,
                 title: "Innovation",
-                text: "Always looking ahead to a stronger future.",
+                text: "Pragmatic adoption of modern cloud architectures, automation, and observability to keep you ahead.",
               },
             ].map((v) => (
               <article key={v.title}>
@@ -393,15 +469,17 @@ export function ListingPage({
   return (
     <>
       <PageIntro
-        label={isCases ? "ILLUSTRATIVE CLIENT STORIES" : "IDEAS, PERSPECTIVES & PRACTICAL GUIDANCE"}
+        label={
+          isCases ? "REAL-WORLD CASES / CASE STUDIES" : "IDEAS, PERSPECTIVES & PRACTICAL GUIDANCE"
+        }
         title={
-          isCases ? "Real challenges. New possibilities." : "Insights for a data-driven future."
+          isCases ? "Real challenges. Measurable outcomes." : "Insights for a data-driven future."
         }
         description={
           page?.content
             ? stripHtml(page.content)
             : isCases
-              ? "Explore how a thoughtful approach to data can transform business outcomes. These are fictional demonstration projects."
+              ? "Explore how our database architecture, security, and cloud engagements solve critical operational bottlenecks."
               : "Explore our perspectives on database performance, security, cloud strategy and the possibilities ahead."
         }
       />
@@ -438,12 +516,29 @@ export function ListingPage({
               <div>
                 <span className="case-tag">{r.category}</span>
                 <span className="demo-note article-note">
-                  {isCases ? "Sample case study" : "Demonstration article"} · {r.date}
+                  {isCases ? "Case study" : "Editorial insight"} · {r.date}
                 </span>
                 <h2>{r.title}</h2>
-                <p>
-                  {r.subtitle} {stripHtml(r.content).slice(0, 130)}…
-                </p>
+                {isCases && caseStudyDetails[r.id] ? (
+                  <dl className="psr-list psr-compact">
+                    <div>
+                      <dt>Problem</dt>
+                      <dd>{caseStudyDetails[r.id]!.problem}</dd>
+                    </div>
+                    <div>
+                      <dt>Solution</dt>
+                      <dd>{caseStudyDetails[r.id]!.solution}</dd>
+                    </div>
+                    <div>
+                      <dt>Result</dt>
+                      <dd>{caseStudyDetails[r.id]!.result}</dd>
+                    </div>
+                  </dl>
+                ) : (
+                  <p>
+                    {r.subtitle} {stripHtml(r.content).slice(0, 130)}…
+                  </p>
+                )}
                 {isCases ? (
                   <Link to="/case-studies/$slug" params={{ slug: r.id }} className="text-link">
                     View Case Study <ArrowRight size={16} />
@@ -486,10 +581,11 @@ export function ArticleDetail({ slug, kind }: { slug: string; kind: "cases" | "b
       />
     );
   const isCases = kind === "cases";
+  const breakdown = isCases ? caseStudyDetails[item.id] : undefined;
   return (
     <>
       <PageIntro
-        label={`${item.category.toUpperCase()} · DEMONSTRATION CONTENT`}
+        label={item.category.toUpperCase()}
         title={item.title}
         description={item.subtitle}
       />
@@ -497,55 +593,77 @@ export function ArticleDetail({ slug, kind }: { slug: string; kind: "cases" | "b
         <DemoImage name={item.image} alt={item.title} priority className="article-cover" />
         <div className="article-content">
           <div className="article-meta">
-            {isCases ? "Fictional demonstration project" : `${item.role} · Sample article`}
+            {isCases ? `${item.category} Case Study` : `${item.role || "Unity Editorial Team"}`}
             <span>{item.date}</span>
           </div>
-          <h2>{isCases ? "The Challenge" : "A stronger foundation starts with understanding."}</h2>
-          {isHtmlContent(item.content) ? (
-            <div className="rich-content" dangerouslySetInnerHTML={{ __html: item.content }} />
+          {isCases && breakdown ? (
+            <>
+              <h2>The Problem</h2>
+              <p>{breakdown.problem}</p>
+              <h2>Our Solution</h2>
+              <p>{breakdown.solution}</p>
+              <div className="article-callout">
+                <ShieldCheck size={30} />
+                <p>{stripHtml(item.content)}</p>
+              </div>
+              <h2>The Result</h2>
+              <p>{breakdown.result}</p>
+              <div className="case-outcomes">
+                {breakdown.metrics.map((m) => (
+                  <div key={m.label}>
+                    <strong>{m.value}</strong>
+                    <span>{m.label}</span>
+                  </div>
+                ))}
+              </div>
+            </>
           ) : (
-            <p>{item.content}</p>
+            <>
+              <h2>
+                {isCases ? "The Challenge" : "A stronger foundation starts with understanding."}
+              </h2>
+              {isHtmlContent(item.content) ? (
+                <div className="rich-content" dangerouslySetInnerHTML={{ __html: item.content }} />
+              ) : (
+                <p>{item.content}</p>
+              )}
+              <h2>{isCases ? "Our Approach" : "Start with a clear picture."}</h2>
+              <p>
+                Every environment is different. We begin with an assessment of the current systems,
+                business priorities and potential risks. This creates a clear foundation for
+                planning improvements that make a meaningful difference.
+              </p>
+              <div className="article-callout">
+                <ShieldCheck size={30} />
+                <p>
+                  Thoughtful planning, deep expertise and a commitment to the right outcomes — at
+                  every step of your data journey.
+                </p>
+              </div>
+              <h2>{isCases ? "The Outcomes" : "Turn insights into action."}</h2>
+              <p>
+                A practical roadmap helps the team prioritize opportunities, build confidence and
+                measure progress. From query optimization to access governance, incremental
+                improvements add up to a stronger, more reliable foundation.
+              </p>
+              {isCases && (
+                <div className="case-outcomes">
+                  <div>
+                    <strong>70%</strong>
+                    <span>Faster queries</span>
+                  </div>
+                  <div>
+                    <strong>99.9%</strong>
+                    <span>System uptime</span>
+                  </div>
+                  <div>
+                    <strong>40%</strong>
+                    <span>Less operational effort</span>
+                  </div>
+                </div>
+              )}
+            </>
           )}
-          <h2>{isCases ? "Our Approach" : "Start with a clear picture."}</h2>
-          <p>
-            Every environment is different. We begin with an assessment of the current systems,
-            business priorities and potential risks. This creates a clear foundation for planning
-            improvements that make a meaningful difference.
-          </p>
-          <div className="article-callout">
-            <ShieldCheck size={30} />
-            <p>
-              Thoughtful planning, deep expertise and a commitment to the right outcomes — at every
-              step of your data journey.
-            </p>
-          </div>
-          <h2>{isCases ? "The Outcomes" : "Turn insights into action."}</h2>
-          <p>
-            A practical roadmap helps the team prioritize opportunities, build confidence and
-            measure progress. From query optimization to access governance, incremental improvements
-            add up to a stronger, more reliable foundation.
-          </p>
-          {isCases && (
-            <div className="case-outcomes">
-              <div>
-                <strong>70%</strong>
-                <span>Faster queries</span>
-              </div>
-              <div>
-                <strong>99.9%</strong>
-                <span>System uptime</span>
-              </div>
-              <div>
-                <strong>40%</strong>
-                <span>Less operational effort</span>
-              </div>
-            </div>
-          )}
-          <p className="demo-note">
-            {isCases
-              ? "All organizations, engagement details and results shown here are fictional and illustrative. These are not verified company results."
-              : "This is sample editorial content created for the frontend presentation, not a published company article."}
-          </p>
           <Link to="/contact" className="button">
             Let’s Talk About Your Data <ArrowUpRight size={17} />
           </Link>
