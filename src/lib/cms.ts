@@ -1161,3 +1161,279 @@ export const runEvaluationsFn = createServerFn({ method: "POST" }).handler(async
   }
   return { ok: true, count: rows.length };
 });
+
+export const getBuilderPageStateFn = createServerFn({ method: "GET" })
+  .validator((data: { pageId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("cms:read");
+    const { getOrInitPageDocument, listAllReusableBlocks, listAllTemplates, listBuilderRevisions } =
+      await import("../db/repositories/builder.repository");
+
+    const [{ page, doc }, revisions, templates, reusableBlocks] = await Promise.all([
+      getOrInitPageDocument(data.pageId),
+      listBuilderRevisions(data.pageId),
+      listAllTemplates(),
+      listAllReusableBlocks(),
+    ]);
+
+    return {
+      page: {
+        id: page.id,
+        slug: page.slug,
+        title: page.title,
+        status: page.status,
+        seoTitle: page.seoTitle,
+        seoDescription: page.seoDescription,
+        canonicalUrl: page.canonicalUrl,
+        ogImage: page.ogImage,
+        robots: page.robots,
+      },
+      draftTree: doc.draftTree,
+      publishedTree: doc.publishedTree,
+      draftVersion: doc.draftVersion,
+      publishedVersion: doc.publishedVersion,
+      revisions,
+      templates,
+      reusableBlocks,
+    };
+  });
+
+export const saveBuilderDraftFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      pageId: string;
+      tree: import("./builder/types").BuilderDocument;
+      expectedVersion: number;
+      createRevision?: boolean;
+      revisionLabel?: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("cms:write");
+    const { listBuilderRevisions, savePageDraftDocument } =
+      await import("../db/repositories/builder.repository");
+    const updated = await savePageDraftDocument({
+      pageId: data.pageId,
+      tree: data.tree,
+      expectedVersion: data.expectedVersion,
+      userId: session.email,
+      ...(data.createRevision !== undefined ? { createRevision: data.createRevision } : {}),
+      ...(data.revisionLabel ? { revisionLabel: data.revisionLabel } : {}),
+    });
+    const revisions = await listBuilderRevisions(data.pageId);
+    await emitUpdate("content.updated");
+    return {
+      draftVersion: updated.draftVersion,
+      publishedVersion: updated.publishedVersion,
+      revisions,
+    };
+  });
+
+export const publishBuilderPageFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: { pageId: string; tree?: import("./builder/types").BuilderDocument; notes?: string }) =>
+      data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("cms:write");
+    const { listBuilderRevisions, publishPageDocument } =
+      await import("../db/repositories/builder.repository");
+    const updated = await publishPageDocument({
+      pageId: data.pageId,
+      ...(data.tree ? { tree: data.tree } : {}),
+      userId: session.email,
+      ...(data.notes ? { notes: data.notes } : {}),
+    });
+    const revisions = await listBuilderRevisions(data.pageId);
+    await emitUpdate("content.published");
+    return {
+      draftVersion: updated.draftVersion,
+      publishedVersion: updated.publishedVersion,
+      revisions,
+    };
+  });
+
+export const unpublishBuilderPageFn = createServerFn({ method: "POST" })
+  .validator((data: { pageId: string }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("cms:write");
+    const { unpublishPageDocument } = await import("../db/repositories/builder.repository");
+    await unpublishPageDocument(data.pageId, session.email);
+    await emitUpdate("content.unpublished");
+    return { ok: true };
+  });
+
+export const createBuilderPageFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: { title: string; slug: string; templateId?: string; duplicateFromPageId?: string }) =>
+      data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("cms:write");
+    const { createBuilderPage } = await import("../db/repositories/builder.repository");
+    const res = await createBuilderPage({
+      title: data.title,
+      slug: data.slug,
+      ...(data.templateId ? { templateId: data.templateId } : {}),
+      ...(data.duplicateFromPageId ? { duplicateFromPageId: data.duplicateFromPageId } : {}),
+      userId: session.email,
+    });
+    await emitUpdate("content.created");
+    return res;
+  });
+
+export const listBuilderTemplatesFn = createServerFn({ method: "GET" }).handler(async () => {
+  await requireAdminSession("cms:read");
+  const { listAllTemplates } = await import("../db/repositories/builder.repository");
+  return listAllTemplates();
+});
+
+export const saveBuilderTemplateFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      name: string;
+      category: string;
+      description: string;
+      tree: import("./builder/types").BuilderDocument;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("cms:write");
+    const { saveCustomTemplate } = await import("../db/repositories/builder.repository");
+    return saveCustomTemplate({
+      ...(data.id ? { id: data.id } : {}),
+      name: data.name,
+      category: data.category,
+      description: data.description,
+      tree: data.tree,
+      userId: session.email,
+    });
+  });
+
+export const deleteBuilderTemplateFn = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("cms:delete");
+    const { deleteCustomTemplate } = await import("../db/repositories/builder.repository");
+    await deleteCustomTemplate(data.id);
+    return { ok: true };
+  });
+
+export const saveReusableBlockFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      id?: string;
+      name: string;
+      category: string;
+      tree: import("./builder/types").BuilderNode;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("cms:write");
+    const { saveReusableBlockItem } = await import("../db/repositories/builder.repository");
+    return saveReusableBlockItem({
+      ...(data.id ? { id: data.id } : {}),
+      name: data.name,
+      category: data.category,
+      tree: data.tree,
+      userId: session.email,
+    });
+  });
+
+export const deleteReusableBlockFn = createServerFn({ method: "POST" })
+  .validator((data: { id: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession("cms:delete");
+    const { deleteReusableBlockItem } = await import("../db/repositories/builder.repository");
+    await deleteReusableBlockItem(data.id);
+    return { ok: true };
+  });
+
+export const updateBuilderPageSeoFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      pageId: string;
+      title: string;
+      slug: string;
+      seoTitle: string;
+      seoDescription: string;
+      canonicalUrl: string;
+      ogImage: string;
+      robots: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireAdminSession("seo:write");
+    const [{ getDb }, { pages }, { eq }, { normalizeSlug }] = await Promise.all([
+      import("../db/client.server"),
+      import("../db/schema"),
+      import("drizzle-orm"),
+      import("../db/repositories/builder.repository"),
+    ]);
+    await getDb()
+      .update(pages)
+      .set({
+        title: data.title.trim(),
+        slug: normalizeSlug(data.slug),
+        seoTitle: data.seoTitle.trim(),
+        seoDescription: data.seoDescription.trim(),
+        canonicalUrl: data.canonicalUrl.trim(),
+        ogImage: data.ogImage.trim(),
+        robots: data.robots.trim() || "index, follow",
+        updatedBy: session.email,
+        updatedAt: new Date(),
+      })
+      .where(eq(pages.id, data.pageId));
+    await emitUpdate("content.updated");
+    return { ok: true };
+  });
+
+export const getPublishedPageTreeFn = createServerFn({ method: "GET" })
+  .validator((data: { slug: string }) => data)
+  .handler(async ({ data }) => {
+    if (isDevLocalMode()) return null;
+    const { getPublishedPageDocumentBySlug, listAllReusableBlocks } =
+      await import("../db/repositories/builder.repository");
+    const [res, reusableBlocks] = await Promise.all([
+      getPublishedPageDocumentBySlug(data.slug),
+      listAllReusableBlocks(),
+    ]);
+    if (!res) return null;
+    return {
+      page: {
+        id: res.page.id,
+        slug: res.page.slug,
+        title: res.page.title,
+        seoTitle: res.page.seoTitle,
+        seoDescription: res.page.seoDescription,
+        canonicalUrl: res.page.canonicalUrl,
+        ogImage: res.page.ogImage,
+        robots: res.page.robots,
+      },
+      tree: res.tree,
+      reusableBlocks: reusableBlocks.map((b) => ({ id: b.id, name: b.name, tree: b.tree })),
+    };
+  });
+
+export const getDraftPreviewTreeFn = createServerFn({ method: "GET" })
+  .validator((data: { slug: string }) => data)
+  .handler(async ({ data }) => {
+    await requireAdminSession();
+    const { getOrInitPageDocument, listAllReusableBlocks, normalizeSlug } =
+      await import("../db/repositories/builder.repository");
+    const { getDb } = await import("../db/client.server");
+    const { pages } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    const clean = normalizeSlug(data.slug);
+    const [page] = await getDb().select().from(pages).where(eq(pages.slug, clean)).limit(1);
+    if (!page) return null;
+    const [{ doc }, reusableBlocks] = await Promise.all([
+      getOrInitPageDocument(page.id),
+      listAllReusableBlocks(),
+    ]);
+    return {
+      tree: doc.draftTree,
+      reusableBlocks: reusableBlocks.map((b) => ({ id: b.id, name: b.name, tree: b.tree })),
+    };
+  });

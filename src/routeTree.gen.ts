@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SplatRouteImport } from './routes/$'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CaseStudiesRouteImport } from './routes/case-studies'
@@ -32,10 +33,17 @@ import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as AdminChatbotTabRouteImport } from './routes/admin.chatbot.$tab'
+import { Route as AdminPagesNewRouteImport } from './routes/admin.pages.new'
+import { Route as AdminPagesPageIdBuilderRouteImport } from './routes/admin.pages.$pageId.builder'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SplatRoute = SplatRouteImport.update({
+  id: '/$',
+  path: '/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutRoute = AboutRouteImport.update({
@@ -148,9 +156,20 @@ const AdminChatbotTabRoute = AdminChatbotTabRouteImport.update({
   path: '/$tab',
   getParentRoute: () => AdminChatbotRoute,
 } as any)
+const AdminPagesNewRoute = AdminPagesNewRouteImport.update({
+  id: '/pages/new',
+  path: '/pages/new',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPagesPageIdBuilderRoute = AdminPagesPageIdBuilderRouteImport.update({
+  id: '/pages/$pageId/builder',
+  path: '/pages/$pageId/builder',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/case-studies': typeof CaseStudiesRouteWithChildren
@@ -173,9 +192,12 @@ export interface FileRoutesByFullPath {
   '/services/': typeof ServicesIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
+  '/admin/pages/new': typeof AdminPagesNewRoute
+  '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/how-we-work': typeof HowWeWorkRoute
@@ -193,10 +215,13 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesIndexRoute
   '/solutions': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
+  '/admin/pages/new': typeof AdminPagesNewRoute
+  '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$': typeof SplatRoute
   '/about': typeof AboutRoute
   '/admin': typeof AdminRouteWithChildren
   '/case-studies': typeof CaseStudiesRouteWithChildren
@@ -219,11 +244,14 @@ export interface FileRoutesById {
   '/services/': typeof ServicesIndexRoute
   '/solutions/': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
+  '/admin/pages/new': typeof AdminPagesNewRoute
+  '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$'
     | '/about'
     | '/admin'
     | '/case-studies'
@@ -246,9 +274,12 @@ export interface FileRouteTypes {
     | '/services/'
     | '/solutions/'
     | '/admin/chatbot/$tab'
+    | '/admin/pages/new'
+    | '/admin/pages/$pageId/builder'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$'
     | '/about'
     | '/contact'
     | '/how-we-work'
@@ -266,9 +297,12 @@ export interface FileRouteTypes {
     | '/services'
     | '/solutions'
     | '/admin/chatbot/$tab'
+    | '/admin/pages/new'
+    | '/admin/pages/$pageId/builder'
   id:
     | '__root__'
     | '/'
+    | '/$'
     | '/about'
     | '/admin'
     | '/case-studies'
@@ -291,10 +325,13 @@ export interface FileRouteTypes {
     | '/services/'
     | '/solutions/'
     | '/admin/chatbot/$tab'
+    | '/admin/pages/new'
+    | '/admin/pages/$pageId/builder'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SplatRoute: typeof SplatRoute
   AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRouteWithChildren
   CaseStudiesRoute: typeof CaseStudiesRouteWithChildren
@@ -314,6 +351,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$': {
+      id: '/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof SplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about': {
@@ -470,6 +514,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminChatbotTabRouteImport
       parentRoute: typeof AdminChatbotRoute
     }
+    '/admin/pages/new': {
+      id: '/admin/pages/new'
+      path: '/pages/new'
+      fullPath: '/admin/pages/new'
+      preLoaderRoute: typeof AdminPagesNewRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/pages/$pageId/builder': {
+      id: '/admin/pages/$pageId/builder'
+      path: '/pages/$pageId/builder'
+      fullPath: '/admin/pages/$pageId/builder'
+      preLoaderRoute: typeof AdminPagesPageIdBuilderRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
@@ -489,12 +547,16 @@ interface AdminRouteChildren {
   AdminSectionRoute: typeof AdminSectionRoute
   AdminChatbotRoute: typeof AdminChatbotRouteWithChildren
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminPagesNewRoute: typeof AdminPagesNewRoute
+  AdminPagesPageIdBuilderRoute: typeof AdminPagesPageIdBuilderRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminSectionRoute: AdminSectionRoute,
   AdminChatbotRoute: AdminChatbotRouteWithChildren,
   AdminIndexRoute: AdminIndexRoute,
+  AdminPagesNewRoute: AdminPagesNewRoute,
+  AdminPagesPageIdBuilderRoute: AdminPagesPageIdBuilderRoute,
 }
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
@@ -557,6 +619,7 @@ const SolutionsRouteWithChildren = SolutionsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SplatRoute: SplatRoute,
   AboutRoute: AboutRoute,
   AdminRoute: AdminRouteWithChildren,
   CaseStudiesRoute: CaseStudiesRouteWithChildren,

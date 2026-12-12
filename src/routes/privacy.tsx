@@ -1,11 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BuilderPublicOverride } from "@/components/unity/builder-public";
 import { LegalPage } from "@/components/unity/public-pages";
 import { pageHead } from "@/components/unity/shared";
+import { getPublishedPageTreeFn } from "@/lib/cms";
 export const Route = createFileRoute("/privacy")({
-  head: () =>
-    pageHead("Privacy Policy", "Expert database and cloud consulting from Unity Database Group."),
+  loader: () => getPublishedPageTreeFn({ data: { slug: "/privacy" } }),
+  head: ({ loaderData }) =>
+    pageHead(
+      loaderData?.page.seoTitle || "Privacy Policy",
+      loaderData?.page.seoDescription ||
+        "Expert database and cloud consulting from Unity Database Group.",
+    ),
   component: Page,
 });
 function Page() {
-  return <LegalPage />;
+  const data = Route.useLoaderData();
+  return (
+    <BuilderPublicOverride slug="/privacy" initialData={data}>
+      <LegalPage />
+    </BuilderPublicOverride>
+  );
 }

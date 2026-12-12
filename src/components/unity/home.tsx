@@ -19,6 +19,8 @@ import { ConsultationBanner, SectionLabel, ServiceIcon } from "./shared";
 import { DemoImage, images, serviceAssets } from "./media";
 import { HeroMotion, Reveal } from "./visual-motion";
 import { caseStudyDetails, isHtmlContent, services, stripHtml } from "@/lib/demo-data";
+import { getPublishedPageTreeFn } from "@/lib/cms";
+import { PageTreeRenderer, type ReusableBlockMap } from "./builder-renderer";
 const DEVICON_SLUGS: Record<string, string> = {
   "microsoft sql server": "microsoftsqlserver",
   oracle: "oracle",
@@ -110,7 +112,7 @@ export function ServiceCards({ all = false }: { all?: boolean }) {
     </div>
   );
 }
-function Counter({ value, suffix }: { value: number; suffix: string }) {
+export function Counter({ value, suffix }: { value: number; suffix: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [display, setDisplay] = useState(value);
   useEffect(() => {
@@ -145,6 +147,26 @@ function Counter({ value, suffix }: { value: number; suffix: string }) {
 export function HomePage() {
   const { collections, siteSettings } = useDemo();
   const [testimonial, setTestimonial] = useState(0);
+  const [builderHome, setBuilderHome] =
+    useState<Awaited<ReturnType<typeof getPublishedPageTreeFn>>>(null);
+
+  useEffect(() => {
+    void getPublishedPageTreeFn({ data: { slug: "/" } })
+      .then((res) => {
+        if (res?.tree && res.tree.children.length > 0) {
+          setBuilderHome(res);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  if (builderHome?.tree && builderHome.tree.children.length > 0) {
+    const reusableMap: ReusableBlockMap = {};
+    for (const b of builderHome.reusableBlocks) {
+      reusableMap[b.id] = b.tree;
+    }
+    return <PageTreeRenderer doc={builderHome.tree} reusableMap={reusableMap} />;
+  }
   const homePage = collections.pages.find(
     (p) => (p.subtitle === "/" || p.id === "0") && p.status === "Published",
   );

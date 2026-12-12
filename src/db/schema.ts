@@ -10,6 +10,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { BuilderDocument, BuilderNode } from "../lib/builder/types";
 
 export const pages = pgTable(
   "pages",
@@ -772,4 +773,71 @@ export const chatbotEvaluations = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("chatbot_evals_created_idx").on(table.createdAt)],
+);
+
+export const pageDocuments = pgTable("page_documents", {
+  pageId: text("page_id")
+    .primaryKey()
+    .references(() => pages.id, { onDelete: "cascade" }),
+  draftTree: jsonb("draft_tree").$type<BuilderDocument>().notNull(),
+  publishedTree: jsonb("published_tree").$type<BuilderDocument | null>(),
+  draftVersion: integer("draft_version").notNull().default(1),
+  publishedVersion: integer("published_version").notNull().default(0),
+  lastEditedBy: text("last_edited_by").notNull().default(""),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pageBuilderRevisions = pgTable(
+  "page_builder_revisions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    label: text("label").notNull().default(""),
+    tree: jsonb("tree").$type<BuilderDocument>().notNull(),
+    createdBy: text("created_by").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("page_builder_revisions_page_idx").on(table.pageId, table.version)],
+);
+
+export const pageTemplates = pgTable("page_templates", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: varchar("category", { length: 64 }).notNull().default("Custom"),
+  description: text("description").notNull().default(""),
+  isSystem: boolean("is_system").notNull().default(false),
+  tree: jsonb("tree").$type<BuilderDocument>().notNull(),
+  createdBy: text("created_by").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const reusableBlocks = pgTable("reusable_blocks", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: varchar("category", { length: 64 }).notNull().default("Section"),
+  tree: jsonb("tree").$type<BuilderNode>().notNull(),
+  createdBy: text("created_by").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pagePublications = pgTable(
+  "page_publications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    publishedBy: text("published_by").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("page_publications_page_idx").on(table.pageId, table.publishedAt)],
 );

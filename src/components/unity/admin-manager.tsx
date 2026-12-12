@@ -27,6 +27,7 @@ import {
   Settings2,
   Mail,
   CircleHelp,
+  LayoutTemplate,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useDemo, type DemoRecordWithPassword } from "./demo-context";
@@ -241,6 +242,11 @@ function CollectionManager({
             >
               Invite User
             </button>
+          )}
+          {collection === "pages" && (
+            <Link to="/admin/pages/new" className="button button-outline">
+              <LayoutTemplate size={15} /> Visual Page Wizard
+            </Link>
           )}
           <button className="button" onClick={openNew}>
             {collection === "media" ? <Upload size={15} /> : <Plus size={15} />}
@@ -594,6 +600,17 @@ function CollectionManager({
                         >
                           <Plus size={14} />
                         </button>
+                      )}
+                      {collection === "pages" && (
+                        <Link
+                          to="/admin/pages/$pageId/builder"
+                          params={{ pageId: item.id }}
+                          className="table-action"
+                          title="Open Visual Builder"
+                          aria-label={`Open Visual Builder for ${item.title}`}
+                        >
+                          <LayoutTemplate size={14} />
+                        </Link>
                       )}
                       <button
                         className="table-action"
