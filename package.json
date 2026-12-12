@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx --env-file=.env scripts/seed-db.ts",
     "db:import-json": "tsx scripts/migrate-json-to-postgres.ts",
     "db:verify": "tsx scripts/verify-migration.ts",
     "db:bootstrap-admin": "tsx scripts/bootstrap-admin.ts"
