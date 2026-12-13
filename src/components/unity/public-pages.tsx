@@ -707,13 +707,15 @@ export function ContactPage() {
             database partner, we’re here to understand your goals.
           </p>
           <div className="contact-info">
-            <span>
-              <Mail size={21} />
-              <div>
-                <strong>Email Us</strong>
-                <p>{siteSettings.contactEmail}</p>
-              </div>
-            </span>
+            {siteSettings.contactEmail?.trim() && (
+              <span>
+                <Mail size={21} />
+                <div>
+                  <strong>Email Us</strong>
+                  <p>{siteSettings.contactEmail}</p>
+                </div>
+              </span>
+            )}
             <span>
               <Globe2 size={21} />
               <div>
@@ -721,13 +723,15 @@ export function ContactPage() {
                 <p>Expertise without boundaries.</p>
               </div>
             </span>
-            <span>
-              <MapPin size={21} />
-              <div>
-                <strong>Company Location</strong>
-                <p>{siteSettings.address}</p>
-              </div>
-            </span>
+            {siteSettings.address?.trim() && (
+              <span>
+                <MapPin size={21} />
+                <div>
+                  <strong>Company Location</strong>
+                  <p>{siteSettings.address}</p>
+                </div>
+              </span>
+            )}
           </div>
         </div>
         <div className="contact-form-card">

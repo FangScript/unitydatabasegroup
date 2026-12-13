@@ -8,6 +8,11 @@ import {
   MapPin,
   Phone,
   Linkedin,
+  Github,
+  Youtube,
+  Instagram,
+  Facebook,
+  Globe2,
   MessageCircle,
   Send,
   ArrowRight,
@@ -192,69 +197,70 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </div>
           <div className="footer-contact">
             <h3>Contact Us</h3>
-            <span>
-              <Mail size={14} />
-              {siteSettings.contactEmail}
-            </span>
-            <span>
-              <Phone size={14} />
-              {siteSettings.phone}
-            </span>
-            <span>
-              <MapPin size={14} />
-              {siteSettings.address}
-            </span>
+            {siteSettings.contactEmail?.trim() && (
+              <span>
+                <Mail size={14} />
+                {siteSettings.contactEmail}
+              </span>
+            )}
+            {siteSettings.phone?.trim() && (
+              <span>
+                <Phone size={14} />
+                {siteSettings.phone}
+              </span>
+            )}
+            {siteSettings.address?.trim() && (
+              <span>
+                <MapPin size={14} />
+                {siteSettings.address}
+              </span>
+            )}
           </div>
           <div>
             <h3>Stay Connected</h3>
             {(() => {
-              const links = siteSettings.socialLinks ?? [
-                { label: "LinkedIn", url: "https://www.linkedin.com/company/unitydatabasegroup" },
-                { label: "X (Twitter)", url: "https://x.com/unitydatabase" },
-              ];
-              const isSafeHttpUrl = (value: string | undefined): value is string =>
-                Boolean(value && /^https?:\/\//i.test(value.trim()));
-              const linkedin = links.find((l) => l.label.toLowerCase().includes("linkedin"));
-              const twitter = links.find((l) => {
-                const lbl = l.label.toLowerCase();
-                return lbl.includes("twitter") || lbl === "x" || lbl.includes("x (");
-              });
-              return (
-                <div className="social-links">
-                  {isSafeHttpUrl(linkedin?.url) && (
-                    <a
-                      href={linkedin.url.trim()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="social-circle"
-                      aria-label="Unity Database Group on LinkedIn"
-                      title="LinkedIn"
-                    >
-                      <Linkedin size={17} />
-                    </a>
-                  )}
-                  {isSafeHttpUrl(twitter?.url) && (
-                    <a
-                      href={twitter.url.trim()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="social-circle"
-                      aria-label="Unity Database Group on X (Twitter)"
-                      title="X (Twitter)"
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        width="15"
-                        height="15"
-                        fill="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                      </svg>
-                    </a>
-                  )}
-                </div>
+              const links = (siteSettings.socialLinks ?? []).filter(
+                (l) => l.label.trim() && /^https?:\/\//i.test(l.url.trim()),
               );
+              const renderIcon = (label: string) => {
+                const lbl = label.toLowerCase();
+                if (lbl.includes("linkedin")) return <Linkedin size={17} />;
+                if (lbl.includes("twitter") || lbl === "x" || lbl.includes("x (")) {
+                  return (
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="15"
+                      height="15"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                    </svg>
+                  );
+                }
+                if (lbl.includes("github")) return <Github size={17} />;
+                if (lbl.includes("youtube")) return <Youtube size={17} />;
+                if (lbl.includes("instagram")) return <Instagram size={17} />;
+                if (lbl.includes("facebook")) return <Facebook size={17} />;
+                return <Globe2 size={17} />;
+              };
+              return links.length > 0 ? (
+                <div className="social-links">
+                  {links.map((item, i) => (
+                    <a
+                      key={`${item.label}-${i}`}
+                      href={item.url.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="social-circle"
+                      aria-label={`Unity Database Group on ${item.label}`}
+                      title={item.label}
+                    >
+                      {renderIcon(item.label)}
+                    </a>
+                  ))}
+                </div>
+              ) : null;
             })()}
             <p className="small-copy">Let’s start a conversation.</p>
           </div>

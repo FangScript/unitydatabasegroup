@@ -1527,8 +1527,9 @@ function SettingsPage() {
   const [tagline, setTagline] = useState(siteSettings.tagline);
   const [seoTitle, setSeoTitle] = useState(siteSettings.seoTitle);
   const [seoDescription, setSeoDescription] = useState(siteSettings.seoDescription);
-  const [linkedinUrl, setLinkedinUrl] = useState(getSocialUrl(siteSettings.socialLinks, "linkedin"));
-  const [twitterUrl, setTwitterUrl] = useState(getSocialUrl(siteSettings.socialLinks, "twitter"));
+  const [socialLinks, setSocialLinks] = useState<{ label: string; url: string }[]>(
+    siteSettings.socialLinks ?? [],
+  );
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -1539,14 +1540,17 @@ function SettingsPage() {
     setTagline(siteSettings.tagline);
     setSeoTitle(siteSettings.seoTitle);
     setSeoDescription(siteSettings.seoDescription);
-    setLinkedinUrl(getSocialUrl(siteSettings.socialLinks, "linkedin"));
-    setTwitterUrl(getSocialUrl(siteSettings.socialLinks, "twitter"));
+    setSocialLinks(siteSettings.socialLinks ?? []);
   }, [siteSettings]);
   const cards = [
-    { title: "General Settings", text: "Site title, logo and brand information.", Icon: Settings2 },
+    {
+      title: "General Settings",
+      text: "Company info and add/remove Contact Email, Phone, and Address.",
+      Icon: Settings2,
+    },
     {
       title: "Social Accounts",
-      text: "Add, update, or remove LinkedIn and X (Twitter) links.",
+      text: "Add, edit, or remove LinkedIn, X (Twitter), or any other social link.",
       Icon: Link2,
     },
     { title: "SEO Settings", text: "Titles, descriptions and search appearance.", Icon: Globe2 },
@@ -1640,22 +1644,90 @@ function SettingsPage() {
                     Company Name
                     <input value={company} onChange={(e) => setCompany(e.target.value)} required />
                   </label>
-                  <label>
+                  <label className="span-full">
                     Contact Email
-                    <input
-                      value={email}
-                      type="email"
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <input
+                        value={email}
+                        type="email"
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setSaved(false);
+                        }}
+                        placeholder="hello@unitydatabasegroup.com"
+                        style={{ flex: 1 }}
+                      />
+                      {email && (
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => {
+                            setEmail("");
+                            setSaved(false);
+                          }}
+                          title="Remove contact email"
+                        >
+                          <Trash2 size={15} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </label>
-                  <label>
+                  <label className="span-full">
                     Phone
-                    <input value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <input
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          setSaved(false);
+                        }}
+                        placeholder="(540) 555-0194"
+                        style={{ flex: 1 }}
+                      />
+                      {phone && (
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => {
+                            setPhone("");
+                            setSaved(false);
+                          }}
+                          title="Remove phone number"
+                        >
+                          <Trash2 size={15} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </label>
                   <label className="span-full">
                     Business Address
-                    <input value={address} onChange={(e) => setAddress(e.target.value)} required />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <input
+                        value={address}
+                        onChange={(e) => {
+                          setAddress(e.target.value);
+                          setSaved(false);
+                        }}
+                        placeholder="2004 State Room Dr., Stafford, VA 22554"
+                        style={{ flex: 1 }}
+                      />
+                      {address && (
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => {
+                            setAddress("");
+                            setSaved(false);
+                          }}
+                          title="Remove business address"
+                        >
+                          <Trash2 size={15} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </label>
                   <label className="span-full">
                     Tagline / Slogan
@@ -1680,18 +1752,12 @@ function SettingsPage() {
                 className="editor-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const nextSocialLinks: { label: string; url: string }[] = [];
-                  const trimmedLinkedin = linkedinUrl.trim();
-                  const trimmedTwitter = twitterUrl.trim();
-                  if (trimmedLinkedin) {
-                    nextSocialLinks.push({ label: "LinkedIn", url: trimmedLinkedin });
-                  }
-                  if (trimmedTwitter) {
-                    nextSocialLinks.push({ label: "X (Twitter)", url: trimmedTwitter });
-                  }
+                  const cleaned = socialLinks
+                    .map((s) => ({ label: s.label.trim(), url: s.url.trim() }))
+                    .filter((s) => s.label && s.url);
                   const ok = await saveSiteSettings({
                     ...siteSettings,
-                    socialLinks: nextSocialLinks,
+                    socialLinks: cleaned,
                   });
                   if (ok) {
                     setSaved(true);
@@ -1699,65 +1765,79 @@ function SettingsPage() {
                   }
                 }}
               >
+                <datalist id="social-platform-options">
+                  <option value="LinkedIn" />
+                  <option value="X (Twitter)" />
+                  <option value="GitHub" />
+                  <option value="YouTube" />
+                  <option value="Instagram" />
+                  <option value="Facebook" />
+                </datalist>
                 <div className="form-grid">
-                  <label className="span-full">
-                    LinkedIn Account URL
-                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                  {socialLinks.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="span-full"
+                      style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
+                    >
                       <input
-                        type="url"
-                        value={linkedinUrl}
+                        list="social-platform-options"
+                        value={item.label}
                         onChange={(e) => {
-                          setLinkedinUrl(e.target.value);
+                          const next = [...socialLinks];
+                          next[idx] = { ...item, label: e.target.value };
+                          setSocialLinks(next);
                           setSaved(false);
                         }}
-                        placeholder="https://www.linkedin.com/company/unitydatabasegroup"
-                        style={{ flex: 1 }}
+                        placeholder="Platform (e.g. LinkedIn)"
+                        style={{ width: "160px", flexShrink: 0 }}
+                        aria-label="Social platform name"
                       />
-                      {linkedinUrl && (
-                        <button
-                          type="button"
-                          className="button button-outline"
-                          onClick={() => {
-                            setLinkedinUrl("");
-                            setSaved(false);
-                          }}
-                          title="Remove LinkedIn account"
-                        >
-                          <Trash2 size={15} />
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  </label>
-                  <label className="span-full">
-                    X (Twitter) Account URL
-                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                       <input
                         type="url"
-                        value={twitterUrl}
+                        value={item.url}
                         onChange={(e) => {
-                          setTwitterUrl(e.target.value);
+                          const next = [...socialLinks];
+                          next[idx] = { ...item, url: e.target.value };
+                          setSocialLinks(next);
                           setSaved(false);
                         }}
-                        placeholder="https://x.com/unitydatabase"
+                        placeholder="https://..."
                         style={{ flex: 1 }}
+                        aria-label="Social account URL"
                       />
-                      {twitterUrl && (
-                        <button
-                          type="button"
-                          className="button button-outline"
-                          onClick={() => {
-                            setTwitterUrl("");
-                            setSaved(false);
-                          }}
-                          title="Remove X (Twitter) account"
-                        >
-                          <Trash2 size={15} />
-                          Remove
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        onClick={() => {
+                          setSocialLinks(socialLinks.filter((_, i) => i !== idx));
+                          setSaved(false);
+                        }}
+                        title={`Remove ${item.label || "social account"}`}
+                      >
+                        <Trash2 size={15} />
+                        Remove
+                      </button>
                     </div>
-                  </label>
+                  ))}
+                  {socialLinks.length === 0 && (
+                    <p className="span-full demo-note">
+                      No social accounts added. Click “Add Social Account” below to add one.
+                    </p>
+                  )}
+                  <div className="span-full">
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      onClick={() => {
+                        setSocialLinks([...socialLinks, { label: "", url: "" }]);
+                        setSaved(false);
+                      }}
+                    >
+                      <Plus size={15} />
+                      Add Social Account
+                    </button>
+                  </div>
                 </div>
                 {saved && (
                   <p className="settings-saved">
