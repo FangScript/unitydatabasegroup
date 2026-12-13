@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
-import { validateInquiry, type Collection, type DemoRecord } from "./demo-data";
+import { record, validateInquiry, type Collection, type DemoRecord } from "./demo-data";
 import { hasPermission, type Permission } from "./rbac";
 import type { SiteSettingsData } from "../db/repositories/settings.repository";
 import type { CmsEventType } from "./cms-events.server";
@@ -37,7 +37,7 @@ async function requireAdminSession(permission?: Permission) {
 }
 
 function resolveRequiredPermission(collection: Collection, op: "write" | "delete"): Permission {
-  if (collection === "leads") return "leads:write";
+  if (collection === "leads" || collection === "applications") return "leads:write";
   if (collection === "users") return "users:manage";
   if (collection === "media") return op === "delete" ? "media:delete" : "media:write";
   if (collection === "knowledge") return "rag:manage";
@@ -49,12 +49,16 @@ export const getCmsStateFn = createServerFn({ method: "GET" }).handler(async () 
     await import("../db/repositories/settings.repository");
 
   if (isDevLocalMode()) {
-    const { readDevCollections, verifyDevSession } = await import("./dev-local-store.server");
+    const { readDevCollections, readDevSiteSettings, verifyDevSession } =
+      await import("./dev-local-store.server");
     const adminEmail = verifyDevSession(getCookie(SESSION_COOKIE));
-    const collections = await readDevCollections();
+    const [collections, siteSettings] = await Promise.all([
+      readDevCollections(),
+      readDevSiteSettings(),
+    ]);
     return {
       collections,
-      siteSettings: DEFAULT_SITE_SETTINGS,
+      siteSettings,
       loggedIn: Boolean(adminEmail),
       adminEmail,
       adminRole: adminEmail ? "Super Admin" : null,
@@ -315,8 +319,10 @@ export const saveSiteSettingsFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const session = await requireAdminSession("settings:write");
     if (isDevLocalMode()) {
+      const { saveDevSiteSettings } = await import("./dev-local-store.server");
+      const siteSettings = await saveDevSiteSettings(data);
       await emitUpdate("settings.updated");
-      return { siteSettings: data };
+      return { siteSettings };
     }
     const { updateSiteSettings } = await import("../db/repositories/settings.repository");
     const siteSettings = await updateSiteSettings(data, session.userId);
@@ -330,15 +336,8 @@ export const getDashboardMetricsFn = createServerFn({ method: "GET" })
     await requireAdminSession("cms:read");
     const days = data.days === 7 || data.days === 90 ? data.days : 30;
     if (isDevLocalMode()) {
-      return {
-        totalLeads: 0,
-        pageViewsCount: 0,
-        publishedPagesCount: 0,
-        activeServicesCount: 0,
-        leadSources: [],
-        recentAuditLogs: [],
-        dailySeries: [],
-      };
+      const { readDevDashboardMetrics } = await import("./dev-local-store.server");
+      return readDevDashboardMetrics(days);
     }
     const { getDashboardMetrics } = await import("../db/repositories/analytics.repository");
     return getDashboardMetrics(days);
@@ -347,7 +346,11 @@ export const getDashboardMetricsFn = createServerFn({ method: "GET" })
 export const trackPageViewFn = createServerFn({ method: "POST" })
   .validator((data: { path: string }) => data)
   .handler(async ({ data }) => {
-    if (isDevLocalMode()) return { ok: true };
+    if (isDevLocalMode()) {
+      const { recordDevPageView } = await import("./dev-local-store.server");
+      await recordDevPageView(data.path);
+      return { ok: true };
+    }
     const { recordPageView } = await import("../db/repositories/analytics.repository");
     await recordPageView(data.path);
     return { ok: true };
@@ -765,6 +768,174 @@ export const submitChatbotLeadFn = createServerFn({ method: "POST" })
     return { ok: true, ...res };
   });
 
+export const submitJobApplicationFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      jobId: string;
+      jobTitle: string;
+      name: string;
+      email: string;
+      phone?: string;
+      coverNote: string;
+      resumeFilename: string;
+      resumeMimeType: string;
+      resumeBase64: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const err = validateInquiry(data.name, data.email, data.coverNote);
+    if (err) throw new Error(err);
+    if (!data.jobTitle.trim()) throw new Error("Please select a position.");
+
+    const allowedExt = /\.(pdf|doc|docx)$/i;
+    const allowedMime = new Set([
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/octet-stream",
+    ]);
+    if (!allowedExt.test(data.resumeFilename) || !allowedMime.has(data.resumeMimeType)) {
+      throw new Error("Resume must be a PDF, DOC, or DOCX file.");
+    }
+
+    const buffer = Buffer.from(data.resumeBase64, "base64");
+    if (buffer.byteLength === 0 || buffer.byteLength > 10 * 1024 * 1024) {
+      throw new Error("Resume file must be between 1 byte and 10 MB.");
+    }
+
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const path = await import("node:path");
+    const appId = `app-${Date.now()}`;
+    const safeName = data.resumeFilename.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const storedFilename = `resume-${appId}-${safeName}`;
+    const uploadsDir = path.resolve(process.cwd(), ".data", "uploads");
+    await mkdir(uploadsDir, { recursive: true });
+    await writeFile(path.join(uploadsDir, storedFilename), buffer);
+    const resumeUrl = `/api/media/${storedFilename}`;
+
+    const { extractReadableResumeText, screenCandidateApplication } =
+      await import("./candidate-screening.server");
+    const { readDevCollections, upsertDevRecord } = await import("./dev-local-store.server");
+    const devCollections = await readDevCollections();
+    const matchedJob = devCollections.careers.find(
+      (j) => j.id === data.jobId.trim() || j.title === data.jobTitle.trim(),
+    );
+    const screening = await screenCandidateApplication({
+      jobTitle: data.jobTitle.trim(),
+      jobCategory: matchedJob?.category ?? "",
+      jobDescription: matchedJob?.content ?? "",
+      candidateName: data.name.trim(),
+      coverNote: data.coverNote.trim(),
+      resumeFilename: data.resumeFilename.trim(),
+      resumeText: extractReadableResumeText(buffer),
+    });
+
+    const applicationRecord = record(appId, data.name.trim(), {
+      email: data.email.trim(),
+      subtitle: data.jobTitle.trim(),
+      role: data.jobId.trim(),
+      category: data.resumeFilename.trim(),
+      source: data.phone?.trim() || "Careers Page",
+      status: screening.shortlisted ? "Shortlisted" : "New",
+      content: data.coverNote.trim(),
+      image: resumeUrl,
+      aiScore: screening.score,
+      aiReason: screening.reason,
+      date: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    });
+
+    if (isDevLocalMode()) {
+      await upsertDevRecord("applications", applicationRecord);
+    } else {
+      const { saveChatbotLead } = await import("../db/repositories/chatbot.repository");
+      await saveChatbotLead({
+        name: data.name.trim(),
+        email: data.email.trim(),
+        phone: data.phone?.trim() ?? "",
+        company: `Resume: ${resumeUrl}`,
+        serviceInterest: `Career Application: ${data.jobTitle.trim()}`,
+        message: `${data.coverNote.trim()}\n\nAI Match: ${screening.score}% — ${screening.reason}\nResume URL: ${resumeUrl}`,
+        consentGiven: true,
+      });
+    }
+
+    const { sendCandidateConfirmationEmail } = await import("./email.server");
+    const emailRecord = await sendCandidateConfirmationEmail({
+      candidateName: data.name.trim(),
+      candidateEmail: data.email.trim(),
+      jobTitle: data.jobTitle.trim(),
+    });
+
+    await emitUpdate("lead.created");
+    return {
+      ok: true,
+      application: applicationRecord,
+      emailStatus: emailRecord.status,
+      screening,
+    };
+  });
+
+export const aiShortlistApplicationsFn = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdminSession("leads:write");
+  const { readFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+  const { extractReadableResumeText, screenCandidateApplication } =
+    await import("./candidate-screening.server");
+  const { readDevCollections, upsertDevRecord } = await import("./dev-local-store.server");
+
+  const collections = await readDevCollections();
+  let shortlistedCount = 0;
+  let screenedCount = 0;
+
+  for (const app of collections.applications) {
+    const job = collections.careers.find(
+      (j) => j.id === app.role || j.title === app.subtitle,
+    );
+    let resumeText = "";
+    if (app.image?.startsWith("/api/media/")) {
+      const filename = path.basename(app.image);
+      try {
+        const buf = await readFile(path.resolve(process.cwd(), ".data", "uploads", filename));
+        resumeText = extractReadableResumeText(buf);
+      } catch {
+        resumeText = "";
+      }
+    }
+    const screening = await screenCandidateApplication({
+      jobTitle: app.subtitle || "Open Position",
+      jobCategory: job?.category ?? "",
+      jobDescription: job?.content ?? "",
+      candidateName: app.title,
+      coverNote: app.content,
+      resumeFilename: app.category || "",
+      resumeText,
+    });
+    screenedCount++;
+    const nextStatus =
+      app.status === "Rejected"
+        ? "Rejected"
+        : screening.shortlisted
+          ? "Shortlisted"
+          : app.status === "Shortlisted"
+            ? "Shortlisted"
+            : "New";
+    if (nextStatus === "Shortlisted") shortlistedCount++;
+    await upsertDevRecord("applications", {
+      ...app,
+      status: nextStatus,
+      aiScore: screening.score,
+      aiReason: screening.reason,
+    });
+  }
+
+  await emitUpdate("lead.updated");
+  return { screenedCount, shortlistedCount };
+});
+
 export const ragPlaygroundFn = createServerFn({ method: "POST" })
   .validator((data: { query: string }) => data)
   .handler(async ({ data }) => {
@@ -1166,6 +1337,10 @@ export const getBuilderPageStateFn = createServerFn({ method: "GET" })
   .validator((data: { pageId: string }) => data)
   .handler(async ({ data }) => {
     await requireAdminSession("cms:read");
+    if (isDevLocalMode()) {
+      const { getDevBuilderPageState } = await import("./dev-local-store.server");
+      return getDevBuilderPageState(data.pageId);
+    }
     const { getOrInitPageDocument, listAllReusableBlocks, listAllTemplates, listBuilderRevisions } =
       await import("../db/repositories/builder.repository");
 
@@ -1210,6 +1385,19 @@ export const saveBuilderDraftFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const session = await requireAdminSession("cms:write");
+    if (isDevLocalMode()) {
+      const { saveDevBuilderDraft } = await import("./dev-local-store.server");
+      const res = await saveDevBuilderDraft({
+        pageId: data.pageId,
+        tree: data.tree,
+        expectedVersion: data.expectedVersion,
+        userId: session.email,
+        ...(data.createRevision !== undefined ? { createRevision: data.createRevision } : {}),
+        ...(data.revisionLabel ? { revisionLabel: data.revisionLabel } : {}),
+      });
+      await emitUpdate("content.updated");
+      return res;
+    }
     const { listBuilderRevisions, savePageDraftDocument } =
       await import("../db/repositories/builder.repository");
     const updated = await savePageDraftDocument({
@@ -1236,6 +1424,17 @@ export const publishBuilderPageFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const session = await requireAdminSession("cms:write");
+    if (isDevLocalMode()) {
+      const { publishDevBuilderPage } = await import("./dev-local-store.server");
+      const res = await publishDevBuilderPage({
+        pageId: data.pageId,
+        ...(data.tree ? { tree: data.tree } : {}),
+        userId: session.email,
+        ...(data.notes ? { notes: data.notes } : {}),
+      });
+      await emitUpdate("content.published");
+      return res;
+    }
     const { listBuilderRevisions, publishPageDocument } =
       await import("../db/repositories/builder.repository");
     const updated = await publishPageDocument({
@@ -1257,6 +1456,12 @@ export const unpublishBuilderPageFn = createServerFn({ method: "POST" })
   .validator((data: { pageId: string }) => data)
   .handler(async ({ data }) => {
     const session = await requireAdminSession("cms:write");
+    if (isDevLocalMode()) {
+      const { unpublishDevBuilderPage } = await import("./dev-local-store.server");
+      await unpublishDevBuilderPage(data.pageId);
+      await emitUpdate("content.unpublished");
+      return { ok: true };
+    }
     const { unpublishPageDocument } = await import("../db/repositories/builder.repository");
     await unpublishPageDocument(data.pageId, session.email);
     await emitUpdate("content.unpublished");
@@ -1270,6 +1475,17 @@ export const createBuilderPageFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const session = await requireAdminSession("cms:write");
+    if (isDevLocalMode()) {
+      const { createDevBuilderPage } = await import("./dev-local-store.server");
+      const res = await createDevBuilderPage({
+        title: data.title,
+        slug: data.slug,
+        ...(data.templateId ? { templateId: data.templateId } : {}),
+        ...(data.duplicateFromPageId ? { duplicateFromPageId: data.duplicateFromPageId } : {}),
+      });
+      await emitUpdate("content.created");
+      return res;
+    }
     const { createBuilderPage } = await import("../db/repositories/builder.repository");
     const res = await createBuilderPage({
       title: data.title,
@@ -1284,6 +1500,10 @@ export const createBuilderPageFn = createServerFn({ method: "POST" })
 
 export const listBuilderTemplatesFn = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdminSession("cms:read");
+  if (isDevLocalMode()) {
+    const { listDevBuilderTemplates } = await import("./dev-local-store.server");
+    return listDevBuilderTemplates();
+  }
   const { listAllTemplates } = await import("../db/repositories/builder.repository");
   return listAllTemplates();
 });
@@ -1300,6 +1520,17 @@ export const saveBuilderTemplateFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const session = await requireAdminSession("cms:write");
+    if (isDevLocalMode()) {
+      const { saveDevBuilderTemplate } = await import("./dev-local-store.server");
+      return saveDevBuilderTemplate({
+        ...(data.id ? { id: data.id } : {}),
+        name: data.name,
+        category: data.category,
+        description: data.description,
+        tree: data.tree,
+        userId: session.email,
+      });
+    }
     const { saveCustomTemplate } = await import("../db/repositories/builder.repository");
     return saveCustomTemplate({
       ...(data.id ? { id: data.id } : {}),
@@ -1315,6 +1546,11 @@ export const deleteBuilderTemplateFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     await requireAdminSession("cms:delete");
+    if (isDevLocalMode()) {
+      const { deleteDevBuilderTemplate } = await import("./dev-local-store.server");
+      await deleteDevBuilderTemplate(data.id);
+      return { ok: true };
+    }
     const { deleteCustomTemplate } = await import("../db/repositories/builder.repository");
     await deleteCustomTemplate(data.id);
     return { ok: true };
@@ -1331,6 +1567,16 @@ export const saveReusableBlockFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const session = await requireAdminSession("cms:write");
+    if (isDevLocalMode()) {
+      const { saveDevReusableBlock } = await import("./dev-local-store.server");
+      return saveDevReusableBlock({
+        ...(data.id ? { id: data.id } : {}),
+        name: data.name,
+        category: data.category,
+        tree: data.tree,
+        userId: session.email,
+      });
+    }
     const { saveReusableBlockItem } = await import("../db/repositories/builder.repository");
     return saveReusableBlockItem({
       ...(data.id ? { id: data.id } : {}),
@@ -1345,6 +1591,11 @@ export const deleteReusableBlockFn = createServerFn({ method: "POST" })
   .validator((data: { id: string }) => data)
   .handler(async ({ data }) => {
     await requireAdminSession("cms:delete");
+    if (isDevLocalMode()) {
+      const { deleteDevReusableBlock } = await import("./dev-local-store.server");
+      await deleteDevReusableBlock(data.id);
+      return { ok: true };
+    }
     const { deleteReusableBlockItem } = await import("../db/repositories/builder.repository");
     await deleteReusableBlockItem(data.id);
     return { ok: true };
@@ -1365,6 +1616,12 @@ export const updateBuilderPageSeoFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const session = await requireAdminSession("seo:write");
+    if (isDevLocalMode()) {
+      const { updateDevBuilderPageSeo } = await import("./dev-local-store.server");
+      await updateDevBuilderPageSeo(data);
+      await emitUpdate("content.updated");
+      return { ok: true };
+    }
     const [{ getDb }, { pages }, { eq }, { normalizeSlug }] = await Promise.all([
       import("../db/client.server"),
       import("../db/schema"),
@@ -1392,7 +1649,10 @@ export const updateBuilderPageSeoFn = createServerFn({ method: "POST" })
 export const getPublishedPageTreeFn = createServerFn({ method: "GET" })
   .validator((data: { slug: string }) => data)
   .handler(async ({ data }) => {
-    if (isDevLocalMode()) return null;
+    if (isDevLocalMode()) {
+      const { getDevPublishedPageTree } = await import("./dev-local-store.server");
+      return getDevPublishedPageTree(data.slug);
+    }
     const { getPublishedPageDocumentBySlug, listAllReusableBlocks } =
       await import("../db/repositories/builder.repository");
     const [res, reusableBlocks] = await Promise.all([
@@ -1420,6 +1680,10 @@ export const getDraftPreviewTreeFn = createServerFn({ method: "GET" })
   .validator((data: { slug: string }) => data)
   .handler(async ({ data }) => {
     await requireAdminSession();
+    if (isDevLocalMode()) {
+      const { getDevDraftPreviewTree } = await import("./dev-local-store.server");
+      return getDevDraftPreviewTree(data.slug);
+    }
     const { getOrInitPageDocument, listAllReusableBlocks, normalizeSlug } =
       await import("../db/repositories/builder.repository");
     const { getDb } = await import("../db/client.server");

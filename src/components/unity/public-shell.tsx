@@ -136,6 +136,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
               About
             </Link>
             <Link
+              to="/careers"
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              Careers
+            </Link>
+            <Link
               to="/contact"
               activeProps={{ className: "active" }}
               onClick={() => setMobile(false)}
@@ -179,6 +186,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <div>
             <h3>Company</h3>
             <Link to="/about">About Us</Link>
+            <Link to="/careers">Careers</Link>
             <Link to="/insights">Insights & Resources</Link>
             <Link to="/contact">Contact</Link>
           </div>
@@ -199,36 +207,55 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </div>
           <div>
             <h3>Stay Connected</h3>
-            <div className="social-links">
-              <a
-                href="https://www.linkedin.com/company/unitydatabasegroup"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="social-circle"
-                aria-label="Unity Database Group on LinkedIn"
-                title="LinkedIn"
-              >
-                <Linkedin size={17} />
-              </a>
-              <a
-                href="https://x.com/unitydatabase"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="social-circle"
-                aria-label="Unity Database Group on X (Twitter)"
-                title="X (Twitter)"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="15"
-                  height="15"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                </svg>
-              </a>
-            </div>
+            {(() => {
+              const links = siteSettings.socialLinks ?? [
+                { label: "LinkedIn", url: "https://www.linkedin.com/company/unitydatabasegroup" },
+                { label: "X (Twitter)", url: "https://x.com/unitydatabase" },
+              ];
+              const isSafeHttpUrl = (value: string | undefined): value is string =>
+                Boolean(value && /^https?:\/\//i.test(value.trim()));
+              const linkedin = links.find((l) => l.label.toLowerCase().includes("linkedin"));
+              const twitter = links.find((l) => {
+                const lbl = l.label.toLowerCase();
+                return lbl.includes("twitter") || lbl === "x" || lbl.includes("x (");
+              });
+              return (
+                <div className="social-links">
+                  {isSafeHttpUrl(linkedin?.url) && (
+                    <a
+                      href={linkedin.url.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="social-circle"
+                      aria-label="Unity Database Group on LinkedIn"
+                      title="LinkedIn"
+                    >
+                      <Linkedin size={17} />
+                    </a>
+                  )}
+                  {isSafeHttpUrl(twitter?.url) && (
+                    <a
+                      href={twitter.url.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="social-circle"
+                      aria-label="Unity Database Group on X (Twitter)"
+                      title="X (Twitter)"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="15"
+                        height="15"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                      </svg>
+                    </a>
+                  )}
+                </div>
+              );
+            })()}
             <p className="small-copy">Let’s start a conversation.</p>
           </div>
         </div>

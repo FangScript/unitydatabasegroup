@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="Emily Carter">
+  <defs>
+    <linearGradient id="bg-e" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="60" fill="url(#bg-e)"/>
+  <path d="M35 50c0-18 11-28 25-28s25 10 25 28v24H35z" fill="#3b1f2b"/>
+  <circle cx="60" cy="48" r="19" fill="#fad6c8"/>
+  <path d="M41 44c5-10 14-14 23-14 8 0 13 4 15 11-5-4-11-5-18-5-8 0-14 3-20 8z" fill="#3b1f2b"/>
+  <path d="M25 112c4-22 18-33 35-33s31 11 35 33z" fill="#312e81"/>
+</svg>
