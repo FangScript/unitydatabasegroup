@@ -925,9 +925,7 @@ export const aiShortlistApplicationsFn = createServerFn({ method: "POST" }).hand
   let screenedCount = 0;
 
   for (const app of collections.applications) {
-    const job = collections.careers.find(
-      (j) => j.id === app.role || j.title === app.subtitle,
-    );
+    const job = collections.careers.find((j) => j.id === app.role || j.title === app.subtitle);
     let resumeText = "";
     if (app.image?.startsWith("/api/media/")) {
       const filename = path.basename(app.image);

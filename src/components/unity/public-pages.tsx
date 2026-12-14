@@ -992,9 +992,9 @@ export function CareersPage() {
             <CheckCircle2 size={34} />
             <h2>Application Received</h2>
             <p>
-              Thank you for applying for <strong>{submittedInfo.job}</strong>. A confirmation
-              email has been sent to <strong>{submittedInfo.email}</strong> — we will review your
-              resume and get back to you soon.
+              Thank you for applying for <strong>{submittedInfo.job}</strong>. A confirmation email
+              has been sent to <strong>{submittedInfo.email}</strong> — we will review your resume
+              and get back to you soon.
             </p>
           </div>
         )}
