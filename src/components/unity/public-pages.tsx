@@ -2,11 +2,8 @@ import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   ArrowUpRight,
-  Briefcase,
   Check,
   CheckCircle2,
-  Clock,
-  FileUp,
   Mail,
   MapPin,
   Globe2,
@@ -15,11 +12,10 @@ import {
   Target,
   Search,
   ChevronRight,
-  X,
 } from "lucide-react";
 import { useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useDemo } from "./demo-context";
-import { uploadCareerResumeFn } from "@/lib/cms";
 import { ConsultationBanner, PageIntro, SectionLabel, ServiceIcon } from "./shared";
 import { ServiceCards, TechnologyGrid } from "./home";
 import { DemoImage, processAssets, serviceAssets, solutionAssets } from "./media";
@@ -32,7 +28,9 @@ import {
   record,
   stripHtml,
   isHtmlContent,
+  type DemoRecord,
 } from "@/lib/demo-data";
+import { submitJobApplicationFn } from "@/lib/cms";
 import { toast } from "sonner";
 import { Reveal } from "./visual-motion";
 function usePageRecord(slug: string) {
@@ -709,13 +707,15 @@ export function ContactPage() {
             database partner, we’re here to understand your goals.
           </p>
           <div className="contact-info">
-            <span>
-              <Mail size={21} />
-              <div>
-                <strong>Email Us</strong>
-                <p>{siteSettings.contactEmail}</p>
-              </div>
-            </span>
+            {siteSettings.contactEmail?.trim() && (
+              <span>
+                <Mail size={21} />
+                <div>
+                  <strong>Email Us</strong>
+                  <p>{siteSettings.contactEmail}</p>
+                </div>
+              </span>
+            )}
             <span>
               <Globe2 size={21} />
               <div>
@@ -723,20 +723,15 @@ export function ContactPage() {
                 <p>Expertise without boundaries.</p>
               </div>
             </span>
-            <span>
-              <MapPin size={21} />
-              <div>
-                <strong>Company Location</strong>
-                <p>{siteSettings.address}</p>
-              </div>
-            </span>
-          </div>
-          <div className="contact-demo">
-            <ShieldCheck size={19} />
-            <p>
-              This is a frontend demonstration. Contact details are sample information. Submissions
-              stay in this session and are not sent to a real team.
-            </p>
+            {siteSettings.address?.trim() && (
+              <span>
+                <MapPin size={21} />
+                <div>
+                  <strong>Company Location</strong>
+                  <p>{siteSettings.address}</p>
+                </div>
+              </span>
+            )}
           </div>
         </div>
         <div className="contact-form-card">
@@ -838,7 +833,6 @@ export function ContactPage() {
               <button className="button" type="submit">
                 Submit Inquiry <ArrowUpRight size={17} />
               </button>
-              <p className="form-footnote">Demo form · No real messages are sent.</p>
             </form>
           )}
         </div>
@@ -885,458 +879,279 @@ export function LegalPage({ terms = false }: { terms?: boolean }) {
   );
 }
 
-const CAREER_OPENINGS = [
-  {
-    id: "senior-dba",
-    title: "Senior SQL Server & PostgreSQL DBA",
-    department: "Engineering",
-    location: "Remote (US)",
-    type: "Full-Time",
-    summary:
-      "Lead high-availability architecture, query tuning, backup/recovery automation, and 24/7 reliability engineering for enterprise database clients.",
-    skills: ["PostgreSQL", "SQL Server", "HA / Replication", "Performance Tuning"],
-  },
-  {
-    id: "cloud-migration-architect",
-    title: "Cloud Database Migration Architect",
-    department: "Cloud & DevOps",
-    location: "Remote / Hybrid",
-    type: "Full-Time",
-    summary:
-      "Design zero-downtime migration blueprints from legacy on-premises engines to AWS RDS, Azure SQL, and Google Cloud SQL.",
-    skills: ["AWS / Azure / GCP", "Zero-Downtime Cutover", "IaC", "Schema Modernization"],
-  },
-  {
-    id: "performance-engineer",
-    title: "Database Performance & Reliability Engineer",
-    department: "Engineering",
-    location: "Remote (US)",
-    type: "Full-Time",
-    summary:
-      "Diagnose complex workload bottlenecks, optimize indexing strategies, and build observability pipelines for mission-critical systems.",
-    skills: ["Execution Plans", "Indexing", "Observability", "MySQL / PostgreSQL"],
-  },
-  {
-    id: "data-security-specialist",
-    title: "Enterprise Data Security & Compliance Specialist",
-    department: "Advisory",
-    location: "Remote (US)",
-    type: "Full-Time",
-    summary:
-      "Implement encryption, least-privilege RBAC, audit logging, and SOC 2 / HIPAA / PCI-ready database governance controls.",
-    skills: ["Encryption", "RBAC & Auditing", "SOC 2 / HIPAA", "Risk Assessment"],
-  },
-];
-
 export function CareersPage() {
-  const { save } = useDemo();
-  const page = usePageRecord("/careers");
+  const { collections, refreshCmsState } = useDemo();
+  const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("All");
-  const [selectedRole, setSelectedRole] = useState(CAREER_OPENINGS[0]!.title);
-  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [selectedJob, setSelectedJob] = useState<DemoRecord | null>(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [coverNote, setCoverNote] = useState("");
+  const [resumeFile, setResumeFile] = useState<{
+    filename: string;
+    mimeType: string;
+    base64: string;
+    sizeLabel: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [success, setSuccess] = useState(false);
-  const [error, setError] = useState("");
+  const [submittedInfo, setSubmittedInfo] = useState<{ job: string; email: string } | null>(null);
 
-  const departments = ["All", "Engineering", "Cloud & DevOps", "Advisory"];
-  const visibleRoles =
-    department === "All"
-      ? CAREER_OPENINGS
-      : CAREER_OPENINGS.filter((role) => role.department === department);
+  const jobs = collections.careers ?? [];
+  const departments = ["All", ...new Set(jobs.map((j) => j.category).filter(Boolean))];
+  const visible = filterRecords(jobs, query, "Published", department);
 
-  function chooseRole(roleTitle: string) {
-    setSelectedRole(roleTitle);
-    setSuccess(false);
-    const el = document.getElementById("apply");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  async function handleResumePick(file: File | undefined) {
+    if (!file) {
+      setResumeFile(null);
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("Resume must be 10 MB or smaller.");
+      return;
+    }
+    const allowedExt = /\.(pdf|doc|docx)$/i;
+    if (!allowedExt.test(file.name)) {
+      toast.error("Please upload a PDF, DOC, or DOCX resume.");
+      return;
+    }
+    const base64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = typeof reader.result === "string" ? reader.result : "";
+        const idx = res.indexOf(",");
+        resolve(idx >= 0 ? res.slice(idx + 1) : res);
+      };
+      reader.onerror = () => reject(new Error("Could not read file."));
+      reader.readAsDataURL(file);
+    });
+    const kb = Math.max(1, Math.round(file.size / 1024));
+    setResumeFile({
+      filename: file.name,
+      mimeType: file.type || "application/octet-stream",
+      base64,
+      sizeLabel: kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`,
+    });
+  }
+
+  async function handleApplySubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedJob) return;
+    if (!resumeFile) {
+      toast.error("Please upload your CV or resume.");
+      return;
+    }
+    const err = validateInquiry(name, email, coverNote);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await submitJobApplicationFn({
+        data: {
+          jobId: selectedJob.id,
+          jobTitle: selectedJob.title,
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          coverNote: coverNote.trim(),
+          resumeFilename: resumeFile.filename,
+          resumeMimeType: resumeFile.mimeType,
+          resumeBase64: resumeFile.base64,
+        },
+      });
+      await refreshCmsState();
+      setSubmittedInfo({ job: selectedJob.title, email: email.trim() });
+      setSelectedJob(null);
+      setName("");
+      setEmail("");
+      setPhone("");
+      setCoverNote("");
+      setResumeFile(null);
+      toast.success(
+        `Application submitted! A confirmation email has been sent to ${email.trim()}.`,
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not submit application.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
     <>
       <PageIntro
-        label="JOIN OUR TEAM"
-        title={
-          page?.title && page.title !== "Careers"
-            ? page.title
-            : "Build the systems businesses rely on."
-        }
-        description={
-          page?.content
-            ? stripHtml(page.content)
-            : "Join senior database architects, cloud engineers, and reliability specialists solving high-impact data challenges."
-        }
-      >
-        <a href="#open-positions" className="button">
-          View Open Positions <ArrowUpRight size={16} />
-        </a>
-      </PageIntro>
-
-      <section id="open-positions" className="container page-section">
-        <div className="section-head">
-          <SectionLabel>OPEN POSITIONS</SectionLabel>
-          <h2>Current opportunities at Unity</h2>
-          <p>
-            Filter by team and select any role below to apply directly through our careers intake.
-          </p>
-        </div>
-
-        <div
-          className="filter-pills"
-          role="tablist"
-          aria-label="Filter open roles by department"
-          style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "28px" }}
-        >
-          {departments.map((dept) => (
-            <button
-              key={dept}
-              type="button"
-              role="tab"
-              aria-selected={department === dept}
-              className={department === dept ? "button" : "button button-outline"}
-              style={{ padding: "8px 16px", minHeight: "auto", fontSize: "0.9rem" }}
-              onClick={() => setDepartment(dept)}
-            >
-              {dept}
-            </button>
-          ))}
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-            gap: "24px",
-          }}
-        >
-          {visibleRoles.map((role) => (
-            <Reveal key={role.id}>
-              <article
-                className="surface-card"
-                style={{
-                  padding: "28px",
-                  height: "100%",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                  gap: "18px",
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: "8px",
-                      marginBottom: "12px",
-                      fontSize: "0.8rem",
-                      color: "var(--muted-foreground)",
-                    }}
-                  >
-                    <span className="pill-badge">{role.department}</span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                      <MapPin size={13} /> {role.location}
-                    </span>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-                      <Clock size={13} /> {role.type}
-                    </span>
-                  </div>
-                  <h3 style={{ marginBottom: "10px" }}>{role.title}</h3>
-                  <p style={{ color: "var(--muted-foreground)", marginBottom: "14px" }}>
-                    {role.summary}
-                  </p>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                    {role.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        style={{
-                          fontSize: "0.78rem",
-                          padding: "4px 10px",
-                          borderRadius: "999px",
-                          background: "var(--muted)",
-                          color: "var(--deep-purple)",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <button
-                    type="button"
-                    className="button button-outline"
-                    onClick={() => chooseRole(role.title)}
-                  >
-                    Apply for this Role <ArrowUpRight size={15} />
-                  </button>
-                </div>
-              </article>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      <section id="apply" className="container contact-grid page-section">
-        <div className="contact-copy">
-          <SectionLabel>APPLY TO UNITY</SectionLabel>
-          <h2>
-            Ready to grow with
-            <br />a senior data team?
-          </h2>
-          <p>
-            Tell us about your database architecture, cloud migration, or operations experience.
-            Every application is reviewed directly by our engineering leadership and logged in the
-            Unity CMS.
-          </p>
-          <div className="contact-info">
-            <span>
-              <Briefcase size={21} />
-              <div>
-                <strong>Remote-First Culture</strong>
-                <p>Collaborate with senior DBAs and cloud architects across the US.</p>
-              </div>
-            </span>
-            <span>
-              <ShieldCheck size={21} />
-              <div>
-                <strong>High-Impact Engineering</strong>
-                <p>Work on mission-critical PostgreSQL, SQL Server, and cloud platforms.</p>
-              </div>
-            </span>
+        label="CAREERS AT UNITY DATABASE GROUP"
+        title="Build resilient data platforms with us."
+        description="Explore open positions across database engineering, cloud architecture, and analytics. Upload your CV or resume directly to apply."
+      />
+      <section className="container page-section">
+        {submittedInfo && (
+          <div className="form-success" style={{ marginBottom: "2rem" }}>
+            <CheckCircle2 size={34} />
+            <h2>Application Received</h2>
+            <p>
+              Thank you for applying for <strong>{submittedInfo.job}</strong>. A confirmation
+              email has been sent to <strong>{submittedInfo.email}</strong> — we will review your
+              resume and get back to you soon.
+            </p>
           </div>
-        </div>
-
-        <div className="contact-form-card">
-          {success ? (
-            <div className="success-state" role="status">
-              <CheckCircle2 size={48} />
-              <h2>Application received.</h2>
-              <p>
-                Thank you for applying for <strong>{selectedRole}</strong>. Your application has
-                been saved to the Unity CMS Leads &amp; Applications inbox.
-              </p>
-              <button className="button" onClick={() => setSuccess(false)}>
-                Submit Another Application
+        )}
+        <div className="listing-toolbar">
+          <div className="filter-tabs">
+            {departments.map((d) => (
+              <button
+                key={d}
+                className={department === d ? "active" : ""}
+                onClick={() => setDepartment(d)}
+              >
+                {d}
               </button>
-            </div>
-          ) : (
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const formEl = e.currentTarget;
-                const form = new FormData(formEl);
-                const name = String(form.get("name") ?? "").trim();
-                const email = String(form.get("email") ?? "").trim();
-                const phone = String(form.get("phone") ?? "").trim();
-                const position = String(form.get("position") ?? selectedRole).trim();
-                const portfolio = String(form.get("portfolio") ?? "").trim();
-                const summary = String(form.get("message") ?? "").trim();
-
-                const problem = validateInquiry(name, email, summary);
-                setError(problem);
-                if (problem) return;
-
-                setSubmitting(true);
-                try {
-                  let resumeNote = "";
-                  if (resumeFile) {
-                    const base64Data = await new Promise<string>((resolve, reject) => {
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        const res = String(reader.result ?? "");
-                        resolve(res.includes(",") ? res.split(",")[1]! : res);
-                      };
-                      reader.onerror = () => reject(new Error("Could not read resume file."));
-                      reader.readAsDataURL(resumeFile);
-                    });
-                    const uploaded = await uploadCareerResumeFn({
-                      data: {
-                        filename: resumeFile.name,
-                        mimeType: resumeFile.type || "application/pdf",
-                        base64Data,
-                      },
-                    });
-                    resumeNote = `\n\nResume: ${uploaded.filename} (${uploaded.url})`;
-                  }
-
-                  setSelectedRole(position);
-                  save(
-                    "leads",
-                    record(`career-${Date.now()}`, name, {
-                      email,
-                      subtitle: portfolio || (resumeFile ? resumeFile.name : "Career Applicant"),
-                      category: `Career: ${position}`,
-                      content: `${summary}${resumeNote}`,
-                      status: "New",
-                      source: "Careers Form",
-                      date: new Date().toLocaleDateString("en-US"),
-                      role: phone,
-                    }),
-                  );
-                  setResumeFile(null);
-                  setSuccess(true);
-                  toast.success("Application submitted!");
-                } catch (err) {
-                  setError(
-                    err instanceof Error
-                      ? err.message
-                      : "Failed to upload resume. Please try again.",
-                  );
-                } finally {
-                  setSubmitting(false);
-                }
+            ))}
+          </div>
+          <label className="search-field">
+            <Search size={17} />
+            <input
+              aria-label="Search open positions"
+              placeholder="Search positions…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="article-grid">
+          {visible.map((job) => (
+            <article className="article-card" key={job.id} style={{ padding: "1.75rem" }}>
+              <div>
+                <span className="case-tag">{job.category || "Engineering"}</span>
+                <span className="demo-note article-note">
+                  {job.subtitle || "Full-time"} · Posted {job.date}
+                </span>
+                <h2>{job.title}</h2>
+                {isHtmlContent(job.content) ? (
+                  <div className="rich-content" dangerouslySetInnerHTML={{ __html: job.content }} />
+                ) : (
+                  <p>{job.content}</p>
+                )}
+                <button
+                  type="button"
+                  className="button"
+                  style={{ marginTop: "1rem" }}
+                  onClick={() => {
+                    setSelectedJob(job);
+                    setSubmittedInfo(null);
+                  }}
+                >
+                  Apply Now <ArrowUpRight size={16} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+        {visible.length === 0 && (
+          <div className="empty-filter">
+            <p>No open positions match your current filter.</p>
+            <button
+              className="button button-outline"
+              onClick={() => {
+                setQuery("");
+                setDepartment("All");
               }}
-              noValidate
             >
-              <h3>Submit your application</h3>
-              <p>Applications are stored directly in Unity CMS.</p>
+              Show All Positions
+            </button>
+          </div>
+        )}
+      </section>
+      <Dialog.Root
+        open={!!selectedJob}
+        onOpenChange={(open) => {
+          if (!open) setSelectedJob(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content className="modal-content">
+            <div className="modal-heading">
+              <div>
+                <Dialog.Title>Apply for {selectedJob?.title}</Dialog.Title>
+                <Dialog.Description>
+                  {selectedJob?.category} · {selectedJob?.subtitle}
+                </Dialog.Description>
+              </div>
+              <Dialog.Close className="icon-button" aria-label="Close application form">
+                ×
+              </Dialog.Close>
+            </div>
+            <form className="editor-form" onSubmit={handleApplySubmit}>
               <div className="form-grid">
                 <label>
-                  Full Name <span>*</span>
-                  <input name="name" placeholder="Your full name" autoComplete="name" required />
+                  Full Name *
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Alex Morgan"
+                  />
                 </label>
                 <label>
-                  Email Address <span>*</span>
+                  Email Address *
                   <input
-                    name="email"
+                    required
                     type="email"
-                    placeholder="you@domain.com"
-                    autoComplete="email"
-                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="alex@example.com"
                   />
                 </label>
-                <label>
-                  Phone Number
-                  <input name="phone" type="tel" placeholder="(555) 123-4567" autoComplete="tel" />
-                </label>
-                <label>
-                  Position <span>*</span>
-                  <select
-                    name="position"
-                    value={selectedRole}
-                    onChange={(e) => setSelectedRole(e.target.value)}
-                  >
-                    {CAREER_OPENINGS.map((role) => (
-                      <option key={role.id} value={role.title}>
-                        {role.title}
-                      </option>
-                    ))}
-                    <option value="General Application">General Application</option>
-                  </select>
-                </label>
-                <label className="full">
-                  LinkedIn or Portfolio URL
+                <label className="span-full">
+                  Phone Number (Optional)
                   <input
-                    name="portfolio"
-                    type="url"
-                    placeholder="https://linkedin.com/in/your-profile"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="(540) 555-0142"
                   />
                 </label>
-                <div className="full">
-                  <span style={{ display: "block", fontWeight: 600, marginBottom: "6px" }}>
-                    Resume / CV (PDF, DOC, DOCX — max 5 MB)
-                  </span>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      gap: "10px",
-                      padding: "12px 14px",
-                      borderRadius: "12px",
-                      border: "1px dashed var(--border)",
-                      background: "var(--muted)",
-                    }}
-                  >
-                    <label
-                      className="button button-outline"
-                      style={{
-                        padding: "7px 14px",
-                        minHeight: "auto",
-                        fontSize: "0.875rem",
-                        cursor: "pointer",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px",
-                      }}
-                    >
-                      <FileUp size={15} />
-                      {resumeFile ? "Replace Resume" : "Upload Resume"}
-                      <input
-                        type="file"
-                        accept=".pdf,.doc,.docx,.txt,.md,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                        style={{ display: "none" }}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0] ?? null;
-                          if (file && file.size > 5 * 1024 * 1024) {
-                            setError("Resume file must be 5 MB or smaller.");
-                            e.target.value = "";
-                            return;
-                          }
-                          setError("");
-                          setResumeFile(file);
-                        }}
-                      />
-                    </label>
-                    {resumeFile ? (
-                      <span
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "8px",
-                          fontSize: "0.85rem",
-                          color: "var(--deep-purple)",
-                          fontWeight: 500,
-                        }}
-                      >
-                        {resumeFile.name} ({Math.max(1, Math.round(resumeFile.size / 1024))} KB)
-                        <button
-                          type="button"
-                          aria-label="Remove resume"
-                          onClick={() => setResumeFile(null)}
-                          style={{
-                            border: 0,
-                            background: "transparent",
-                            cursor: "pointer",
-                            display: "inline-flex",
-                            color: "var(--muted-foreground)",
-                          }}
-                        >
-                          <X size={14} />
-                        </button>
-                      </span>
-                    ) : (
-                      <span style={{ fontSize: "0.85rem", color: "var(--muted-foreground)" }}>
-                        Optional — attach your resume or CV.
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <label className="full">
-                  Experience Summary <span>*</span>
-                  <textarea
-                    name="message"
-                    rows={4}
-                    placeholder="Share your database platforms, cloud experience, and recent projects..."
+                <label className="span-full">
+                  Upload CV / Resume (PDF, DOC, DOCX) *
+                  <input
                     required
+                    type="file"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    onChange={(e) => handleResumePick(e.target.files?.[0])}
+                  />
+                  {resumeFile && (
+                    <span className="demo-note" style={{ display: "block", marginTop: "0.35rem" }}>
+                      Attached: {resumeFile.filename} ({resumeFile.sizeLabel})
+                    </span>
+                  )}
+                </label>
+                <label className="span-full">
+                  Cover Note / Experience Summary *
+                  <textarea
+                    required
+                    rows={4}
+                    value={coverNote}
+                    onChange={(e) => setCoverNote(e.target.value)}
+                    placeholder="Tell us about your database, cloud, or engineering experience..."
                   />
                 </label>
               </div>
-              {error && (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
-              )}
-              <button className="button full" type="submit" disabled={submitting}>
-                {submitting ? "Submitting Application..." : "Submit Application"}{" "}
-                <ArrowUpRight size={16} />
-              </button>
+              <div className="modal-footer">
+                <Dialog.Close asChild>
+                  <button type="button" className="button button-outline">
+                    Cancel
+                  </button>
+                </Dialog.Close>
+                <button type="submit" className="button" disabled={submitting}>
+                  {submitting ? "Submitting..." : "Submit Application"}
+                </button>
+              </div>
             </form>
-          )}
-        </div>
-      </section>
-
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
       <ConsultationBanner />
     </>
   );

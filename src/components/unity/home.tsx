@@ -424,7 +424,12 @@ export function HomePage() {
                 <p>“{quote.content}”</p>
                 <div className="testimonial-person">
                   <img
-                    src={`https://i.pravatar.cc/80?img=${quote.id === "emily" ? 47 : quote.id === "robert" ? 12 : 11}`}
+                    src={
+                      (images as Record<string, string>)[quote.image] ??
+                      (quote.image?.startsWith("/") || quote.image?.startsWith("http")
+                        ? quote.image
+                        : images.michael)
+                    }
                     width="42"
                     height="42"
                     loading="lazy"

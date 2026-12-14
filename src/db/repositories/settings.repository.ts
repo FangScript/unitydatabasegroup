@@ -18,6 +18,7 @@ export async function getSiteSettings(db: UnityDb = getDb()): Promise<SiteSettin
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     chatbotGreeting: row.chatbotGreeting,
+    socialLinks: row.socialLinks ?? DEFAULT_SITE_SETTINGS.socialLinks,
   };
 }
 

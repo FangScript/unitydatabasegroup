@@ -41,6 +41,7 @@ import {
 } from "@/lib/demo-data";
 import {
   addLeadNoteFn,
+  aiShortlistApplicationsFn,
   clearRevisionsFn,
   deleteRedirectFn,
   deleteRevisionFn,
@@ -68,6 +69,8 @@ const singular: Record<Collection, string> = {
   partners: "Partner",
   "case-studies": "Case Study",
   "blog-posts": "Blog Post",
+  careers: "Job Posting",
+  applications: "Application",
   media: "Media",
   knowledge: "Knowledge Entry",
   leads: "Inquiry",
@@ -80,6 +83,8 @@ const descriptions: Record<Collection, string> = {
   partners: "Manage technology platforms and partner cards.",
   "case-studies": "Create and manage published and draft case studies.",
   "blog-posts": "Create, manage and share your insights.",
+  careers: "Post, edit, and publish open job positions on the Careers page.",
+  applications: "Review candidate job applications and view or download uploaded resumes.",
   media: "Manage images, videos and documents.",
   knowledge: "Manage the knowledge base powering your RAG AI assistant.",
   leads: "View and manage inquiries submitted from your website.",
@@ -108,6 +113,8 @@ export function ManagerPage({
       "partners",
       "case-studies",
       "blog-posts",
+      "careers",
+      "applications",
       "media",
       "knowledge",
       "leads",
@@ -115,6 +122,21 @@ export function ManagerPage({
     ].includes(v);
   if (section === "settings") return <SettingsPage />;
   if (section === "audit") return <AuditLogsPage />;
+  if (section === "applications") {
+    return (
+      <>
+        <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
+          <Link to="/admin/$section" params={{ section: "careers" }}>
+            Open Positions
+          </Link>
+          <Link to="/admin/$section" params={{ section: "applications" }} className="active">
+            Applications &amp; Resumes
+          </Link>
+        </div>
+        <ApplicationsManager />
+      </>
+    );
+  }
   if (!isCollection(section))
     return (
       <div className="admin-empty">
@@ -126,15 +148,27 @@ export function ManagerPage({
       </div>
     );
   return (
-    <CollectionManager
-      key={section}
-      collection={section}
-      query={query}
-      status={status}
-      category={category}
-      action={action}
-      update={update}
-    />
+    <>
+      {section === "careers" && (
+        <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
+          <Link to="/admin/$section" params={{ section: "careers" }} className="active">
+            Open Positions
+          </Link>
+          <Link to="/admin/$section" params={{ section: "applications" }}>
+            Applications &amp; Resumes
+          </Link>
+        </div>
+      )}
+      <CollectionManager
+        key={section}
+        collection={section}
+        query={query}
+        status={status}
+        category={category}
+        action={action}
+        update={update}
+      />
+    </>
   );
 }
 function CollectionManager({
@@ -1473,6 +1507,16 @@ function PreviewModal({
     </Dialog.Root>
   );
 }
+function getSocialUrl(links: { label: string; url: string }[] | undefined, kind: "linkedin" | "twitter"): string {
+  const match = (links ?? []).find((item) => {
+    const label = item.label.toLowerCase();
+    return kind === "linkedin"
+      ? label.includes("linkedin")
+      : label.includes("twitter") || label === "x" || label.includes("x (");
+  });
+  return match?.url ?? "";
+}
+
 function SettingsPage() {
   const { siteSettings, saveSiteSettings } = useDemo();
   const [selected, setSelected] = useState<string | null>(null);
@@ -1483,6 +1527,9 @@ function SettingsPage() {
   const [tagline, setTagline] = useState(siteSettings.tagline);
   const [seoTitle, setSeoTitle] = useState(siteSettings.seoTitle);
   const [seoDescription, setSeoDescription] = useState(siteSettings.seoDescription);
+  const [socialLinks, setSocialLinks] = useState<{ label: string; url: string }[]>(
+    siteSettings.socialLinks ?? [],
+  );
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -1493,9 +1540,19 @@ function SettingsPage() {
     setTagline(siteSettings.tagline);
     setSeoTitle(siteSettings.seoTitle);
     setSeoDescription(siteSettings.seoDescription);
+    setSocialLinks(siteSettings.socialLinks ?? []);
   }, [siteSettings]);
   const cards = [
-    { title: "General Settings", text: "Site title, logo and brand information.", Icon: Settings2 },
+    {
+      title: "General Settings",
+      text: "Company info and add/remove Contact Email, Phone, and Address.",
+      Icon: Settings2,
+    },
+    {
+      title: "Social Accounts",
+      text: "Add, edit, or remove LinkedIn, X (Twitter), or any other social link.",
+      Icon: Link2,
+    },
     { title: "SEO Settings", text: "Titles, descriptions and search appearance.", Icon: Globe2 },
     { title: "Integrations", text: "Email, CRM and external services.", Icon: Mail },
     { title: "Users & Permissions", text: "Team roles and access settings.", Icon: ShieldCheck },
@@ -1587,22 +1644,90 @@ function SettingsPage() {
                     Company Name
                     <input value={company} onChange={(e) => setCompany(e.target.value)} required />
                   </label>
-                  <label>
+                  <label className="span-full">
                     Contact Email
-                    <input
-                      value={email}
-                      type="email"
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <input
+                        value={email}
+                        type="email"
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setSaved(false);
+                        }}
+                        placeholder="hello@unitydatabasegroup.com"
+                        style={{ flex: 1 }}
+                      />
+                      {email && (
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => {
+                            setEmail("");
+                            setSaved(false);
+                          }}
+                          title="Remove contact email"
+                        >
+                          <Trash2 size={15} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </label>
-                  <label>
+                  <label className="span-full">
                     Phone
-                    <input value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <input
+                        value={phone}
+                        onChange={(e) => {
+                          setPhone(e.target.value);
+                          setSaved(false);
+                        }}
+                        placeholder="(540) 555-0194"
+                        style={{ flex: 1 }}
+                      />
+                      {phone && (
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => {
+                            setPhone("");
+                            setSaved(false);
+                          }}
+                          title="Remove phone number"
+                        >
+                          <Trash2 size={15} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </label>
                   <label className="span-full">
                     Business Address
-                    <input value={address} onChange={(e) => setAddress(e.target.value)} required />
+                    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+                      <input
+                        value={address}
+                        onChange={(e) => {
+                          setAddress(e.target.value);
+                          setSaved(false);
+                        }}
+                        placeholder="2004 State Room Dr., Stafford, VA 22554"
+                        style={{ flex: 1 }}
+                      />
+                      {address && (
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => {
+                            setAddress("");
+                            setSaved(false);
+                          }}
+                          title="Remove business address"
+                        >
+                          <Trash2 size={15} />
+                          Remove
+                        </button>
+                      )}
+                    </div>
                   </label>
                   <label className="span-full">
                     Tagline / Slogan
@@ -1619,6 +1744,111 @@ function SettingsPage() {
                   <button type="submit" className="button">
                     <Save size={15} />
                     Save Settings
+                  </button>
+                </div>
+              </form>
+            ) : selected === "Social Accounts" ? (
+              <form
+                className="editor-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const cleaned = socialLinks
+                    .map((s) => ({ label: s.label.trim(), url: s.url.trim() }))
+                    .filter((s) => s.label && s.url);
+                  const ok = await saveSiteSettings({
+                    ...siteSettings,
+                    socialLinks: cleaned,
+                  });
+                  if (ok) {
+                    setSaved(true);
+                    toast.success("Social accounts updated");
+                  }
+                }}
+              >
+                <datalist id="social-platform-options">
+                  <option value="LinkedIn" />
+                  <option value="X (Twitter)" />
+                  <option value="GitHub" />
+                  <option value="YouTube" />
+                  <option value="Instagram" />
+                  <option value="Facebook" />
+                </datalist>
+                <div className="form-grid">
+                  {socialLinks.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="span-full"
+                      style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
+                    >
+                      <input
+                        list="social-platform-options"
+                        value={item.label}
+                        onChange={(e) => {
+                          const next = [...socialLinks];
+                          next[idx] = { ...item, label: e.target.value };
+                          setSocialLinks(next);
+                          setSaved(false);
+                        }}
+                        placeholder="Platform (e.g. LinkedIn)"
+                        style={{ width: "160px", flexShrink: 0 }}
+                        aria-label="Social platform name"
+                      />
+                      <input
+                        type="url"
+                        value={item.url}
+                        onChange={(e) => {
+                          const next = [...socialLinks];
+                          next[idx] = { ...item, url: e.target.value };
+                          setSocialLinks(next);
+                          setSaved(false);
+                        }}
+                        placeholder="https://..."
+                        style={{ flex: 1 }}
+                        aria-label="Social account URL"
+                      />
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        onClick={() => {
+                          setSocialLinks(socialLinks.filter((_, i) => i !== idx));
+                          setSaved(false);
+                        }}
+                        title={`Remove ${item.label || "social account"}`}
+                      >
+                        <Trash2 size={15} />
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                  {socialLinks.length === 0 && (
+                    <p className="span-full demo-note">
+                      No social accounts added. Click “Add Social Account” below to add one.
+                    </p>
+                  )}
+                  <div className="span-full">
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      onClick={() => {
+                        setSocialLinks([...socialLinks, { label: "", url: "" }]);
+                        setSaved(false);
+                      }}
+                    >
+                      <Plus size={15} />
+                      Add Social Account
+                    </button>
+                  </div>
+                </div>
+                {saved && (
+                  <p className="settings-saved">
+                    <Check size={16} />
+                    Social links saved and synced to the public website footer.
+                  </p>
+                )}
+                <div className="modal-footer">
+                  <button type="submit" className="button">
+                    <Save size={15} />
+                    Save Social Accounts
                   </button>
                 </div>
               </form>
@@ -2087,6 +2317,246 @@ function AuditLogsPage() {
           </tbody>
         </table>
       </div>
+    </>
+  );
+}
+
+function ApplicationsManager() {
+  const { collections, save, remove, refreshCmsState } = useDemo();
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [viewing, setViewing] = useState<DemoRecord | null>(null);
+  const [screening, setScreening] = useState(false);
+
+  const rows = collections.applications ?? [];
+  const statuses = ["All", "Shortlisted", "New", "Reviewed", "Rejected"];
+  const visible = [...filterRecords(rows, query, statusFilter, "All")].sort(
+    (a, b) => (b.aiScore ?? -1) - (a.aiScore ?? -1),
+  );
+
+  return (
+    <>
+      <div className="admin-page-heading">
+        <div>
+          <h1>Job Applications</h1>
+          <p>
+            Candidates are automatically screened against the applied position. Strong matches are
+            shortlisted for quick review.
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="button"
+            disabled={screening || rows.length === 0}
+            onClick={async () => {
+              setScreening(true);
+              try {
+                const res = await aiShortlistApplicationsFn();
+                await refreshCmsState();
+                toast.success(
+                  `Screened ${res.screenedCount} application(s): ${res.shortlistedCount} shortlisted.`,
+                );
+              } catch (err) {
+                toast.error(err instanceof Error ? err.message : "Could not screen applications.");
+              } finally {
+                setScreening(false);
+              }
+            }}
+          >
+            {screening ? "Screening..." : "AI Auto-Shortlist"}
+          </button>
+        </div>
+      </div>
+      <div className="admin-toolbar">
+        <div className="filter-tabs">
+          {statuses.map((s) => (
+            <button
+              key={s}
+              className={statusFilter === s ? "active" : ""}
+              onClick={() => setStatusFilter(s)}
+            >
+              {s} {s === "All" ? rows.length : rows.filter((r) => r.status === s).length}
+            </button>
+          ))}
+        </div>
+        <label className="search-field">
+          <Search size={16} />
+          <input
+            aria-label="Search applications"
+            placeholder="Search by name, email, or position…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="admin-table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Candidate</th>
+              <th>Position</th>
+              <th>AI Match</th>
+              <th>Status</th>
+              <th>Applied</th>
+              <th>Resume</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <strong>{item.title}</strong>
+                  <small style={{ display: "block", opacity: 0.75 }}>{item.email}</small>
+                </td>
+                <td>{item.subtitle || "—"}</td>
+                <td>
+                  {typeof item.aiScore === "number" ? (
+                    <span
+                      className={`status-pill ${item.aiScore >= 65 ? "published" : "draft"}`}
+                      title={item.aiReason || ""}
+                    >
+                      {item.aiScore}% Match
+                    </span>
+                  ) : (
+                    <span className="demo-note">Pending</span>
+                  )}
+                </td>
+                <td>
+                  <select
+                    aria-label={`Status for ${item.title}`}
+                    value={item.status || "New"}
+                    onChange={async (e) => {
+                      const next = { ...item, status: e.target.value };
+                      await save("applications", next);
+                      toast.success(`Updated ${item.title} to ${e.target.value}`);
+                    }}
+                  >
+                    {["New", "Reviewed", "Shortlisted", "Rejected"].map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>{item.date}</td>
+                <td>
+                  {item.image ? (
+                    <a
+                      href={item.image}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-link"
+                    >
+                      View Resume <ArrowUpRight size={14} />
+                    </a>
+                  ) : (
+                    <span>—</span>
+                  )}
+                </td>
+                <td>
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="View application details"
+                      onClick={() => setViewing(item)}
+                    >
+                      <Eye size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="Delete application"
+                      onClick={async () => {
+                        await remove("applications", item.id);
+                        toast.success(`Removed application from ${item.title}`);
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={7} style={{ textAlign: "center", padding: "2rem" }}>
+                  No job applications yet. Candidates can apply on{" "}
+                  <Link to="/careers" className="text-link">
+                    /careers
+                  </Link>
+                  .
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <Dialog.Root
+        open={!!viewing}
+        onOpenChange={(open) => {
+          if (!open) setViewing(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content className="modal-content">
+            <div className="modal-heading">
+              <div>
+                <Dialog.Title>{viewing?.title}</Dialog.Title>
+                <Dialog.Description>
+                  Applied for {viewing?.subtitle} · {viewing?.date}
+                </Dialog.Description>
+              </div>
+              <Dialog.Close className="icon-button" aria-label="Close application details">
+                <X size={20} />
+              </Dialog.Close>
+            </div>
+            {viewing && (
+              <div className="settings-modal-body" style={{ textAlign: "left", alignItems: "stretch" }}>
+                <p>
+                  <strong>Email:</strong> {viewing.email}
+                </p>
+                <p>
+                  <strong>Phone:</strong> {viewing.source || "Not provided"}
+                </p>
+                <p>
+                  <strong>Resume File:</strong> {viewing.category || "Uploaded CV"}
+                </p>
+                {typeof viewing.aiScore === "number" && (
+                  <p>
+                    <strong>AI Match Score ({viewing.aiScore}%):</strong>{" "}
+                    {viewing.aiReason || "Screened against applied position."}
+                  </p>
+                )}
+                <p>
+                  <strong>Cover Note:</strong>
+                </p>
+                <p style={{ whiteSpace: "pre-wrap" }}>{viewing.content}</p>
+                <div className="modal-footer" style={{ marginTop: "1rem" }}>
+                  {viewing.image && (
+                    <a
+                      href={viewing.image}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="button"
+                    >
+                      View / Download Resume <ArrowUpRight size={15} />
+                    </a>
+                  )}
+                  <Dialog.Close asChild>
+                    <button type="button" className="button button-outline">
+                      Close
+                    </button>
+                  </Dialog.Close>
+                </div>
+              </div>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 }

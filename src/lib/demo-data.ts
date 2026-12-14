@@ -400,6 +400,8 @@ export type Collection =
   | "partners"
   | "case-studies"
   | "blog-posts"
+  | "careers"
+  | "applications"
   | "media"
   | "knowledge"
   | "leads"
@@ -416,6 +418,8 @@ export type DemoRecord = {
   email: string;
   role: string;
   source: string;
+  aiScore?: number | undefined;
+  aiReason?: string | undefined;
 };
 export const record = (id: string, title: string, extra: Partial<DemoRecord> = {}): DemoRecord => ({
   id,
@@ -556,6 +560,29 @@ export const testimonials = [
     image: "robert",
   }),
 ];
+export const careers = [
+  record("senior-postgres-dba", "Senior PostgreSQL Database Administrator", {
+    subtitle: "Remote (US) · Full-time",
+    category: "Database Engineering",
+    status: "Published",
+    content:
+      "Lead high-availability PostgreSQL architecture, query tuning, backup/recovery automation, and zero-downtime migrations for enterprise clients.",
+  }),
+  record("cloud-database-architect", "Cloud Database Architect (AWS / Azure)", {
+    subtitle: "Stafford, VA or Remote · Full-time",
+    category: "Cloud Architecture",
+    status: "Published",
+    content:
+      "Design resilient cloud-native database topologies across AWS RDS/Aurora and Azure SQL, including security hardening, failover testing, and cost optimization.",
+  }),
+  record("data-platform-engineer", "Data Platform & Analytics Engineer", {
+    subtitle: "Remote (US) · Full-time",
+    category: "Analytics",
+    status: "Published",
+    content:
+      "Build reliable ETL/ELT pipelines, governed data warehouses, and executive BI semantic models that power real-time decision-making.",
+  }),
+];
 export const knowledge = [
   record("services", "What services does Unity offer?", {
     content:
@@ -683,6 +710,8 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
     ),
     "case-studies": caseStudies,
     "blog-posts": blogPosts,
+    careers,
+    applications: [],
     media: [
       record("hero-premium", "Homepage 3D hero illustration", {
         image: "/assets/hero-premium.png",
@@ -810,6 +839,7 @@ export type SiteSettingsData = {
   seoTitle: string;
   seoDescription: string;
   chatbotGreeting: string;
+  socialLinks: { label: string; url: string }[];
 };
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -822,6 +852,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   seoDescription: "Expert database and cloud consulting for a stronger, future-ready business.",
   chatbotGreeting:
     "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
+  socialLinks: [
+    { label: "LinkedIn", url: "https://www.linkedin.com/company/unitydatabasegroup" },
+    { label: "X (Twitter)", url: "https://x.com/unitydatabase" },
+  ],
 };
 
 export function stripHtml(input: string): string {

@@ -34,6 +34,8 @@ export const adminItems = [
   { section: "partners", title: "Partners", Icon: Handshake },
   { section: "case-studies", title: "Case Studies", Icon: BriefcaseBusiness },
   { section: "blog-posts", title: "Blog Posts", Icon: FileText },
+  { section: "careers", title: "Careers", Icon: BriefcaseBusiness },
+  { section: "applications", title: "Job Applications", Icon: ContactRound },
   { section: "media", title: "Media Library", Icon: Images },
   { section: "knowledge", title: "Chatbot Knowledge", Icon: Bot },
   { section: "leads", title: "Leads & Inquiries", Icon: ContactRound },

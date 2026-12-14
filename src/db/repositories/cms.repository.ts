@@ -34,6 +34,8 @@ function emptyCollections(): Record<Collection, DemoRecord[]> {
     partners: [],
     "case-studies": [],
     "blog-posts": [],
+    careers: [],
+    applications: [],
     media: [],
     knowledge: [],
     leads: [],

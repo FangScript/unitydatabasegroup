@@ -6,6 +6,9 @@ export const images = {
   "case-healthcare": "/assets/case-healthcare.jpg",
   "case-finance": "/assets/case-finance.jpg",
   "case-retail": "/assets/case-retail.jpg",
+  michael: "/assets/avatar-michael.svg",
+  emily: "/assets/avatar-emily.svg",
+  robert: "/assets/avatar-robert.svg",
 } as const;
 
 export const serviceAssets: Record<string, { src: string; alt: string }> = {
