@@ -655,6 +655,39 @@ export const uploadMediaFn = createServerFn({ method: "POST" })
     return { collections, uploadedId: id, url };
   });
 
+export const uploadCareerResumeFn = createServerFn({ method: "POST" })
+  .validator((data: { filename: string; mimeType: string; base64Data: string }) => data)
+  .handler(async ({ data }) => {
+    const { mkdir, writeFile } = await import("node:fs/promises");
+    const path = await import("node:path");
+
+    const allowed = new Set([
+      "application/pdf",
+      "application/msword",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/plain",
+      "text/markdown",
+    ]);
+    if (!allowed.has(data.mimeType)) {
+      throw new Error("Please upload a PDF, DOC, DOCX, TXT, or Markdown resume.");
+    }
+
+    const buffer = Buffer.from(data.base64Data, "base64");
+    if (buffer.byteLength === 0 || buffer.byteLength > 5 * 1024 * 1024) {
+      throw new Error("Resume file must be between 1 byte and 5 MB.");
+    }
+
+    const id = `resume-${Date.now()}`;
+    const safeName = path.basename(data.filename).replace(/[^a-zA-Z0-9._-]/g, "_");
+    const storedFilename = `${id}-${safeName}`;
+    const uploadsDir = path.resolve(process.cwd(), ".data", "uploads");
+    await mkdir(uploadsDir, { recursive: true });
+    await writeFile(path.join(uploadsDir, storedFilename), buffer);
+
+    const url = `/api/media/${encodeURIComponent(storedFilename)}`;
+    return { url, filename: safeName, sizeBytes: buffer.byteLength };
+  });
+
 export const getPublicChatbotConfigFn = createServerFn({ method: "GET" }).handler(async () => {
   const { DEFAULT_CHATBOT_SETTINGS, getChatbotSettings, getPublishedPromptVersion } =
     await import("../db/repositories/chatbot.repository");

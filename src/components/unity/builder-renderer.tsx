@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   Check,
+  ChevronLeft,
   ChevronRight,
   Copy,
   Database,
@@ -16,6 +17,7 @@ import {
   GripVertical,
   Layers3,
   Lock,
+  Quote,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -970,29 +972,73 @@ function RenderNodeContent({
       );
     case "unity-testimonials": {
       const quotes = collections.testimonials.filter((r) => r.status === "Published");
-      const q = quotes[testimonialIdx % Math.max(1, quotes.length)];
+      const activeIdx = testimonialIdx % Math.max(1, quotes.length);
+      const q = quotes[activeIdx];
       return (
         <section className="container page-section">
-          <SectionLabel>CLIENT TESTIMONIALS</SectionLabel>
-          {q ? (
-            <div className="admin-panel" style={{ padding: "24px", display: "grid", gap: "10px" }}>
-              <p style={{ fontSize: "16px", margin: 0 }}>“{stripHtml(q.content)}”</p>
-              <strong>
-                {q.title} — {q.subtitle}
-              </strong>
-              {quotes.length > 1 && (
-                <div>
-                  <button
-                    type="button"
-                    className="button button-outline"
-                    onClick={() => setTestimonialIdx((testimonialIdx + 1) % quotes.length)}
-                  >
-                    Next Testimonial <ChevronRight size={15} />
-                  </button>
-                </div>
-              )}
+          <div className="testimonials-section">
+            <div className="section-head">
+              <SectionLabel>CLIENT TESTIMONIALS</SectionLabel>
+              <h2>{String(p["heading"] ?? "Trusted by teams who rely on their data")}</h2>
             </div>
-          ) : null}
+            {q ? (
+              <article className="testimonial-card">
+                <Quote className="quote-icon" size={43} fill="currentColor" />
+                <div className="testimonial-body" key={q.id}>
+                  <p>“{stripHtml(q.content)}”</p>
+                  <div className="testimonial-person">
+                    <img
+                      src={`https://i.pravatar.cc/80?img=${q.id === "emily" ? 47 : q.id === "robert" ? 12 : 11}`}
+                      width={42}
+                      height={42}
+                      loading="lazy"
+                      alt={`${q.title} avatar`}
+                    />
+                    <div>
+                      <strong>{q.title}</strong>
+                      <span>{q.subtitle}</span>
+                    </div>
+                  </div>
+                </div>
+                {quotes.length > 1 && (
+                  <div className="testimonial-controls">
+                    <div className="dots">
+                      {quotes.map((item, i) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          aria-label={`Show testimonial ${i + 1}`}
+                          aria-pressed={activeIdx === i}
+                          className={activeIdx === i ? "selected" : ""}
+                          onClick={() => setTestimonialIdx(i)}
+                        />
+                      ))}
+                    </div>
+                    <div className="arrows">
+                      <button
+                        type="button"
+                        aria-label="Previous testimonial"
+                        onClick={() =>
+                          setTestimonialIdx((activeIdx + quotes.length - 1) % quotes.length)
+                        }
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next testimonial"
+                        onClick={() => setTestimonialIdx((activeIdx + 1) % quotes.length)}
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </article>
+            ) : (
+              <p>No testimonials published yet.</p>
+            )}
+          </div>
         </section>
       );
     }
@@ -1098,14 +1144,13 @@ function ContainerChildren({
   });
 
   if (!editor) {
-    const content = (
+    return (
       <>
         {items.map((child) => (
           <PublicNodeRenderer key={child.id} node={child} reusableMap={reusableMap} />
         ))}
       </>
     );
-    return className ? <div className={className}>{content}</div> : content;
   }
 
   return (
@@ -1394,8 +1439,17 @@ const PublicNodeRenderer = memo(function PublicNodeRenderer({
       : anim?.hover === "scale"
         ? "builder-hover-scale"
         : "";
+  const layoutClass =
+    node.type === "section" ||
+    node.type === "container" ||
+    node.type === "grid" ||
+    node.type === "columns" ||
+    node.type === "flex"
+      ? `builder-${node.type}`
+      : "";
+  const combinedCls = [layoutClass, hoverCls].filter(Boolean).join(" ");
   const content = (
-    <div data-pub-node={node.id} className={hoverCls || undefined}>
+    <div data-pub-node={node.id} className={combinedCls || undefined}>
       <RenderNodeContent node={node} reusableMap={reusableMap} />
     </div>
   );

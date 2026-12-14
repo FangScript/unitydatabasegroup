@@ -67,6 +67,7 @@ const CORE_PUBLIC_SLUGS = new Set([
   "/solutions",
   "/how-we-work",
   "/about",
+  "/careers",
   "/case-studies",
   "/insights",
   "/contact",

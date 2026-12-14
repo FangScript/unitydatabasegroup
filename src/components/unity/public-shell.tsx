@@ -136,6 +136,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
               About
             </Link>
             <Link
+              to="/careers"
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              Careers
+            </Link>
+            <Link
               to="/contact"
               activeProps={{ className: "active" }}
               onClick={() => setMobile(false)}
@@ -179,6 +186,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <div>
             <h3>Company</h3>
             <Link to="/about">About Us</Link>
+            <Link to="/careers">Careers</Link>
             <Link to="/insights">Insights & Resources</Link>
             <Link to="/contact">Contact</Link>
           </div>

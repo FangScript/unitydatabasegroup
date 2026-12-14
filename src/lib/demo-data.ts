@@ -606,6 +606,13 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
           "We bring people, technology and purpose together to help businesses unlock the full potential of their data.",
       },
       {
+        title: "Careers",
+        slug: "/careers",
+        image: "office",
+        content:
+          "Join senior database architects, cloud engineers, and reliability specialists solving high-impact data challenges.",
+      },
+      {
         title: "Case Studies",
         slug: "/case-studies",
         image: "case-healthcare",

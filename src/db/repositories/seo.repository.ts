@@ -179,6 +179,7 @@ export async function generateSitemapXml(origin: string, db: UnityDb = getDb()):
     "/solutions",
     "/how-we-work",
     "/about",
+    "/careers",
     "/case-studies",
     "/insights",
     "/contact",
