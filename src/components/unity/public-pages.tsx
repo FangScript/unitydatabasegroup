@@ -67,6 +67,46 @@ export function ServicesPage() {
         </div>
         <ServiceCards all />
       </section>
+      <section className="container page-section" id="solutions">
+        <div className="section-heading">
+          <div>
+            <SectionLabel>SOLUTIONS FOR REAL BUSINESS CHALLENGES</SectionLabel>
+            <h2>Built for what’s next.</h2>
+          </div>
+          <p>
+            Turn complex data challenges into practical solutions that help your business perform,
+            protect, and grow.
+          </p>
+        </div>
+        <div className="solution-grid">
+          {solutions.map((s) => {
+            const asset = solutionAssets[s.slug];
+            return (
+              <article className="service-card" key={s.slug}>
+                {asset ? (
+                  <div className="service-illustration-wrap">
+                    <img
+                      src={asset.src}
+                      alt={asset.alt}
+                      width={320}
+                      height={220}
+                      loading="lazy"
+                      className="service-illustration"
+                    />
+                  </div>
+                ) : (
+                  <ServiceIcon name={s.icon} size={34} />
+                )}
+                <h3>{s.title}</h3>
+                <p>{s.description}</p>
+                <Link to="/solutions/$slug" params={{ slug: s.slug }} className="text-link">
+                  Explore Details <ArrowRight size={16} />
+                </Link>
+              </article>
+            );
+          })}
+        </div>
+      </section>
       <Process />
       <ConsultationBanner />
     </>
