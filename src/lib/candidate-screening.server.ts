@@ -58,7 +58,8 @@ function localScoreCandidate(params: {
   const jobKeywords = extractKeywords(
     `${params.jobTitle} ${params.jobCategory} ${params.jobDescription}`,
   );
-  const candidateText = `${params.coverNote} ${params.resumeFilename} ${params.resumeText ?? ""}`.toLowerCase();
+  const candidateText =
+    `${params.coverNote} ${params.resumeFilename} ${params.resumeText ?? ""}`.toLowerCase();
   const matched = jobKeywords.filter((kw) => candidateText.includes(kw));
 
   const coverage = jobKeywords.length > 0 ? matched.length / Math.min(jobKeywords.length, 14) : 0;

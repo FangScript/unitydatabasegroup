@@ -51,6 +51,11 @@ export function buildHomepageDocument(pageId = "0"): BuilderDocument {
         label: "Real-World Case Studies",
         animation: { preset: "fade-up", scroll: "reveal", duration: 0.6 },
       }),
+      createNode("unity-testimonials", {
+        id: "home-testimonials",
+        label: "Client Testimonials",
+        animation: { preset: "fade-up", scroll: "reveal", duration: 0.6 },
+      }),
       createNode("unity-cta", {
         id: "home-cta",
         label: "Consultation CTA Banner",
@@ -405,7 +410,7 @@ export function buildServicesPageDocument(pageId = "1"): BuilderDocument {
                         props: {
                           src: SERVICE_ASSET_MAP[s.slug] ?? "/assets/service-performance.jpg",
                           alt: `${s.title} 3D database illustration`,
-                          objectFit: "contain",
+                          objectFit: "cover",
                           objectPosition: "center",
                         },
                         styles: { desktop: { width: "100%", height: "200px" } },
@@ -684,6 +689,83 @@ export function buildPublicPageDocument(
       return buildHowWeWorkPageDocument(pageId);
     case "/about":
       return buildAboutPageDocument(pageId);
+    case "/careers":
+      return {
+        version: 1,
+        pageId,
+        children: [
+          createNode("unity-page-intro", {
+            id: "careers-intro",
+            label: "Careers Page Header",
+            props: {
+              eyebrow: "JOIN OUR TEAM",
+              title: "Build the systems businesses rely on.",
+              description:
+                "Join senior database architects, cloud engineers, and reliability specialists solving high-impact data challenges.",
+              ctaLabel: "Apply Now",
+              ctaHref: "/careers#apply",
+            },
+          }),
+          createNode("section", {
+            id: "careers-openings-sec",
+            label: "Open Positions Section",
+            styles: { desktop: { paddingTop: "48px", paddingBottom: "48px" } },
+            children: [
+              createNode("container", {
+                id: "careers-openings-container",
+                label: "Container",
+                styles: { desktop: { maxWidth: "1200px" } },
+                children: [
+                  createNode("badge", {
+                    id: "careers-badge",
+                    props: { text: "OPEN POSITIONS" },
+                  }),
+                  createNode("heading", {
+                    id: "careers-heading",
+                    props: { text: "Current opportunities at Unity", level: 2 },
+                  }),
+                  createNode("grid", {
+                    id: "careers-grid",
+                    label: "Open Roles Grid",
+                    styles: {
+                      desktop: {
+                        display: "grid",
+                        gridColumns: "repeat(2, minmax(0, 1fr))",
+                        gap: "24px",
+                      },
+                      mobile: { gridColumns: "1fr" },
+                    },
+                    children: [
+                      createNode("card", {
+                        id: "career-role-dba",
+                        label: "Senior SQL Server & PostgreSQL DBA",
+                        props: {
+                          title: "Senior SQL Server & PostgreSQL DBA",
+                          description:
+                            "Remote (US) · Full-Time — Lead high-availability architecture, query tuning, and 24/7 reliability engineering.",
+                        },
+                      }),
+                      createNode("card", {
+                        id: "career-role-cloud",
+                        label: "Cloud Database Migration Architect",
+                        props: {
+                          title: "Cloud Database Migration Architect",
+                          description:
+                            "Remote / Hybrid · Full-Time — Design zero-downtime migration blueprints to AWS, Azure, and Google Cloud.",
+                        },
+                      }),
+                    ],
+                  }),
+                ],
+              }),
+            ],
+          }),
+          createNode("unity-cta", {
+            id: "careers-cta",
+            label: "Consultation CTA Banner",
+          }),
+        ],
+      };
     case "/case-studies":
       return {
         version: 1,

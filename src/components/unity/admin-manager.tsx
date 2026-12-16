@@ -1507,7 +1507,10 @@ function PreviewModal({
     </Dialog.Root>
   );
 }
-function getSocialUrl(links: { label: string; url: string }[] | undefined, kind: "linkedin" | "twitter"): string {
+function getSocialUrl(
+  links: { label: string; url: string }[] | undefined,
+  kind: "linkedin" | "twitter",
+): string {
   const match = (links ?? []).find((item) => {
     const label = item.label.toLowerCase();
     return kind === "linkedin"
@@ -2515,7 +2518,10 @@ function ApplicationsManager() {
               </Dialog.Close>
             </div>
             {viewing && (
-              <div className="settings-modal-body" style={{ textAlign: "left", alignItems: "stretch" }}>
+              <div
+                className="settings-modal-body"
+                style={{ textAlign: "left", alignItems: "stretch" }}
+              >
                 <p>
                   <strong>Email:</strong> {viewing.email}
                 </p>
