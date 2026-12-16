@@ -1,0 +1,40 @@
+name: Unity Database Group CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and Test Application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run TypeScript Checks
+        run: npm run typecheck --if-present
+
+      - name: Run ESLint
+        run: npm run lint --if-present
+
+      - name: Build Production Application
+        run: npm run build
