@@ -17,7 +17,9 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 FROM base AS runner
-RUN apk add --no-cache dumb-init curl \
+RUN apk upgrade --no-cache \
+  && apk add --no-cache dumb-init curl \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* \
   && addgroup -S -g 1001 unity \
   && adduser -S -u 1001 -G unity unity
 
