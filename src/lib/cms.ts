@@ -888,7 +888,9 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
     if (isDevLocalMode()) {
       await upsertDevRecord("applications", applicationRecord);
     } else {
+      const { upsertRecord } = await import("../db/repositories/cms.repository");
       const { saveChatbotLead } = await import("../db/repositories/chatbot.repository");
+      await upsertRecord("applications", applicationRecord);
       await saveChatbotLead({
         name: data.name.trim(),
         email: data.email.trim(),
