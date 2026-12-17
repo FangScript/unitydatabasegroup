@@ -110,10 +110,11 @@ export const loginAdminFn = createServerFn({ method: "POST" })
     if (!res.ok) {
       return { ok: false as const, error: res.error };
     }
+    const { shouldUseSecureCookies } = await import("./env.server");
     setCookie(SESSION_COOKIE, res.token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env["NODE_ENV"] === "production",
+      secure: shouldUseSecureCookies(),
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });
@@ -592,7 +593,8 @@ export const uploadMediaFn = createServerFn({ method: "POST" })
     const id = `media-${Date.now()}`;
     const safeName = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storedFilename = `${id}-${safeName}`;
-    const uploadsDir = path.resolve(process.cwd(), ".data", "uploads");
+    const { getUploadDir } = await import("./env.server");
+    const uploadsDir = getUploadDir();
     await mkdir(uploadsDir, { recursive: true });
     await writeFile(path.join(uploadsDir, storedFilename), buffer);
 
@@ -683,7 +685,8 @@ export const uploadCareerResumeFn = createServerFn({ method: "POST" })
     const id = `resume-${Date.now()}`;
     const safeName = path.basename(data.filename).replace(/[^a-zA-Z0-9._-]/g, "_");
     const storedFilename = `${id}-${safeName}`;
-    const uploadsDir = path.resolve(process.cwd(), ".data", "uploads");
+    const { getUploadDir } = await import("./env.server");
+    const uploadsDir = getUploadDir();
     await mkdir(uploadsDir, { recursive: true });
     await writeFile(path.join(uploadsDir, storedFilename), buffer);
 
@@ -841,10 +844,11 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
     const appId = `app-${Date.now()}`;
     const safeName = data.resumeFilename.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storedFilename = `resume-${appId}-${safeName}`;
-    const uploadsDir = path.resolve(process.cwd(), ".data", "uploads");
-    await mkdir(uploadsDir, { recursive: true });
-    await writeFile(path.join(uploadsDir, storedFilename), buffer);
-    const resumeUrl = `/api/media/${storedFilename}`;
+    const { getResumeDir } = await import("./env.server");
+    const resumesDir = getResumeDir();
+    await mkdir(resumesDir, { recursive: true });
+    await writeFile(path.join(resumesDir, storedFilename), buffer);
+    const resumeUrl = `/api/resumes/${encodeURIComponent(storedFilename)}`;
 
     const { extractReadableResumeText, screenCandidateApplication } =
       await import("./candidate-screening.server");

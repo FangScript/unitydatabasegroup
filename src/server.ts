@@ -3,8 +3,37 @@ import "./lib/error-capture";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isPublicSafeEvent, subscribeCmsUpdates } from "./lib/cms-events.server";
+import { getResumeDir, getUploadDir, logStructured, validateServerEnv } from "./lib/env.server";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+
+let envValidated = false;
+function ensureEnvValidated() {
+  if (envValidated) return;
+  const result = validateServerEnv();
+  for (const w of result.warnings) {
+    logStructured("warn", "env.warning", { message: w });
+  }
+  envValidated = true;
+}
+
+let shutdownRegistered = false;
+function registerGracefulShutdown() {
+  if (shutdownRegistered) return;
+  shutdownRegistered = true;
+  const handleSignal = async (signal: string) => {
+    logStructured("info", "server.shutdown", { signal });
+    try {
+      const { closeDbPool } = await import("./db/client.server");
+      await closeDbPool();
+    } catch {
+      // ignore if pool was never opened
+    }
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void handleSignal("SIGTERM"));
+  process.once("SIGINT", () => void handleSignal("SIGINT"));
+}
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -29,6 +58,10 @@ const MIME_BY_EXT: Record<string, string> = {
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
   ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
   ".mp4": "video/mp4",
 };
 
@@ -102,13 +135,95 @@ async function handleCmsEventsStream(request: Request): Promise<Response> {
   });
 }
 
-async function handleUploadedMedia(pathname: string): Promise<Response> {
-  const rawName = pathname.slice("/api/media/".length);
-  const safeName = path.basename(decodeURIComponent(rawName));
-  if (!safeName || safeName !== decodeURIComponent(rawName)) {
+async function handleHealthLive(): Promise<Response> {
+  return new Response(JSON.stringify({ status: "ok" }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+async function handleHealthReady(): Promise<Response> {
+  try {
+    ensureEnvValidated();
+    const dbUrl = process.env["DATABASE_URL"]?.trim();
+    if (!dbUrl && process.env["NODE_ENV"] !== "production") {
+      return new Response(JSON.stringify({ status: "ready", mode: "dev-local" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+    const { checkDbHealth } = await import("./db/client.server");
+    const ok = await Promise.race([
+      checkDbHealth(),
+      new Promise<boolean>((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 2500)),
+    ]);
+    if (!ok) throw new Error("Database readiness failed");
+    return new Response(JSON.stringify({ status: "ready" }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (err) {
+    logStructured("error", "health.ready_failed", {
+      message: err instanceof Error ? err.message : "Readiness check failed",
+    });
+    return new Response(JSON.stringify({ status: "not_ready" }), {
+      status: 503,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+}
+
+async function handlePrivateResume(request: Request, pathname: string): Promise<Response> {
+  const authorized = await isAuthorizedSseClient(request);
+  if (!authorized) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const prefix = pathname.startsWith("/api/resumes/") ? "/api/resumes/" : "/api/media/";
+  const rawName = pathname.slice(prefix.length);
+  const decoded = decodeURIComponent(rawName);
+  const safeName = path.basename(decoded);
+  if (!safeName || safeName !== decoded) {
     return new Response("Not found", { status: 404 });
   }
-  const filePath = path.resolve(process.cwd(), ".data", "uploads", safeName);
+  const candidates = [path.join(getResumeDir(), safeName), path.join(getUploadDir(), safeName)];
+  for (const filePath of candidates) {
+    try {
+      const data = await readFile(filePath);
+      const ext = path.extname(safeName).toLowerCase();
+      return new Response(data, {
+        headers: {
+          "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+          "Content-Disposition": `inline; filename="${safeName.replace(/"/g, "")}"`,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    } catch {
+      // try next candidate
+    }
+  }
+  return new Response("Not found", { status: 404 });
+}
+
+async function handleUploadedMedia(request: Request, pathname: string): Promise<Response> {
+  const rawName = pathname.slice("/api/media/".length);
+  const decoded = decodeURIComponent(rawName);
+  const safeName = path.basename(decoded);
+  if (!safeName || safeName !== decoded) {
+    return new Response("Not found", { status: 404 });
+  }
+  if (safeName.startsWith("resume-")) {
+    return handlePrivateResume(request, pathname);
+  }
+  const filePath = path.join(getUploadDir(), safeName);
   try {
     const data = await readFile(filePath);
     const ext = path.extname(safeName).toLowerCase();
@@ -150,12 +265,23 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      ensureEnvValidated();
+      registerGracefulShutdown();
       const url = new URL(request.url);
+      if (request.method === "GET" && url.pathname === "/api/health/live") {
+        return await handleHealthLive();
+      }
+      if (request.method === "GET" && url.pathname === "/api/health/ready") {
+        return await handleHealthReady();
+      }
       if (request.method === "GET" && url.pathname === "/api/cms/events") {
         return await handleCmsEventsStream(request);
       }
+      if (request.method === "GET" && url.pathname.startsWith("/api/resumes/")) {
+        return await handlePrivateResume(request, url.pathname);
+      }
       if (request.method === "GET" && url.pathname.startsWith("/api/media/")) {
-        return await handleUploadedMedia(url.pathname);
+        return await handleUploadedMedia(request, url.pathname);
       }
       if (
         request.method === "GET" &&
