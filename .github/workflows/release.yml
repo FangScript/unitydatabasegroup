@@ -162,29 +162,53 @@ jobs:
           key: ${{ secrets.PROD_SSH_KEY }}
           script_stop: true
           script: |
-            set -euo pipefail
+            set -Eeuo pipefail
+            trap 'rc=$?; echo "[deploy] ERROR: command failed at line ${LINENO} (exit=${rc}): ${BASH_COMMAND}" >&2' ERR
+
             cd /opt/unity/app
 
+            echo "[deploy] [1/9] Syncing deployment files in /opt/unity/app (preserving .env.production and .data)..."
+            git config --global --add safe.directory /opt/unity/app || true
+            git fetch --prune origin main
+            git checkout -B main origin/main
+            git reset --hard "${{ github.sha }}"
+
+            echo "[deploy] [2/9] Verifying .env.production and reading non-secret PostgreSQL settings..."
             if [ ! -f .env.production ]; then
               echo "[deploy] ERROR: /opt/unity/app/.env.production is missing." >&2
               exit 1
             fi
 
-            COMPOSE="docker compose --env-file .env.production -f deploy/compose/compose.production.yml"
+            read_env_var() {
+              local key="$1"
+              local default_val="${2:-}"
+              local val
+              val="$(grep -E "^${key}=" .env.production | tail -n 1 | cut -d '=' -f 2- | tr -d '\r' || true)"
+              val="${val%\"}"
+              val="${val#\"}"
+              val="${val%\'}"
+              val="${val#\'}"
+              if [ -n "${val}" ]; then
+                printf '%s' "${val}"
+              else
+                printf '%s' "${default_val}"
+              fi
+            }
+
+            PG_USER="$(read_env_var POSTGRES_USER unity_app)"
+            PG_DB="$(read_env_var POSTGRES_DB unity_database)"
+            NOTIFY_EMAIL="$(read_env_var ADMIN_NOTIFICATION_EMAIL unitydatabasegroup@gmail.com)"
+
             mkdir -p .data
             PREVIOUS_IMAGE="$(cat .data/current-image 2>/dev/null || true)"
             TARGET_IMAGE="${{ steps.target.outputs.image_ref }}"
+            export UNITY_IMAGE="${TARGET_IMAGE}"
+            COMPOSE="docker compose --env-file .env.production -f deploy/compose/compose.production.yml"
 
-            # Load non-secret defaults / DB names for backup helper
-            set -a
-            # shellcheck disable=SC1091
-            source .env.production
-            set +a
-
-            # 1. Validate compose config
+            echo "[deploy] [3/9] Validating Docker Compose production configuration..."
             ${COMPOSE} config --quiet
 
-            # 2. Ensure PostgreSQL is running and healthy before backup/migrations
+            echo "[deploy] [4/9] Ensuring unity-postgres is running and healthy..."
             ${COMPOSE} up -d postgres
             for i in $(seq 1 30); do
               PG_HEALTH="$(docker inspect -f '{{.State.Health.Status}}' unity-postgres 2>/dev/null || echo missing)"
@@ -198,24 +222,32 @@ jobs:
               echo "[deploy] ERROR: unity-postgres is not healthy (status=${PG_HEALTH})." >&2
               exit 1
             fi
+            echo "[deploy] unity-postgres status: ${PG_HEALTH}"
 
-            # 3. Pre-deploy backup only if existing public tables are present (skip cleanly on first deploy)
-            TABLE_COUNT="$(docker exec unity-postgres psql -U "${POSTGRES_USER:-unity_app}" -d "${POSTGRES_DB:-unity_database}" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';" 2>/dev/null | tr -d '[:space:]' || echo 0)"
-            if [ "${TABLE_COUNT:-0}" -gt 0 ]; then
-              PG_CONTAINER=unity-postgres bash deploy/scripts/backup-db.sh
+            echo "[deploy] [5/9] Inspecting PostgreSQL schema for pre-deploy backup..."
+            TABLE_COUNT_RAW="$(docker exec unity-postgres psql -v ON_ERROR_STOP=1 -U "${PG_USER}" -d "${PG_DB}" -tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public';")"
+            TABLE_COUNT="$(printf '%s' "${TABLE_COUNT_RAW}" | tr -d '[:space:]')"
+            if ! [[ "${TABLE_COUNT}" =~ ^[0-9]+$ ]]; then
+              echo "[deploy] ERROR: Invalid table count returned by PostgreSQL: '${TABLE_COUNT}'" >&2
+              exit 1
+            fi
+            echo "[deploy] Existing public tables: ${TABLE_COUNT}"
+            if [ "${TABLE_COUNT}" -gt 0 ]; then
+              PG_CONTAINER=unity-postgres POSTGRES_USER="${PG_USER}" POSTGRES_DB="${PG_DB}" bash deploy/scripts/backup-db.sh
             else
-              echo "[deploy] First deployment detected (no existing tables in public schema); skipping pre-deploy backup."
+              echo "[deploy] First deployment detected (0 tables in public schema); skipping pre-deploy backup."
             fi
 
-            # 4. Pull immutable image from GHCR
+            echo "[deploy] [6/9] Pulling immutable GHCR image: ${TARGET_IMAGE}"
             docker pull "${TARGET_IMAGE}"
 
-            # 5. Run Drizzle migrations once (skip during rollback)
+            echo "[deploy] [7/9] Running Drizzle migrations..."
             if [ "${{ steps.target.outputs.is_rollback }}" != "true" ]; then
-              UNITY_IMAGE="${TARGET_IMAGE}" ${COMPOSE} run --rm web node scripts/migrate-prod.mjs
+              ${COMPOSE} run --rm web node scripts/migrate-prod.mjs
+            else
+              echo "[deploy] Rollback requested; skipping migrations."
             fi
 
-            # 6. Roll out web & email-worker and verify web readiness; roll back image on failure
             rollback_on_error() {
               echo "[deploy] ERROR: Rollout failed. Capturing web logs..."
               ${COMPOSE} logs --tail=80 web || true
@@ -226,7 +258,7 @@ jobs:
               exit 1
             }
 
-            export UNITY_IMAGE="${TARGET_IMAGE}"
+            echo "[deploy] [8/9] Starting web and email-worker containers..."
             ${COMPOSE} up -d --remove-orphans web email-worker
 
             WEB_READY=false
@@ -238,10 +270,12 @@ jobs:
               sleep 3
             done
             if [ "${WEB_READY}" != "true" ]; then
+              echo "[deploy] ERROR: unity-web did not become ready on /api/health/ready." >&2
               rollback_on_error
             fi
+            echo "[deploy] unity-web is ready."
 
-            # 7. First-time HTTP bootstrap + Let's Encrypt TLS certificate issuance if certs do not exist yet
+            echo "[deploy] [9/9] Checking TLS certificates, starting Nginx, and verifying HTTPS..."
             CERT_FULLCHAIN="/etc/letsencrypt/live/unitydatabasegroup.com/fullchain.pem"
             CERT_PRIVKEY="/etc/letsencrypt/live/unitydatabasegroup.com/privkey.pem"
             if [ ! -f "${CERT_FULLCHAIN}" ] || [ ! -f "${CERT_PRIVKEY}" ]; then
@@ -262,14 +296,13 @@ jobs:
                 certbot/certbot certonly --webroot \
                 -w /var/www/certbot \
                 -d unitydatabasegroup.com -d www.unitydatabasegroup.com \
-                --email "${ADMIN_NOTIFICATION_EMAIL:-unitydatabasegroup@gmail.com}" \
+                --email "${NOTIFY_EMAIL}" \
                 --agree-tos --non-interactive --keep-until-expiring
 
               docker rm -f unity-nginx-bootstrap >/dev/null 2>&1 || true
-              trap - EXIT
+              trap 'rc=$?; echo "[deploy] ERROR: command failed at line ${LINENO} (exit=${rc}): ${BASH_COMMAND}" >&2' ERR
             fi
 
-            # 8. Start production Nginx and verify public HTTPS health endpoints
             ${COMPOSE} up -d nginx
             curl -fsS --retry 12 --retry-delay 3 https://unitydatabasegroup.com/api/health/live || rollback_on_error
             curl -fsS --retry 12 --retry-delay 3 https://unitydatabasegroup.com/api/health/ready || rollback_on_error
@@ -279,3 +312,4 @@ jobs:
             printf '{"ts":"%s","image":"%s","rollback":%s}\n' \
               "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${TARGET_IMAGE}" "${{ steps.target.outputs.is_rollback }}" \
               >> .data/deployments.log
+            echo "[deploy] Deployment succeeded for ${TARGET_IMAGE}."
