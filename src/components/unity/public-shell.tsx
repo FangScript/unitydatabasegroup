@@ -95,20 +95,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
                     <ArrowUpRight size={14} />
                   </Link>
                 ))}
-              </div>
-            </div>
-            <div className="nav-dropdown">
-              <Link
-                to="/solutions"
-                activeProps={{ className: "active" }}
-                onClick={() => setMobile(false)}
-              >
-                Solutions <ChevronDown size={12} />
-              </Link>
-              <div className="dropdown-panel">
                 {solutions.map((s) => (
                   <Link
-                    key={s.slug}
+                    key={`sol-${s.slug}`}
                     to="/solutions/$slug"
                     params={{ slug: s.slug }}
                     onClick={() => setMobile(false)}
@@ -184,7 +173,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <h3>Quick Links</h3>
             <Link to="/">Home</Link>
             <Link to="/services">Services</Link>
-            <Link to="/solutions">Solutions</Link>
             <Link to="/how-we-work">How We Work</Link>
             <Link to="/case-studies">Case Studies</Link>
           </div>
