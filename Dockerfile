@@ -10,7 +10,8 @@ RUN npm ci
 FROM deps AS builder
 COPY . .
 RUN NODE_ENV=production npm run build \
-  && npx esbuild src/server/email/worker.ts --bundle --platform=node --format=esm --packages=external --outfile=.output/email-worker.mjs
+  && npx esbuild src/server/email/worker.ts --bundle --platform=node --format=esm --packages=external --outfile=.output/email-worker.mjs \
+  && npx esbuild scripts/seed-db.ts --bundle --platform=node --format=esm --packages=external --outfile=.output/seed-prod.mjs
 
 FROM base AS prod-deps
 COPY package.json package-lock.json ./

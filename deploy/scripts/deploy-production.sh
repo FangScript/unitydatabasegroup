@@ -85,11 +85,12 @@ fi
 echo "[deploy] [6/9] Pulling production Docker image..."
 "${DOCKER_BIN}" pull "${TARGET_IMAGE}"
 
-echo "[deploy] [7/9] Running Drizzle migrations..."
+echo "[deploy] [7/9] Running Drizzle migrations and initial seed (if empty)..."
 if [ "${IS_ROLLBACK}" != "true" ]; then
   "${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" run --rm web node scripts/migrate-prod.mjs
+  "${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" run --rm web node .output/seed-prod.mjs --if-empty
 else
-  echo "[deploy] Rollback requested; skipping migrations."
+  echo "[deploy] Rollback requested; skipping migrations and seed."
 fi
 
 rollback_on_error() {
