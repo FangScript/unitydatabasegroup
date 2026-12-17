@@ -673,7 +673,7 @@ export async function recordEmailAudit(
   db: UnityDb = getDb(),
 ) {
   await db.insert(emailAuditLogs).values({
-    adminUserId: params.adminUserId ?? null,
+    adminUserId: params.adminUserId?.trim() || null,
     action: params.action,
     messageRef: params.messageRef ?? "",
     result: params.result,
