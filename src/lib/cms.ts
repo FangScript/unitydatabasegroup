@@ -311,6 +311,14 @@ export const submitLeadFn = createServerFn({ method: "POST" })
       message: `${data.category || "General"} · ${data.email}`,
       linkUrl: "/admin/leads",
     });
+    const { notifyGmailWebsiteContact } = await import("../server/email/notification-service");
+    void notifyGmailWebsiteContact({
+      name: data.title,
+      email: data.email,
+      company: data.subtitle,
+      serviceInterest: data.category,
+      message: data.content,
+    }).catch(() => {});
     await emitUpdate("lead.created");
     return { ok: true };
   });
@@ -900,6 +908,12 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
         message: `${data.coverNote.trim()}\n\nAI Match: ${screening.score}% — ${screening.reason}\nResume URL: ${resumeUrl}`,
         consentGiven: true,
       });
+      const { notifyGmailWebsiteCareer } = await import("../server/email/notification-service");
+      void notifyGmailWebsiteCareer({
+        candidateName: data.name.trim(),
+        candidateEmail: data.email.trim(),
+        jobTitle: data.jobTitle.trim(),
+      }).catch(() => {});
     }
 
     const { sendCandidateConfirmationEmail } = await import("./email.server");

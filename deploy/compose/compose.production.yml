@@ -40,16 +40,19 @@ services:
       postgres:
         condition: service_healthy
     env_file:
-      - ../../.env.production
+      - path: ../../.env.production
+        required: false
     environment:
       NODE_ENV: production
       PORT: 8080
       NITRO_PORT: 8080
       UPLOAD_DIR: /var/lib/unity/uploads
       RESUME_DIR: /var/lib/unity/private/resumes
+      EMAIL_ATTACHMENT_DIR: /var/lib/unity/private/email-attachments
     volumes:
       - unity_uploads:/var/lib/unity/uploads
       - unity_resumes:/var/lib/unity/private/resumes
+      - unity_email_attachments:/var/lib/unity/private/email-attachments
     networks:
       - unity_internal
     healthcheck:
@@ -62,6 +65,36 @@ services:
       resources:
         limits:
           memory: 1536M
+
+  email-worker:
+    image: ${UNITY_IMAGE:?UNITY_IMAGE (immutable ghcr.io/fangscript/unitydatabasegroup@sha256:...) is required}
+    container_name: unity-email-worker
+    restart: unless-stopped
+    logging: *default-logging
+    command: ["node", ".output/email-worker.mjs"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: ../../.env.production
+        required: false
+    environment:
+      NODE_ENV: production
+      EMAIL_ATTACHMENT_DIR: /var/lib/unity/private/email-attachments
+    volumes:
+      - unity_email_attachments:/var/lib/unity/private/email-attachments
+    networks:
+      - unity_internal
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   nginx:
     image: nginx:1.27-alpine
@@ -89,6 +122,7 @@ volumes:
   unity_pgdata:
   unity_uploads:
   unity_resumes:
+  unity_email_attachments:
 
 networks:
   unity_internal:

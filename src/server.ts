@@ -213,6 +213,34 @@ async function handlePrivateResume(request: Request, pathname: string): Promise<
   return new Response("Not found", { status: 404 });
 }
 
+async function handlePrivateEmailAttachment(request: Request, pathname: string): Promise<Response> {
+  const authorized = await isAuthorizedSseClient(request);
+  if (!authorized) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const attachmentId = decodeURIComponent(pathname.slice("/api/email-attachments/".length)).trim();
+  if (!attachmentId || attachmentId.includes("/")) {
+    return new Response("Not found", { status: 404 });
+  }
+  try {
+    const { getAttachmentById } = await import("./server/email/email-repository");
+    const { readEmailAttachmentFile } = await import("./server/email/attachment-service");
+    const meta = await getAttachmentById(attachmentId);
+    if (!meta) return new Response("Not found", { status: 404 });
+    const data = await readEmailAttachmentFile(meta.storageKey);
+    return new Response(new Uint8Array(data), {
+      headers: {
+        "Content-Type": meta.mimeType || "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${meta.originalFilename.replace(/"/g, "")}"`,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  } catch {
+    return new Response("Not found", { status: 404 });
+  }
+}
+
 async function handleUploadedMedia(request: Request, pathname: string): Promise<Response> {
   const rawName = pathname.slice("/api/media/".length);
   const decoded = decodeURIComponent(rawName);
@@ -279,6 +307,9 @@ export default {
       }
       if (request.method === "GET" && url.pathname.startsWith("/api/resumes/")) {
         return await handlePrivateResume(request, url.pathname);
+      }
+      if (request.method === "GET" && url.pathname.startsWith("/api/email-attachments/")) {
+        return await handlePrivateEmailAttachment(request, url.pathname);
       }
       if (request.method === "GET" && url.pathname.startsWith("/api/media/")) {
         return await handleUploadedMedia(request, url.pathname);

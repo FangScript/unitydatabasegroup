@@ -25,6 +25,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSectionRouteImport } from './routes/admin.$section'
 import { Route as AdminChatbotRouteImport } from './routes/admin.chatbot'
+import { Route as AdminEmailRouteImport } from './routes/admin.email'
 import { Route as CaseStudiesIndexRouteImport } from './routes/case-studies.index'
 import { Route as CaseStudiesSlugRouteImport } from './routes/case-studies.$slug'
 import { Route as InsightsIndexRouteImport } from './routes/insights.index'
@@ -117,6 +118,11 @@ const AdminChatbotRoute = AdminChatbotRouteImport.update({
   path: '/chatbot',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEmailRoute = AdminEmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => AdminRoute,
+} as any)
 const CaseStudiesIndexRoute = CaseStudiesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -189,6 +195,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
+  '/admin/email': typeof AdminEmailRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
+  '/admin/email': typeof AdminEmailRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -243,6 +251,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
+  '/admin/email': typeof AdminEmailRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -274,6 +283,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/$section'
     | '/admin/chatbot'
+    | '/admin/email'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/$section'
     | '/admin/chatbot'
+    | '/admin/email'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -327,6 +338,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/$section'
     | '/admin/chatbot'
+    | '/admin/email'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -471,6 +483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminChatbotRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/email': {
+      id: '/admin/email'
+      path: '/email'
+      fullPath: '/admin/email'
+      preLoaderRoute: typeof AdminEmailRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/case-studies/': {
       id: '/case-studies/'
       path: '/'
@@ -566,6 +585,7 @@ const AdminChatbotRouteWithChildren = AdminChatbotRoute._addFileChildren(
 interface AdminRouteChildren {
   AdminSectionRoute: typeof AdminSectionRoute
   AdminChatbotRoute: typeof AdminChatbotRouteWithChildren
+  AdminEmailRoute: typeof AdminEmailRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminPagesNewRoute: typeof AdminPagesNewRoute
   AdminPagesPageIdBuilderRoute: typeof AdminPagesPageIdBuilderRoute
@@ -574,6 +594,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminSectionRoute: AdminSectionRoute,
   AdminChatbotRoute: AdminChatbotRouteWithChildren,
+  AdminEmailRoute: AdminEmailRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminPagesNewRoute: AdminPagesNewRoute,
   AdminPagesPageIdBuilderRoute: AdminPagesPageIdBuilderRoute,

@@ -9,7 +9,8 @@ RUN npm ci
 
 FROM deps AS builder
 COPY . .
-RUN NODE_ENV=production npm run build
+RUN NODE_ENV=production npm run build \
+  && npx esbuild src/server/email/worker.ts --bundle --platform=node --format=esm --packages=external --outfile=.output/email-worker.mjs
 
 FROM base AS prod-deps
 COPY package.json package-lock.json ./
@@ -24,7 +25,8 @@ ENV NODE_ENV=production \
     PORT=8080 \
     NITRO_PORT=8080 \
     UPLOAD_DIR=/var/lib/unity/uploads \
-    RESUME_DIR=/var/lib/unity/private/resumes
+    RESUME_DIR=/var/lib/unity/private/resumes \
+    EMAIL_ATTACHMENT_DIR=/var/lib/unity/private/email-attachments
 
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=builder /app/.output ./.output
@@ -33,7 +35,7 @@ COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 COPY --from=builder /app/scripts/migrate-prod.mjs ./scripts/migrate-prod.mjs
 COPY --from=builder /app/src/db/migrations ./src/db/migrations
 
-RUN mkdir -p /var/lib/unity/uploads /var/lib/unity/private/resumes /app/.data \
+RUN mkdir -p /var/lib/unity/uploads /var/lib/unity/private/resumes /var/lib/unity/private/email-attachments /app/.data \
   && chown -R unity:unity /app /var/lib/unity
 
 USER unity

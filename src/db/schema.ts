@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -840,4 +841,146 @@ export const pagePublications = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("page_publications_page_idx").on(table.pageId, table.publishedAt)],
+);
+
+// ============================================================================
+// Enterprise Business Email Management
+// ============================================================================
+
+export const emailAccounts = pgTable("email_accounts", {
+  id: text("id").primaryKey(),
+  emailAddress: text("email_address").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  provider: varchar("provider", { length: 32 }).notNull().default("namecheap"),
+  accountType: varchar("account_type", { length: 24 }).notNull().default("business"),
+  status: varchar("status", { length: 32 }).notNull().default("Disconnected"),
+  lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+  lastSyncError: text("last_sync_error").notNull().default(""),
+  smtpStatus: varchar("smtp_status", { length: 32 }).notNull().default("Unknown"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const emailThreads = pgTable(
+  "email_threads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => emailAccounts.id, { onDelete: "cascade" }),
+    mailboxKey: varchar("mailbox_key", { length: 32 }).notNull().default("info"),
+    subject: text("subject").notNull().default("(No Subject)"),
+    normalizedSubject: text("normalized_subject").notNull().default(""),
+    latestMessageAt: timestamp("latest_message_at", { withTimezone: true }).notNull().defaultNow(),
+    assignedAdminId: text("assigned_admin_id").references(() => adminUsers.id, {
+      onDelete: "set null",
+    }),
+    status: varchar("status", { length: 24 }).notNull().default("Open"),
+    priority: varchar("priority", { length: 24 }).notNull().default("Normal"),
+    category: varchar("category", { length: 48 }).notNull().default("Business Inquiry"),
+    starred: boolean("starred").notNull().default(false),
+    archived: boolean("archived").notNull().default(false),
+    unreadCount: integer("unread_count").notNull().default(0),
+    linkedLeadId: text("linked_lead_id").references(() => leads.id, { onDelete: "set null" }),
+    linkedJobId: text("linked_job_id").notNull().default(""),
+    linkedApplicationId: text("linked_application_id").notNull().default(""),
+    internalNotes: text("internal_notes").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("email_threads_account_latest_idx").on(table.accountId, table.latestMessageAt),
+    index("email_threads_category_archived_idx").on(table.category, table.archived),
+  ],
+);
+
+export const emailMessages = pgTable(
+  "email_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    threadId: uuid("thread_id")
+      .notNull()
+      .references(() => emailThreads.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => emailAccounts.id, { onDelete: "cascade" }),
+    folder: varchar("folder", { length: 64 }).notNull().default("INBOX"),
+    uidValidity: text("uid_validity").notNull().default("0"),
+    providerUid: integer("provider_uid").notNull().default(0),
+    internetMessageId: text("internet_message_id").notNull().default(""),
+    inReplyTo: text("in_reply_to").notNull().default(""),
+    referencesJson: jsonb("references_json").$type<string[]>().notNull().default([]),
+    senderName: text("sender_name").notNull().default(""),
+    senderEmail: text("sender_email").notNull().default(""),
+    recipientsJson: jsonb("recipients_json").$type<string[]>().notNull().default([]),
+    ccJson: jsonb("cc_json").$type<string[]>().notNull().default([]),
+    subject: text("subject").notNull().default("(No Subject)"),
+    textBody: text("text_body").notNull().default(""),
+    sanitizedHtmlBody: text("sanitized_html_body").notNull().default(""),
+    snippet: text("snippet").notNull().default(""),
+    receivedAt: timestamp("received_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    direction: varchar("direction", { length: 16 }).notNull().default("incoming"),
+    isRead: boolean("is_read").notNull().default(false),
+    deliveryStatus: varchar("delivery_status", { length: 24 }).notNull().default("received"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("email_messages_imap_uid_idx").on(
+      table.accountId,
+      table.folder,
+      table.uidValidity,
+      table.providerUid,
+    ),
+    index("email_messages_thread_idx").on(table.threadId, table.createdAt),
+    index("email_messages_internet_id_idx").on(table.internetMessageId),
+  ],
+);
+
+export const emailAttachments = pgTable(
+  "email_attachments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => emailMessages.id, { onDelete: "cascade" }),
+    originalFilename: text("original_filename").notNull(),
+    storageKey: text("storage_key").notNull(),
+    mimeType: varchar("mime_type", { length: 160 }).notNull(),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    sha256: varchar("sha256", { length: 64 }).notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("email_attachments_msg_idx").on(table.messageId)],
+);
+
+export const emailSyncState = pgTable(
+  "email_sync_state",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => emailAccounts.id, { onDelete: "cascade" }),
+    folder: varchar("folder", { length: 64 }).notNull().default("INBOX"),
+    uidValidity: text("uid_validity").notNull().default("0"),
+    lastProcessedUid: integer("last_processed_uid").notNull().default(0),
+    lastSuccessAt: timestamp("last_success_at", { withTimezone: true }),
+    errorStatus: text("error_status").notNull().default(""),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("email_sync_state_acc_folder_idx").on(table.accountId, table.folder)],
+);
+
+export const emailAuditLogs = pgTable(
+  "email_audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    adminUserId: text("admin_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    action: varchar("action", { length: 64 }).notNull(),
+    messageRef: text("message_ref").notNull().default(""),
+    result: varchar("result", { length: 24 }).notNull().default("success"),
+    details: text("details").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("email_audit_logs_created_idx").on(table.createdAt)],
 );
