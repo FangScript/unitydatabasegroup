@@ -11,7 +11,7 @@ chmod 700 "${BACKUP_DIR}"
 
 echo "[backup-db] Starting PostgreSQL custom-format backup -> ${TARGET_FILE}"
 if [ -n "${PG_CONTAINER:-}" ]; then
-  docker exec -t "${PG_CONTAINER}" pg_dump -U "${POSTGRES_USER:-unity_app}" -d "${POSTGRES_DB:-unity_database}" -Fc > "${TARGET_FILE}"
+  docker exec "${PG_CONTAINER}" pg_dump -U "${POSTGRES_USER:-unity_app}" -d "${POSTGRES_DB:-unity_database}" -Fc > "${TARGET_FILE}"
 elif [ -n "${DATABASE_URL:-}" ]; then
   pg_dump "${DATABASE_URL}" -Fc -f "${TARGET_FILE}"
 else
@@ -25,7 +25,11 @@ if [ ! -s "${TARGET_FILE}" ]; then
   exit 1
 fi
 
-pg_restore --list "${TARGET_FILE}" >/dev/null
+if [ -n "${PG_CONTAINER:-}" ]; then
+  docker exec -i "${PG_CONTAINER}" pg_restore --list < "${TARGET_FILE}" >/dev/null
+else
+  pg_restore --list "${TARGET_FILE}" >/dev/null
+fi
 echo "[backup-db] Verified backup integrity: $(du -h "${TARGET_FILE}" | cut -f1)"
 
 find "${BACKUP_DIR}" -type f -name "unity_database_*.dump" -mtime "+${RETENTION_DAYS}" -delete
