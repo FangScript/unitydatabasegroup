@@ -18,7 +18,13 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useDemo } from "./demo-context";
 import { ConsultationBanner, PageIntro, SectionLabel, ServiceIcon } from "./shared";
 import { ServiceCards, TechnologyGrid } from "./home";
-import { DemoImage, processAssets, serviceAssets, solutionAssets } from "./media";
+import {
+  DemoImage,
+  getResponsiveImageProps,
+  processAssets,
+  serviceAssets,
+  solutionAssets,
+} from "./media";
 import {
   services,
   solutions,
@@ -86,11 +92,10 @@ export function ServicesPage() {
                 {asset ? (
                   <div className="service-illustration-wrap">
                     <img
-                      src={asset.src}
+                      {...getResponsiveImageProps(asset.src)}
                       alt={asset.alt}
                       width={320}
                       height={220}
-                      loading="lazy"
                       className="service-illustration"
                     />
                   </div>
@@ -134,11 +139,10 @@ export function SolutionsPage() {
                 {asset ? (
                   <div className="service-illustration-wrap">
                     <img
-                      src={asset.src}
+                      {...getResponsiveImageProps(asset.src)}
                       alt={asset.alt}
                       width={320}
                       height={220}
-                      loading="lazy"
                       className="service-illustration"
                     />
                   </div>
@@ -195,11 +199,10 @@ export function Process() {
                 {asset ? (
                   <div className="process-media">
                     <img
-                      src={asset.src}
+                      {...getResponsiveImageProps(asset.src)}
                       alt={asset.alt}
                       width={96}
                       height={96}
-                      loading="lazy"
                       className="process-illustration"
                     />
                   </div>

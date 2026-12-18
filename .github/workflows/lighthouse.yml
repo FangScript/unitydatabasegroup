@@ -1,0 +1,26 @@
+name: Lighthouse Performance Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lighthouse-audit:
+    name: Lighthouse Mobile & Desktop Audit (Non-Blocking)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Lighthouse against production (Mobile & Desktop)
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: |
+            https://unitydatabasegroup.com/
+          uploadArtifacts: true
+          temporaryPublicStorage: false

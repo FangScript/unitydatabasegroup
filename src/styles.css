@@ -21,6 +21,22 @@
 }
 .visual-reveal {
   min-width: 0;
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease;
+}
+.visual-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .visual-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 .process-grid > .visual-reveal {
   position: relative;
@@ -1173,21 +1189,36 @@ p {
 }
 .carousel-dots {
   display: flex;
-  gap: 5px;
-  padding-left: 110px;
+  align-items: center;
+  gap: 2px;
+  padding-left: 102px;
 }
 .carousel-dots button {
   padding: 0;
-  width: 5px;
-  height: 5px;
-  background: var(--logo-light);
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  background: transparent;
   border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
-.carousel-dots button.selected {
+.carousel-dots button::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--logo-light);
+  transition:
+    width 0.15s ease,
+    height 0.15s ease,
+    background-color 0.15s ease;
+}
+.carousel-dots button.selected::before {
   background: var(--deep-purple);
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 .demo-note {
   color: var(--muted-foreground);
@@ -1345,7 +1376,7 @@ p {
   font-family: var(--font-display);
   font-style: italic;
   font-size: 12.5px;
-  color: var(--logo-light);
+  color: var(--deep-purple);
   margin: 12px 0 -4px;
 }
 .footer-grid h3 {
@@ -1355,11 +1386,13 @@ p {
 }
 .footer-grid > div > a:not(:first-child),
 .footer-grid > div:not(.footer-brand) > a {
-  font-size: 10px;
+  font-size: 11px;
+  min-height: 24px;
+  padding: 2px 0;
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 .footer-contact > span {
   display: flex;
