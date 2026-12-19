@@ -15,7 +15,7 @@ jobs:
     continue-on-error: true
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Run Lighthouse against production (Mobile & Desktop)
         uses: treosh/lighthouse-ci-action@v12
