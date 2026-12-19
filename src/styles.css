@@ -6653,3 +6653,298 @@ h4.builder-heading {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================================
+   Services Responsive Mega Menu (Desktop 4-col, Tablet 2x2, Mobile Accordion)
+   ============================================================================ */
+.mega-nav-item {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+}
+.mega-nav-trigger-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.mega-nav-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.mega-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.mega-nav-toggle:hover,
+.mega-nav-toggle:focus-visible {
+  background: var(--secondary);
+  color: var(--deep-purple);
+  outline: none;
+}
+.mega-nav-chevron {
+  transition: transform 0.2s ease;
+}
+.mega-nav-item.is-open .mega-nav-chevron {
+  transform: rotate(180deg);
+}
+
+.mega-menu-panel {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  width: min(1060px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px oklch(0.32 0.08 300 / 0.16);
+  padding: 22px 24px 18px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 80;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease,
+    visibility 0.18s ease;
+}
+.mega-nav-item.is-open .mega-menu-panel {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.mega-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+.mega-menu-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mega-col-accordion-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 0 12px;
+  margin-bottom: 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  text-align: left;
+  cursor: default;
+  color: inherit;
+}
+.mega-col-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mega-col-heading strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--foreground);
+  line-height: 1.25;
+}
+.mega-col-heading small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+  line-height: 1.25;
+  margin-top: 2px;
+}
+.mega-col-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: oklch(0.92 0.04 300);
+  color: var(--deep-purple);
+}
+.mega-col-chevron {
+  display: none;
+  color: var(--deep-purple);
+  transition: transform 0.2s ease;
+}
+
+.mega-col-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.mega-col-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.mega-item-link {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+.mega-item-link:hover,
+.mega-item-link:focus-visible {
+  background: var(--secondary);
+  outline: none;
+}
+.mega-item-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--foreground);
+  line-height: 1.3;
+}
+.mega-item-link:hover .mega-item-title {
+  color: var(--deep-purple);
+}
+.mega-item-desc {
+  font-size: 0.73rem;
+  color: var(--muted-foreground);
+  line-height: 1.3;
+}
+
+.mega-col-view-all {
+  margin-top: auto;
+  padding: 10px 10px 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--deep-purple);
+  text-decoration: none;
+}
+.mega-col-view-all:hover {
+  text-decoration: underline;
+}
+
+.mega-menu-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.mega-menu-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.mega-menu-footer-links > a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--deep-purple);
+  text-decoration: none;
+}
+.button.button-sm {
+  padding: 8px 14px;
+  font-size: 0.8rem;
+}
+
+/* Tablet layout */
+@media (max-width: 1120px) and (min-width: 961px) {
+  .mega-menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile accordion layout inside mobile nav drawer */
+@media (max-width: 960px) {
+  .mega-nav-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+  .mega-nav-trigger-wrap {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .mega-nav-toggle {
+    width: 34px;
+    height: 34px;
+  }
+  .mega-menu-panel {
+    position: static;
+    transform: none;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+    border-radius: 14px;
+    padding: 12px;
+    margin-top: 8px;
+    display: none;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .mega-nav-item.is-open .mega-menu-panel {
+    display: block;
+    transform: none;
+  }
+  .mega-menu-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .mega-col-accordion-btn {
+    padding: 10px 4px;
+    margin-bottom: 0;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+  }
+  .mega-col-chevron {
+    display: inline-block;
+  }
+  .mega-menu-col.mobile-expanded .mega-col-chevron {
+    transform: rotate(180deg);
+  }
+  .mega-col-body {
+    display: none;
+    padding: 8px 0 6px;
+  }
+  .mega-menu-col.mobile-expanded .mega-col-body {
+    display: flex;
+  }
+  .mega-menu-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
