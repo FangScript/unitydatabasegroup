@@ -6444,3 +6444,212 @@ h4.builder-heading {
   font-size: 10px;
   font-weight: 700;
 }
+
+/* AI & Business Automation Services Expansion */
+.nav-ai-group {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin: 6px 0;
+  padding: 6px 0;
+}
+.nav-ai-parent {
+  font-weight: 700 !important;
+  color: var(--deep-purple) !important;
+}
+.nav-ai-sublinks {
+  display: grid;
+  gap: 2px;
+  padding: 4px 0 2px 10px;
+}
+.nav-ai-sublinks a {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 5px 8px !important;
+  border-radius: 8px;
+  color: var(--muted-foreground) !important;
+}
+.nav-ai-sublinks a:hover {
+  color: var(--deep-purple) !important;
+  background: var(--secondary);
+}
+
+.ai-services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 24px;
+}
+.ai-service-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: linear-gradient(155deg, var(--card), var(--secondary));
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.ai-service-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px oklch(0.42 0.1 300 / 0.12);
+}
+.ai-service-icon {
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: oklch(0.92 0.04 300);
+  color: var(--deep-purple);
+  margin-bottom: 16px;
+}
+.ai-service-tagline {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--deep-purple);
+  margin: -4px 0 10px;
+}
+.ai-capability-list {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 18px;
+  display: grid;
+  gap: 8px;
+}
+.ai-capability-list li,
+.ai-benefits-box li,
+.ai-capabilities-panel li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.ai-capability-list svg,
+.ai-benefits-box svg,
+.ai-capabilities-panel svg {
+  flex-shrink: 0;
+  color: var(--deep-purple);
+  margin-top: 2px;
+}
+.ai-card-link {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.ai-approach-grid,
+.ai-usecase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+.ai-process-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 20px;
+}
+.ai-approach-card,
+.ai-usecase-card {
+  padding: 24px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.ai-approach-card h3,
+.ai-usecase-card h3 {
+  margin: 10px 0 8px;
+}
+
+.ai-detail-split {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 36px;
+  align-items: start;
+}
+.ai-detail-copy {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  margin: 14px 0 24px;
+}
+.ai-benefits-box {
+  padding: 22px 24px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+}
+.ai-benefits-box h3 {
+  margin: 0 0 12px;
+}
+.ai-benefits-box ul,
+.ai-capabilities-panel ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px;
+  display: grid;
+  gap: 10px;
+}
+.ai-capabilities-panel {
+  padding: 28px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: linear-gradient(155deg, var(--card), var(--secondary));
+  box-shadow: 0 16px 40px oklch(0.42 0.1 300 / 0.08);
+}
+.ai-capabilities-panel h3 {
+  margin: 0 0 16px;
+}
+
+.ai-faq-list {
+  display: grid;
+  gap: 12px;
+  max-width: 860px;
+}
+.ai-faq-item {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 4px 18px;
+}
+.ai-faq-item summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--foreground);
+}
+.ai-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.ai-faq-item[open] summary svg {
+  transform: rotate(180deg);
+}
+.ai-faq-item summary svg {
+  transition: transform 0.2s ease;
+  color: var(--deep-purple);
+  flex-shrink: 0;
+}
+.ai-faq-item p {
+  margin: 0 0 16px;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+
+.ai-related-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 960px) {
+  .ai-detail-split {
+    grid-template-columns: 1fr;
+  }
+}

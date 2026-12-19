@@ -19,6 +19,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";
 import { services, solutions } from "@/lib/demo-data";
+import { AI_SERVICES } from "@/lib/ai-services";
 
 const LazyChatPanel = lazy(() => import("./chat-panel").then((m) => ({ default: m.ChatPanel })));
 
@@ -77,6 +78,28 @@ export function PublicShell({ children }: { children: ReactNode }) {
                     <ArrowUpRight size={14} />
                   </Link>
                 ))}
+                <div className="nav-ai-group" role="group" aria-label="AI & Business Automation">
+                  <Link
+                    to="/services/ai-business-automation"
+                    className="nav-ai-parent"
+                    onClick={() => setMobile(false)}
+                  >
+                    AI &amp; Business Automation
+                    <ArrowUpRight size={14} />
+                  </Link>
+                  <div className="nav-ai-sublinks">
+                    {AI_SERVICES.map((svc) => (
+                      <Link
+                        key={svc.slug}
+                        to="/services/ai-business-automation/$aiSlug"
+                        params={{ aiSlug: svc.slug }}
+                        onClick={() => setMobile(false)}
+                      >
+                        {svc.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
                 {solutions.map((s) => (
                   <Link
                     key={`sol-${s.slug}`}

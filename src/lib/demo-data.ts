@@ -1,3 +1,5 @@
+import { AI_SERVICES } from "./ai-services";
+
 export type ServiceDetail = {
   slug: string;
   title: string;
@@ -692,21 +694,31 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
         image: p.image,
       }),
     ),
-    services: services.map((s) => {
-      const serviceImages: Record<string, string> = {
-        "database-performance": "/assets/service-performance.jpg",
-        "data-security": "/assets/service-security.jpg",
-        "reporting-insights": "/assets/service-insights.jpg",
-        "cloud-readiness": "/assets/service-cloud.jpg",
-        "ongoing-dba-support": "/assets/service-support.jpg",
-      };
-      return record(s.slug, s.title, {
-        subtitle: s.short,
-        content: s.description,
-        category: s.category,
-        image: serviceImages[s.slug] ?? "servers",
-      });
-    }),
+    services: [
+      ...services.map((s) => {
+        const serviceImages: Record<string, string> = {
+          "database-performance": "/assets/service-performance.jpg",
+          "data-security": "/assets/service-security.jpg",
+          "reporting-insights": "/assets/service-insights.jpg",
+          "cloud-readiness": "/assets/service-cloud.jpg",
+          "ongoing-dba-support": "/assets/service-support.jpg",
+        };
+        return record(s.slug, s.title, {
+          subtitle: s.short,
+          content: s.description,
+          category: s.category,
+          image: serviceImages[s.slug] ?? "servers",
+        });
+      }),
+      ...AI_SERVICES.map((svc) =>
+        record(svc.cmsId, svc.name, {
+          subtitle: svc.tagline,
+          content: svc.description,
+          category: "AI & Business Automation",
+          image: "/assets/hero-database-cloud.jpg",
+        }),
+      ),
+    ],
     testimonials,
     partners: [
       "Microsoft Azure",

@@ -32,10 +32,13 @@ import { Route as InsightsIndexRouteImport } from './routes/insights.index'
 import { Route as InsightsSlugRouteImport } from './routes/insights.$slug'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
+import { Route as ServicesAiBusinessAutomationRouteImport } from './routes/services.ai-business-automation'
 import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as AdminChatbotTabRouteImport } from './routes/admin.chatbot.$tab'
 import { Route as AdminPagesNewRouteImport } from './routes/admin.pages.new'
+import { Route as ServicesAiBusinessAutomationIndexRouteImport } from './routes/services.ai-business-automation.index'
+import { Route as ServicesAiBusinessAutomationAiSlugRouteImport } from './routes/services.ai-business-automation.$aiSlug'
 import { Route as AdminPagesPageIdBuilderRouteImport } from './routes/admin.pages.$pageId.builder'
 
 const IndexRoute = IndexRouteImport.update({
@@ -153,6 +156,12 @@ const ServicesSlugRoute = ServicesSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => ServicesRoute,
 } as any)
+const ServicesAiBusinessAutomationRoute =
+  ServicesAiBusinessAutomationRouteImport.update({
+    id: '/ai-business-automation',
+    path: '/ai-business-automation',
+    getParentRoute: () => ServicesRoute,
+  } as any)
 const SolutionsIndexRoute = SolutionsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -173,6 +182,18 @@ const AdminPagesNewRoute = AdminPagesNewRouteImport.update({
   path: '/pages/new',
   getParentRoute: () => AdminRoute,
 } as any)
+const ServicesAiBusinessAutomationIndexRoute =
+  ServicesAiBusinessAutomationIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ServicesAiBusinessAutomationRoute,
+  } as any)
+const ServicesAiBusinessAutomationAiSlugRoute =
+  ServicesAiBusinessAutomationAiSlugRouteImport.update({
+    id: '/$aiSlug',
+    path: '/$aiSlug',
+    getParentRoute: () => ServicesAiBusinessAutomationRoute,
+  } as any)
 const AdminPagesPageIdBuilderRoute = AdminPagesPageIdBuilderRouteImport.update({
   id: '/pages/$pageId/builder',
   path: '/pages/$pageId/builder',
@@ -199,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/services/ai-business-automation': typeof ServicesAiBusinessAutomationRouteWithChildren
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
@@ -207,6 +229,8 @@ export interface FileRoutesByFullPath {
   '/solutions/': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
   '/admin/pages/new': typeof AdminPagesNewRoute
+  '/services/ai-business-automation/$aiSlug': typeof ServicesAiBusinessAutomationAiSlugRoute
+  '/services/ai-business-automation/': typeof ServicesAiBusinessAutomationIndexRoute
   '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
 }
 export interface FileRoutesByTo {
@@ -232,6 +256,8 @@ export interface FileRoutesByTo {
   '/solutions': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
   '/admin/pages/new': typeof AdminPagesNewRoute
+  '/services/ai-business-automation/$aiSlug': typeof ServicesAiBusinessAutomationAiSlugRoute
+  '/services/ai-business-automation': typeof ServicesAiBusinessAutomationIndexRoute
   '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
 }
 export interface FileRoutesById {
@@ -255,6 +281,7 @@ export interface FileRoutesById {
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
+  '/services/ai-business-automation': typeof ServicesAiBusinessAutomationRouteWithChildren
   '/solutions/$slug': typeof SolutionsSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
@@ -263,6 +290,8 @@ export interface FileRoutesById {
   '/solutions/': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
   '/admin/pages/new': typeof AdminPagesNewRoute
+  '/services/ai-business-automation/$aiSlug': typeof ServicesAiBusinessAutomationAiSlugRoute
+  '/services/ai-business-automation/': typeof ServicesAiBusinessAutomationIndexRoute
   '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
 }
 export interface FileRouteTypes {
@@ -287,6 +316,7 @@ export interface FileRouteTypes {
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
+    | '/services/ai-business-automation'
     | '/solutions/$slug'
     | '/admin/'
     | '/case-studies/'
@@ -295,6 +325,8 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/admin/chatbot/$tab'
     | '/admin/pages/new'
+    | '/services/ai-business-automation/$aiSlug'
+    | '/services/ai-business-automation/'
     | '/admin/pages/$pageId/builder'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -320,6 +352,8 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/admin/chatbot/$tab'
     | '/admin/pages/new'
+    | '/services/ai-business-automation/$aiSlug'
+    | '/services/ai-business-automation'
     | '/admin/pages/$pageId/builder'
   id:
     | '__root__'
@@ -342,6 +376,7 @@ export interface FileRouteTypes {
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
+    | '/services/ai-business-automation'
     | '/solutions/$slug'
     | '/admin/'
     | '/case-studies/'
@@ -350,6 +385,8 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/admin/chatbot/$tab'
     | '/admin/pages/new'
+    | '/services/ai-business-automation/$aiSlug'
+    | '/services/ai-business-automation/'
     | '/admin/pages/$pageId/builder'
   fileRoutesById: FileRoutesById
 }
@@ -532,6 +569,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesSlugRouteImport
       parentRoute: typeof ServicesRoute
     }
+    '/services/ai-business-automation': {
+      id: '/services/ai-business-automation'
+      path: '/ai-business-automation'
+      fullPath: '/services/ai-business-automation'
+      preLoaderRoute: typeof ServicesAiBusinessAutomationRouteImport
+      parentRoute: typeof ServicesRoute
+    }
     '/solutions/': {
       id: '/solutions/'
       path: '/'
@@ -559,6 +603,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/pages/new'
       preLoaderRoute: typeof AdminPagesNewRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/services/ai-business-automation/': {
+      id: '/services/ai-business-automation/'
+      path: '/'
+      fullPath: '/services/ai-business-automation/'
+      preLoaderRoute: typeof ServicesAiBusinessAutomationIndexRouteImport
+      parentRoute: typeof ServicesAiBusinessAutomationRoute
+    }
+    '/services/ai-business-automation/$aiSlug': {
+      id: '/services/ai-business-automation/$aiSlug'
+      path: '/$aiSlug'
+      fullPath: '/services/ai-business-automation/$aiSlug'
+      preLoaderRoute: typeof ServicesAiBusinessAutomationAiSlugRouteImport
+      parentRoute: typeof ServicesAiBusinessAutomationRoute
     }
     '/admin/pages/$pageId/builder': {
       id: '/admin/pages/$pageId/builder'
@@ -630,13 +688,34 @@ const InsightsRouteWithChildren = InsightsRoute._addFileChildren(
   InsightsRouteChildren,
 )
 
+interface ServicesAiBusinessAutomationRouteChildren {
+  ServicesAiBusinessAutomationAiSlugRoute: typeof ServicesAiBusinessAutomationAiSlugRoute
+  ServicesAiBusinessAutomationIndexRoute: typeof ServicesAiBusinessAutomationIndexRoute
+}
+
+const ServicesAiBusinessAutomationRouteChildren: ServicesAiBusinessAutomationRouteChildren =
+  {
+    ServicesAiBusinessAutomationAiSlugRoute:
+      ServicesAiBusinessAutomationAiSlugRoute,
+    ServicesAiBusinessAutomationIndexRoute:
+      ServicesAiBusinessAutomationIndexRoute,
+  }
+
+const ServicesAiBusinessAutomationRouteWithChildren =
+  ServicesAiBusinessAutomationRoute._addFileChildren(
+    ServicesAiBusinessAutomationRouteChildren,
+  )
+
 interface ServicesRouteChildren {
   ServicesSlugRoute: typeof ServicesSlugRoute
+  ServicesAiBusinessAutomationRoute: typeof ServicesAiBusinessAutomationRouteWithChildren
   ServicesIndexRoute: typeof ServicesIndexRoute
 }
 
 const ServicesRouteChildren: ServicesRouteChildren = {
   ServicesSlugRoute: ServicesSlugRoute,
+  ServicesAiBusinessAutomationRoute:
+    ServicesAiBusinessAutomationRouteWithChildren,
   ServicesIndexRoute: ServicesIndexRoute,
 }
 

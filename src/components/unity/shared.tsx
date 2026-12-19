@@ -7,6 +7,12 @@ import {
   Cloud,
   Layers3,
   Headset,
+  Workflow,
+  BrainCircuit,
+  FileScan,
+  Network,
+  Sparkles,
+  Activity,
 } from "lucide-react";
 import type { ReactNode } from "react";
 export function LogoMark({
@@ -65,6 +71,12 @@ export function ServiceIcon({ name, size = 28 }: { name: string; size?: number }
         cloud: Cloud,
         layers: Layers3,
         support: Headset,
+        workflow: Workflow,
+        brain: BrainCircuit,
+        fileText: FileScan,
+        network: Network,
+        sparkles: Sparkles,
+        activity: Activity,
       } as Record<string, typeof Database>
     )[name] ?? Database;
   return <Icon size={size} strokeWidth={1.65} />;
