@@ -99,6 +99,7 @@ rollback_on_error() {
   if [ -n "${PREVIOUS_IMAGE}" ]; then
     echo "[deploy] Restoring previous application image: ${PREVIOUS_IMAGE}" >&2
     UNITY_IMAGE="${PREVIOUS_IMAGE}" "${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" up -d web email-worker
+    "${DOCKER_BIN}" exec unity-nginx nginx -s reload >/dev/null 2>&1 || true
   fi
   exit 1
 }
@@ -148,7 +149,7 @@ if [ ! -f "${CERT_FULLCHAIN}" ] || [ ! -f "${CERT_PRIVKEY}" ]; then
   trap 'rc=$?; echo "[deploy] ERROR: command failed at line ${LINENO} (exit=${rc}): ${BASH_COMMAND}" >&2' ERR
 fi
 
-"${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" up -d nginx
+"${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" up -d --force-recreate nginx
 "${CURL_BIN}" -fsS --retry 12 --retry-delay 3 "${PUBLIC_URL}/api/health/live" >/dev/null || rollback_on_error
 "${CURL_BIN}" -fsS --retry 12 --retry-delay 3 "${PUBLIC_URL}/api/health/ready" >/dev/null || rollback_on_error
 "${CURL_BIN}" -fsS --max-time 10 "${PUBLIC_URL}/" >/dev/null || rollback_on_error
