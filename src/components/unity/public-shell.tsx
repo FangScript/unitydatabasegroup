@@ -19,7 +19,6 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";
 import { services, solutions } from "@/lib/demo-data";
-import { trackPageViewFn } from "@/lib/cms";
 
 const LazyChatPanel = lazy(() => import("./chat-panel").then((m) => ({ default: m.ChatPanel })));
 
@@ -33,7 +32,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated || isAdmin) return;
-    void trackPageViewFn({ data: { path: pathname } }).catch(() => {});
+    void fetch("/api/public/page-view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: pathname }),
+      keepalive: true,
+    }).catch(() => {});
   }, [hydrated, isAdmin, pathname]);
 
   if (isAdmin) return children;

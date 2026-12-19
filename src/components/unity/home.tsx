@@ -19,8 +19,13 @@ import { ConsultationBanner, SectionLabel, ServiceIcon } from "./shared";
 import { DemoImage, getResponsiveImageProps, images, serviceAssets } from "./media";
 import { HeroMotion, Reveal } from "./visual-motion";
 import { caseStudyDetails, isHtmlContent, services, stripHtml } from "@/lib/demo-data";
-import { getPublishedPageTreeFn } from "@/lib/cms";
 import type { ReusableBlockMap } from "./builder-renderer";
+import type { BuilderDocument, BuilderNode } from "@/lib/builder/types";
+
+type BuilderHomePayload = {
+  tree: BuilderDocument;
+  reusableBlocks: { id: string; name: string; tree: BuilderNode }[];
+} | null;
 
 const LazyPageTreeRenderer = lazy(() =>
   import("./builder-renderer").then((m) => ({ default: m.PageTreeRenderer })),
@@ -151,12 +156,12 @@ export function Counter({ value, suffix }: { value: number; suffix: string }) {
 export function HomePage() {
   const { collections, siteSettings } = useDemo();
   const [testimonial, setTestimonial] = useState(0);
-  const [builderHome, setBuilderHome] =
-    useState<Awaited<ReturnType<typeof getPublishedPageTreeFn>>>(null);
+  const [builderHome, setBuilderHome] = useState<BuilderHomePayload>(null);
 
   useEffect(() => {
-    void getPublishedPageTreeFn({ data: { slug: "/" } })
-      .then((res) => {
+    void fetch("/api/public/page-tree?slug=%2F")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res: BuilderHomePayload) => {
         if (res?.tree && res.tree.children.length > 0) {
           setBuilderHome(res);
         }

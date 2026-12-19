@@ -305,6 +305,129 @@ export default {
       if (request.method === "GET" && url.pathname === "/api/cms/events") {
         return await handleCmsEventsStream(request);
       }
+      if (request.method === "GET" && url.pathname === "/api/public/cms-state") {
+        const isDevLocal =
+          process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+        if (isDevLocal) {
+          const { readDevCollections, readDevSiteSettings, verifyDevSession } =
+            await import("./lib/dev-local-store.server");
+          const adminEmail = verifyDevSession(
+            readCookieFromHeader(request.headers.get("cookie"), "unity_admin_session"),
+          );
+          const [collections, siteSettings] = await Promise.all([
+            readDevCollections(),
+            readDevSiteSettings(),
+          ]);
+          return Response.json(
+            {
+              collections,
+              siteSettings,
+              loggedIn: Boolean(adminEmail),
+              adminEmail,
+              adminRole: adminEmail ? "Super Admin" : null,
+            },
+            {
+              headers: {
+                "Cache-Control": adminEmail
+                  ? "private, no-store"
+                  : "public, max-age=30, stale-while-revalidate=60",
+              },
+            },
+          );
+        }
+        const [{ verifySession }, { readAllCollections }, { getSiteSettings }] = await Promise.all([
+          import("./db/repositories/auth.repository"),
+          import("./db/repositories/cms.repository"),
+          import("./db/repositories/settings.repository"),
+        ]);
+        const token = readCookieFromHeader(request.headers.get("cookie"), "unity_admin_session");
+        const session = await verifySession(token);
+        const isAdmin = Boolean(session);
+        const [collections, siteSettings] = await Promise.all([
+          readAllCollections({ includeUnpublished: isAdmin, includePrivate: isAdmin }),
+          getSiteSettings(),
+        ]);
+        return Response.json(
+          {
+            collections,
+            siteSettings,
+            loggedIn: isAdmin,
+            adminEmail: session?.email ?? null,
+            adminRole: session?.role ?? null,
+          },
+          {
+            headers: {
+              "Cache-Control": isAdmin
+                ? "private, no-store"
+                : "public, max-age=30, stale-while-revalidate=60",
+              Vary: "Cookie",
+            },
+          },
+        );
+      }
+      if (request.method === "GET" && url.pathname === "/api/public/page-tree") {
+        const slug = (url.searchParams.get("slug") || "/").slice(0, 200);
+        const isDevLocal =
+          process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+        if (isDevLocal) {
+          const { getDevPublishedPageTree } = await import("./lib/dev-local-store.server");
+          const data = await getDevPublishedPageTree(slug);
+          return Response.json(data, {
+            headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" },
+          });
+        }
+        const { getPublishedPageDocumentBySlug, listAllReusableBlocks } =
+          await import("./db/repositories/builder.repository");
+        const [res, reusableBlocks] = await Promise.all([
+          getPublishedPageDocumentBySlug(slug),
+          listAllReusableBlocks(),
+        ]);
+        if (!res) {
+          return Response.json(null, {
+            headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" },
+          });
+        }
+        return Response.json(
+          {
+            page: {
+              id: res.page.id,
+              slug: res.page.slug,
+              title: res.page.title,
+              seoTitle: res.page.seoTitle,
+              seoDescription: res.page.seoDescription,
+              canonicalUrl: res.page.canonicalUrl,
+              ogImage: res.page.ogImage,
+              robots: res.page.robots,
+            },
+            tree: res.tree,
+            reusableBlocks: reusableBlocks.map((b) => ({ id: b.id, name: b.name, tree: b.tree })),
+          },
+          {
+            headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" },
+          },
+        );
+      }
+      if (request.method === "POST" && url.pathname === "/api/public/page-view") {
+        let viewPath = "/";
+        try {
+          const body = (await request.json()) as { path?: unknown };
+          if (typeof body?.path === "string" && body.path.startsWith("/")) {
+            viewPath = body.path.slice(0, 200);
+          }
+        } catch {
+          // ignore malformed beacon body
+        }
+        const isDevLocal =
+          process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+        if (isDevLocal) {
+          const { recordDevPageView } = await import("./lib/dev-local-store.server");
+          await recordDevPageView(viewPath).catch(() => {});
+        } else {
+          const { recordPageView } = await import("./db/repositories/analytics.repository");
+          await recordPageView(viewPath).catch(() => {});
+        }
+        return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+      }
       if (request.method === "GET" && url.pathname.startsWith("/api/resumes/")) {
         return await handlePrivateResume(request, url.pathname);
       }
