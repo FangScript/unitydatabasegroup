@@ -94,8 +94,9 @@ else
 fi
 
 rollback_on_error() {
-  echo "[deploy] ERROR: Rollout failed. Capturing web logs..." >&2
+  echo "[deploy] ERROR: Rollout failed. Capturing web and nginx logs..." >&2
   "${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" logs --tail=80 web || true
+  "${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" logs --tail=50 nginx || true
   if [ -n "${PREVIOUS_IMAGE}" ]; then
     echo "[deploy] Restoring previous application image: ${PREVIOUS_IMAGE}" >&2
     UNITY_IMAGE="${PREVIOUS_IMAGE}" "${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" up -d web email-worker
@@ -150,9 +151,11 @@ if [ ! -f "${CERT_FULLCHAIN}" ] || [ ! -f "${CERT_PRIVKEY}" ]; then
 fi
 
 "${DOCKER_BIN}" "${COMPOSE_ARGS[@]}" up -d --force-recreate nginx
-"${CURL_BIN}" -fsS --retry 12 --retry-delay 3 "${PUBLIC_URL}/api/health/live" >/dev/null || rollback_on_error
-"${CURL_BIN}" -fsS --retry 12 --retry-delay 3 "${PUBLIC_URL}/api/health/ready" >/dev/null || rollback_on_error
-"${CURL_BIN}" -fsS --max-time 10 "${PUBLIC_URL}/" >/dev/null || rollback_on_error
+sleep 2
+"${DOCKER_BIN}" exec unity-nginx nginx -t || rollback_on_error
+"${CURL_BIN}" -fsS --retry 15 --retry-delay 2 --retry-connrefused --retry-all-errors "${PUBLIC_URL}/api/health/live" >/dev/null || rollback_on_error
+"${CURL_BIN}" -fsS --retry 15 --retry-delay 2 --retry-connrefused --retry-all-errors "${PUBLIC_URL}/api/health/ready" >/dev/null || rollback_on_error
+"${CURL_BIN}" -fsS --retry 5 --retry-delay 2 --retry-connrefused --max-time 10 "${PUBLIC_URL}/" >/dev/null || rollback_on_error
 
 echo "${TARGET_IMAGE}" > .data/current-image
 printf '{"ts":"%s","image":"%s","rollback":%s}\n' \
