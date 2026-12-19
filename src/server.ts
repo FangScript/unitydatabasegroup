@@ -74,15 +74,34 @@ function readCookieFromHeader(cookieHeader: string | null, name: string): string
   return undefined;
 }
 
-async function isAuthorizedSseClient(request: Request): Promise<boolean> {
+function safeDecodeURIComponent(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeDispositionFilename(name: string): string {
+  return name.replace(/[\r\n"\\]/g, "_").slice(0, 180) || "file";
+}
+
+async function getAuthorizedSession(
+  request: Request,
+): Promise<{ userId: string; email: string; role: string } | null> {
   const token = readCookieFromHeader(request.headers.get("cookie"), "unity_admin_session");
-  if (!token) return false;
+  if (!token) return null;
   if (process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim()) {
     const { verifyDevSession } = await import("./lib/dev-local-store.server");
-    return Boolean(verifyDevSession(token));
+    const email = verifyDevSession(token);
+    return email ? { userId: "dev-admin", email, role: "Super Admin" } : null;
   }
   const { verifySession } = await import("./db/repositories/auth.repository");
-  return Boolean(await verifySession(token));
+  return await verifySession(token);
+}
+
+async function isAuthorizedSseClient(request: Request): Promise<boolean> {
+  return Boolean(await getAuthorizedSession(request));
 }
 
 async function handleCmsEventsStream(request: Request): Promise<Response> {
@@ -183,13 +202,18 @@ async function handleHealthReady(): Promise<Response> {
 }
 
 async function handlePrivateResume(request: Request, pathname: string): Promise<Response> {
-  const authorized = await isAuthorizedSseClient(request);
-  if (!authorized) {
+  const session = await getAuthorizedSession(request);
+  if (!session) {
     return new Response("Unauthorized", { status: 401 });
+  }
+  const { hasPermission } = await import("./lib/rbac");
+  if (!hasPermission(session.role, "leads:read")) {
+    return new Response("Forbidden", { status: 403 });
   }
   const prefix = pathname.startsWith("/api/resumes/") ? "/api/resumes/" : "/api/media/";
   const rawName = pathname.slice(prefix.length);
-  const decoded = decodeURIComponent(rawName);
+  const decoded = safeDecodeURIComponent(rawName);
+  if (!decoded) return new Response("Bad Request", { status: 400 });
   const safeName = path.basename(decoded);
   if (!safeName || safeName !== decoded) {
     return new Response("Not found", { status: 404 });
@@ -202,7 +226,8 @@ async function handlePrivateResume(request: Request, pathname: string): Promise<
       return new Response(data, {
         headers: {
           "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
-          "Content-Disposition": `inline; filename="${safeName.replace(/"/g, "")}"`,
+          "Content-Disposition": `inline; filename="${sanitizeDispositionFilename(safeName)}"`,
+          "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, no-store",
         },
       });
@@ -214,11 +239,17 @@ async function handlePrivateResume(request: Request, pathname: string): Promise<
 }
 
 async function handlePrivateEmailAttachment(request: Request, pathname: string): Promise<Response> {
-  const authorized = await isAuthorizedSseClient(request);
-  if (!authorized) {
+  const session = await getAuthorizedSession(request);
+  if (!session) {
     return new Response("Unauthorized", { status: 401 });
   }
-  const attachmentId = decodeURIComponent(pathname.slice("/api/email-attachments/".length)).trim();
+  const { hasPermission } = await import("./lib/rbac");
+  if (!hasPermission(session.role, "email:read")) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const decodedId = safeDecodeURIComponent(pathname.slice("/api/email-attachments/".length));
+  if (!decodedId) return new Response("Bad Request", { status: 400 });
+  const attachmentId = decodedId.trim();
   if (!attachmentId || attachmentId.includes("/")) {
     return new Response("Not found", { status: 404 });
   }
@@ -231,7 +262,7 @@ async function handlePrivateEmailAttachment(request: Request, pathname: string):
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": meta.mimeType || "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${meta.originalFilename.replace(/"/g, "")}"`,
+        "Content-Disposition": `attachment; filename="${sanitizeDispositionFilename(meta.originalFilename)}"`,
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
       },
@@ -243,7 +274,8 @@ async function handlePrivateEmailAttachment(request: Request, pathname: string):
 
 async function handleUploadedMedia(request: Request, pathname: string): Promise<Response> {
   const rawName = pathname.slice("/api/media/".length);
-  const decoded = decodeURIComponent(rawName);
+  const decoded = safeDecodeURIComponent(rawName);
+  if (!decoded) return new Response("Bad Request", { status: 400 });
   const safeName = path.basename(decoded);
   if (!safeName || safeName !== decoded) {
     return new Response("Not found", { status: 404 });
@@ -255,12 +287,15 @@ async function handleUploadedMedia(request: Request, pathname: string): Promise<
   try {
     const data = await readFile(filePath);
     const ext = path.extname(safeName).toLowerCase();
-    return new Response(data, {
-      headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
-    });
+    const headers: Record<string, string> = {
+      "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    };
+    if (ext === ".svg") {
+      headers["Content-Security-Policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+    }
+    return new Response(data, { headers });
   } catch {
     return new Response("Not found", { status: 404 });
   }
