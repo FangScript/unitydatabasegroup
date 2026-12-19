@@ -8,6 +8,8 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "vite"
+      - dependency-name: "rolldown"
     groups:
       npm-minor-and-patch:
         update-types:
@@ -22,6 +24,8 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "vite"
+      - dependency-name: "rolldown"
     groups:
       actions-updates:
         update-types:
