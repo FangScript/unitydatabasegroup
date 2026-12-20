@@ -36,7 +36,8 @@ import {
   isHtmlContent,
   type DemoRecord,
 } from "@/lib/demo-data";
-import { submitJobApplicationFn } from "@/lib/cms";
+import { submitJobApplicationFn, submitTrainingCertificateFn } from "@/lib/cms";
+import { CertificateCard } from "./certificate-card";
 import { toast } from "sonner";
 import { Reveal } from "./visual-motion";
 function usePageRecord(slug: string) {
@@ -1189,6 +1190,295 @@ export function CareersPage() {
                 </Dialog.Close>
                 <button type="submit" className="button" disabled={submitting}>
                   {submitting ? "Submitting..." : "Submit Application"}
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <ConsultationBanner />
+    </>
+  );
+}
+
+export function TrainingPage() {
+  const { collections, siteSettings, refreshCmsState } = useDemo();
+  const [query, setQuery] = useState("");
+  const [track, setTrack] = useState("All");
+  const [selectedCourse, setSelectedCourse] = useState<DemoRecord | null>(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedCert, setSubmittedCert] = useState<DemoRecord | null>(null);
+  const [lookupQuery, setLookupQuery] = useState("");
+
+  const courses = collections.trainings ?? [];
+  const tracks = ["All", ...new Set(courses.map((c) => c.category).filter(Boolean))];
+  const visible = filterRecords(courses, query, "Published", track);
+  const issuedCerts = (collections.certificates ?? []).filter((c) => c.status === "Issued");
+
+  const matchedCert = lookupQuery.trim()
+    ? issuedCerts.find(
+        (c) =>
+          c.category.toLowerCase() === lookupQuery.trim().toLowerCase() ||
+          c.email.toLowerCase() === lookupQuery.trim().toLowerCase(),
+      )
+    : null;
+
+  async function handleEnrollSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedCourse) return;
+    const err = validateInquiry(name, email, notes || selectedCourse.title);
+    if (err) {
+      toast.error(err);
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await submitTrainingCertificateFn({
+        data: {
+          courseId: selectedCourse.id,
+          courseTitle: selectedCourse.title,
+          name: name.trim(),
+          email: email.trim(),
+          notes: notes.trim(),
+        },
+      });
+      await refreshCmsState();
+      setSubmittedCert(res.certificate);
+      setSelectedCourse(null);
+      setName("");
+      setEmail("");
+      setNotes("");
+      toast.success("Enrollment & certificate request submitted!");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not submit request.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <>
+      <PageIntro
+        label="UNITY ACADEMY · TRAINING & CERTIFICATIONS"
+        title="Hands-on database & cloud training."
+        description="Upskill your engineering team with practical courses led by our architects. Every completed course awards an official Unity Database Group certificate."
+      />
+      <section className="container page-section">
+        {submittedCert && (
+          <div className="form-success" style={{ marginBottom: "2rem" }}>
+            <CheckCircle2 size={34} />
+            <h2>Enrollment &amp; Certificate Request Received</h2>
+            <p>
+              Thank you, <strong>{submittedCert.title}</strong>! Your request for{" "}
+              <strong>{submittedCert.subtitle}</strong> (Reference ID:{" "}
+              <code>{submittedCert.category}</code>) is now with our training team. Once your
+              course completion is verified, your certificate will be issued.
+            </p>
+          </div>
+        )}
+        <div className="listing-toolbar">
+          <div className="filter-tabs">
+            {tracks.map((t) => (
+              <button
+                key={t}
+                className={track === t ? "active" : ""}
+                onClick={() => setTrack(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <label className="search-field">
+            <Search size={17} />
+            <input
+              aria-label="Search training courses"
+              placeholder="Search courses…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="article-grid">
+          {visible.map((course) => (
+            <article className="article-card" key={course.id}>
+              {course.image && <DemoImage name={course.image} alt={course.title} />}
+              <div>
+                <span className="case-tag">{course.category || "Training"}</span>
+                <span className="demo-note article-note">
+                  {course.subtitle || "Self-Paced"} {course.role ? `· ${course.role}` : ""}
+                </span>
+                <h2>{course.title}</h2>
+                {isHtmlContent(course.content) ? (
+                  <div className="rich-content" dangerouslySetInnerHTML={{ __html: course.content }} />
+                ) : (
+                  <p>{course.content}</p>
+                )}
+                <button
+                  type="button"
+                  className="button"
+                  style={{ marginTop: "1rem" }}
+                  onClick={() => {
+                    setSelectedCourse(course);
+                    setSubmittedCert(null);
+                  }}
+                >
+                  Enroll / Request Certificate <ArrowUpRight size={16} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+        {visible.length === 0 && (
+          <div className="empty-filter">
+            <p>No training courses match your filter.</p>
+            <button
+              className="button button-outline"
+              onClick={() => {
+                setQuery("");
+                setTrack("All");
+              }}
+            >
+              Show All Courses
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="container page-section" style={{ paddingTop: 0 }}>
+        <div className="section-heading">
+          <div>
+            <SectionLabel>OFFICIAL CREDENTIAL</SectionLabel>
+            <h2>Course Completion Certificate</h2>
+          </div>
+          <p>
+            Graduates receive a verifiable certificate upon completing coursework and labs. Already
+            completed a course? Enter your Certificate ID or email below to view and print yours.
+          </p>
+        </div>
+        <div
+          style={{
+            display: "grid",
+            gap: "2rem",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            alignItems: "start",
+          }}
+        >
+          <div>
+            <CertificateCard
+              template={siteSettings.certificateTemplate}
+              recipientName={matchedCert?.title || "Alex Morgan"}
+              courseTitle={
+                matchedCert?.subtitle ||
+                courses[0]?.title ||
+                "PostgreSQL High Availability & Performance Mastery"
+              }
+              certificateCode={matchedCert?.category || "UDG-CERT-2026-101"}
+              issuedDate={matchedCert?.date || "Dec 10, 2026"}
+            />
+          </div>
+          <div className="contact-form-card" style={{ padding: "1.75rem" }}>
+            <h3 style={{ marginTop: 0 }}>Verify or Download Your Certificate</h3>
+            <p style={{ opacity: 0.8 }}>
+              Enter your Certificate ID (e.g. <code>UDG-CERT-2026-101</code>) or the email address
+              you enrolled with.
+            </p>
+            <label className="search-field" style={{ width: "100%", marginBottom: "1rem" }}>
+              <Search size={17} />
+              <input
+                aria-label="Certificate ID or Email"
+                placeholder="Certificate ID or Email…"
+                value={lookupQuery}
+                onChange={(e) => setLookupQuery(e.target.value)}
+              />
+            </label>
+            {lookupQuery.trim() ? (
+              matchedCert ? (
+                <div>
+                  <p className="settings-saved" style={{ marginBottom: "1rem" }}>
+                    <Check size={16} />
+                    Verified: <strong>{matchedCert.title}</strong> — {matchedCert.subtitle}
+                  </p>
+                  <button type="button" className="button" onClick={() => window.print()}>
+                    Print / Save PDF Certificate
+                  </button>
+                </div>
+              ) : (
+                <p className="demo-note">
+                  No issued certificate matched "{lookupQuery.trim()}" yet.
+                </p>
+              )
+            ) : (
+              <p className="demo-note">
+                Showing sample certificate preview. Issued certificates appear here once approved in
+                Admin.
+              </p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <Dialog.Root
+        open={!!selectedCourse}
+        onOpenChange={(open) => {
+          if (!open) setSelectedCourse(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content className="modal-content">
+            <div className="modal-heading">
+              <div>
+                <Dialog.Title>Enroll: {selectedCourse?.title}</Dialog.Title>
+                <Dialog.Description>
+                  {selectedCourse?.category} · {selectedCourse?.subtitle}
+                </Dialog.Description>
+              </div>
+              <Dialog.Close className="icon-button" aria-label="Close enrollment form">
+                ×
+              </Dialog.Close>
+            </div>
+            <form className="editor-form" onSubmit={handleEnrollSubmit}>
+              <div className="form-grid">
+                <label>
+                  Full Name (for Certificate) *
+                  <input
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Alex Morgan"
+                  />
+                </label>
+                <label>
+                  Email Address *
+                  <input
+                    required
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="alex@example.com"
+                  />
+                </label>
+                <label className="span-full">
+                  Training Goals / Completion Notes (Optional)
+                  <textarea
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Share your team goals or indicate you are requesting your completion certificate..."
+                  />
+                </label>
+              </div>
+              <div className="modal-footer">
+                <Dialog.Close asChild>
+                  <button type="button" className="button button-outline">
+                    Cancel
+                  </button>
+                </Dialog.Close>
+                <button type="submit" className="button" disabled={submitting}>
+                  {submitting ? "Submitting..." : "Submit Request"}
                 </button>
               </div>
             </form>

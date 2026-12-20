@@ -932,6 +932,57 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
     };
   });
 
+export const submitTrainingCertificateFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      courseId: string;
+      courseTitle: string;
+      name: string;
+      email: string;
+      notes?: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const err = validateInquiry(data.name, data.email, data.notes || data.courseTitle);
+    if (err) throw new Error(err);
+    if (!data.courseTitle.trim()) throw new Error("Please select a training course.");
+
+    const certId = `cert-${Date.now()}`;
+    const certCode = `UDG-CERT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+    const certRecord = record(certId, data.name.trim(), {
+      email: data.email.trim(),
+      subtitle: data.courseTitle.trim(),
+      role: data.courseId.trim(),
+      category: certCode,
+      status: "Pending",
+      content: (data.notes ?? "").trim() || "Course enrollment & certificate request.",
+      date: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    });
+
+    if (isDevLocalMode()) {
+      const { upsertDevRecord } = await import("./dev-local-store.server");
+      await upsertDevRecord("certificates", certRecord);
+    } else {
+      const { saveChatbotLead } = await import("../db/repositories/chatbot.repository");
+      await saveChatbotLead({
+        name: data.name.trim(),
+        email: data.email.trim(),
+        phone: "",
+        company: `Certificate ID: ${certCode}`,
+        serviceInterest: `Training Certificate: ${data.courseTitle.trim()}`,
+        message: certRecord.content,
+        consentGiven: true,
+      });
+    }
+
+    await emitUpdate("lead.created");
+    return { ok: true, certificate: certRecord };
+  });
+
 export const aiShortlistApplicationsFn = createServerFn({ method: "POST" }).handler(async () => {
   await requireAdminSession("leads:write");
   const { readFile } = await import("node:fs/promises");

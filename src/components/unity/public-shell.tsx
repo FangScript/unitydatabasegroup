@@ -6,18 +6,13 @@ import {
   Mail,
   MapPin,
   Phone,
-  Linkedin,
-  Github,
-  Youtube,
-  Instagram,
-  Facebook,
-  Globe2,
   MessageCircle,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";
 import { ServicesMegaMenu } from "./services-mega-menu";
+import { SocialIcon } from "./social-icons";
 
 const LazyChatPanel = lazy(() => import("./chat-panel").then((m) => ({ default: m.ChatPanel })));
 
@@ -79,6 +74,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
               About
             </Link>
             <Link
+              to="/training"
+              activeProps={{ className: "active" }}
+              onClick={() => setMobile(false)}
+            >
+              Training
+            </Link>
+            <Link
               to="/careers"
               activeProps={{ className: "active" }}
               onClick={() => setMobile(false)}
@@ -128,6 +130,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <div>
             <h3>Company</h3>
             <Link to="/about">About Us</Link>
+            <Link to="/training">Training</Link>
             <Link to="/careers">Careers</Link>
             <Link to="/insights">Insights & Resources</Link>
             <Link to="/contact">Contact</Link>
@@ -159,28 +162,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
               const links = (siteSettings.socialLinks ?? []).filter(
                 (l) => l.label.trim() && /^https?:\/\//i.test(l.url.trim()),
               );
-              const renderIcon = (label: string) => {
-                const lbl = label.toLowerCase();
-                if (lbl.includes("linkedin")) return <Linkedin size={17} />;
-                if (lbl.includes("twitter") || lbl === "x" || lbl.includes("x (")) {
-                  return (
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="15"
-                      height="15"
-                      fill="currentColor"
-                      aria-hidden="true"
-                    >
-                      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                    </svg>
-                  );
-                }
-                if (lbl.includes("github")) return <Github size={17} />;
-                if (lbl.includes("youtube")) return <Youtube size={17} />;
-                if (lbl.includes("instagram")) return <Instagram size={17} />;
-                if (lbl.includes("facebook")) return <Facebook size={17} />;
-                return <Globe2 size={17} />;
-              };
               return links.length > 0 ? (
                 <div className="social-links">
                   {links.map((item, i) => (
@@ -193,7 +174,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                       aria-label={`Unity Database Group on ${item.label}`}
                       title={item.label}
                     >
-                      {renderIcon(item.label)}
+                      <SocialIcon label={item.label} icon={item.icon} />
                     </a>
                   ))}
                 </div>

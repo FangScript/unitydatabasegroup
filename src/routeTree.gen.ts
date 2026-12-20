@@ -22,6 +22,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TrainingRouteImport } from './routes/training'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSectionRouteImport } from './routes/admin.$section'
 import { Route as AdminChatbotRouteImport } from './routes/admin.chatbot'
@@ -104,6 +105,11 @@ const SolutionsRoute = SolutionsRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrainingRoute = TrainingRouteImport.update({
+  id: '/training',
+  path: '/training',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -214,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/services': typeof ServicesRouteWithChildren
   '/solutions': typeof SolutionsRouteWithChildren
   '/terms': typeof TermsRoute
+  '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
   '/admin/email': typeof AdminEmailRoute
@@ -242,6 +249,7 @@ export interface FileRoutesByTo {
   '/how-we-work': typeof HowWeWorkRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
   '/admin/email': typeof AdminEmailRoute
@@ -275,6 +283,7 @@ export interface FileRoutesById {
   '/services': typeof ServicesRouteWithChildren
   '/solutions': typeof SolutionsRouteWithChildren
   '/terms': typeof TermsRoute
+  '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
   '/admin/email': typeof AdminEmailRoute
@@ -310,6 +319,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/solutions'
     | '/terms'
+    | '/training'
     | '/admin/$section'
     | '/admin/chatbot'
     | '/admin/email'
@@ -338,6 +348,7 @@ export interface FileRouteTypes {
     | '/how-we-work'
     | '/privacy'
     | '/terms'
+    | '/training'
     | '/admin/$section'
     | '/admin/chatbot'
     | '/admin/email'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/solutions'
     | '/terms'
+    | '/training'
     | '/admin/$section'
     | '/admin/chatbot'
     | '/admin/email'
@@ -404,6 +416,7 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRouteWithChildren
   SolutionsRoute: typeof SolutionsRouteWithChildren
   TermsRoute: typeof TermsRoute
+  TrainingRoute: typeof TrainingRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -497,6 +510,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/training': {
+      id: '/training'
+      path: '/training'
+      fullPath: '/training'
+      preLoaderRoute: typeof TrainingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -751,6 +771,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRouteWithChildren,
   SolutionsRoute: SolutionsRouteWithChildren,
   TermsRoute: TermsRoute,
+  TrainingRoute: TrainingRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

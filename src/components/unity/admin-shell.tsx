@@ -22,6 +22,8 @@ import {
   LogOut,
   X,
   ShieldCheck,
+  GraduationCap,
+  Award,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useDemo } from "./demo-context";
@@ -37,6 +39,8 @@ export const adminItems = [
   { section: "blog-posts", title: "Blog Posts", Icon: FileText },
   { section: "careers", title: "Careers", Icon: BriefcaseBusiness },
   { section: "applications", title: "Job Applications", Icon: ContactRound },
+  { section: "trainings", title: "Training", Icon: GraduationCap },
+  { section: "certificates", title: "Certificates", Icon: Award },
   { section: "media", title: "Media Library", Icon: Images },
   { section: "knowledge", title: "Chatbot Knowledge", Icon: Bot },
   { section: "email", title: "Email Management", Icon: Mail },

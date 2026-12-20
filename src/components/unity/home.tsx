@@ -531,6 +531,39 @@ export function HomePage() {
           )}
         </div>
       </section>
+      <section className="container page-section" aria-labelledby="home-training-heading">
+        <div className="section-heading">
+          <div>
+            <SectionLabel>UNITY ACADEMY · TRAINING &amp; CERTIFICATIONS</SectionLabel>
+            <h2 id="home-training-heading">Hands-on courses with official certificates.</h2>
+          </div>
+          <p>
+            Equip your engineers with practical database, cloud, and analytics training—and earn a
+            verifiable Unity completion certificate after each course.
+          </p>
+        </div>
+        <div className="services-grid">
+          {(collections.trainings ?? [])
+            .filter((t) => t.status === "Published")
+            .slice(0, 3)
+            .map((course) => (
+              <article className="service-card" key={course.id}>
+                <span className="case-tag">{course.category || "Training"}</span>
+                <h3>{course.title}</h3>
+                <p className="demo-note">{course.subtitle}</p>
+                <p>{course.content}</p>
+                <Link to="/training" className="text-link">
+                  Enroll &amp; Earn Certificate <ArrowRight size={16} />
+                </Link>
+              </article>
+            ))}
+        </div>
+        <div style={{ marginTop: "1.5rem" }}>
+          <Link to="/training" className="button button-outline">
+            Explore All Training &amp; Certificates <ArrowRight size={16} />
+          </Link>
+        </div>
+      </section>
       <ConsultationBanner />
     </>
   );

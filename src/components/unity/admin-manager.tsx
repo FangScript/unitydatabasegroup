@@ -34,6 +34,7 @@ import { useDemo, type DemoRecordWithPassword } from "./demo-context";
 import {
   type Collection,
   type DemoRecord,
+  DEFAULT_CERTIFICATE_TEMPLATE,
   filterRecords,
   isHtmlContent,
   record,
@@ -62,6 +63,8 @@ import { PageBlockEditor, type PageBlock } from "./page-blocks";
 import { ServiceIcon } from "./shared";
 import { DemoImage, images } from "./media";
 import { adminItems } from "./admin-shell";
+import { SOCIAL_ICON_OPTIONS, SocialIcon, inferSocialIcon } from "./social-icons";
+import { CertificateCard } from "./certificate-card";
 const singular: Record<Collection, string> = {
   pages: "Page",
   services: "Service",
@@ -71,6 +74,8 @@ const singular: Record<Collection, string> = {
   "blog-posts": "Blog Post",
   careers: "Job Posting",
   applications: "Application",
+  trainings: "Training Course",
+  certificates: "Certificate",
   media: "Media",
   knowledge: "Knowledge Entry",
   leads: "Inquiry",
@@ -85,6 +90,8 @@ const descriptions: Record<Collection, string> = {
   "blog-posts": "Create, manage and share your insights.",
   careers: "Post, edit, and publish open job positions on the Careers page.",
   applications: "Review candidate job applications and view or download uploaded resumes.",
+  trainings: "Create, edit, and publish training courses shown on the Training page.",
+  certificates: "Edit your certificate template and issue or print course certificates.",
   media: "Manage images, videos and documents.",
   knowledge: "Manage the knowledge base powering your RAG AI assistant.",
   leads: "View and manage inquiries submitted from your website.",
@@ -115,6 +122,8 @@ export function ManagerPage({
       "blog-posts",
       "careers",
       "applications",
+      "trainings",
+      "certificates",
       "media",
       "knowledge",
       "leads",
@@ -137,6 +146,21 @@ export function ManagerPage({
       </>
     );
   }
+  if (section === "certificates") {
+    return (
+      <>
+        <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
+          <Link to="/admin/$section" params={{ section: "trainings" }}>
+            Training Courses
+          </Link>
+          <Link to="/admin/$section" params={{ section: "certificates" }} className="active">
+            Certificates &amp; Template
+          </Link>
+        </div>
+        <CertificatesManager />
+      </>
+    );
+  }
   if (!isCollection(section))
     return (
       <div className="admin-empty">
@@ -156,6 +180,16 @@ export function ManagerPage({
           </Link>
           <Link to="/admin/$section" params={{ section: "applications" }}>
             Applications &amp; Resumes
+          </Link>
+        </div>
+      )}
+      {section === "trainings" && (
+        <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
+          <Link to="/admin/$section" params={{ section: "trainings" }} className="active">
+            Training Courses
+          </Link>
+          <Link to="/admin/$section" params={{ section: "certificates" }}>
+            Certificates &amp; Template
           </Link>
         </div>
       )}
@@ -1530,9 +1564,9 @@ function SettingsPage() {
   const [tagline, setTagline] = useState(siteSettings.tagline);
   const [seoTitle, setSeoTitle] = useState(siteSettings.seoTitle);
   const [seoDescription, setSeoDescription] = useState(siteSettings.seoDescription);
-  const [socialLinks, setSocialLinks] = useState<{ label: string; url: string }[]>(
-    siteSettings.socialLinks ?? [],
-  );
+  const [socialLinks, setSocialLinks] = useState<
+    { label: string; url: string; icon?: string | undefined }[]
+  >(siteSettings.socialLinks ?? []);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -1756,7 +1790,11 @@ function SettingsPage() {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   const cleaned = socialLinks
-                    .map((s) => ({ label: s.label.trim(), url: s.url.trim() }))
+                    .map((s) => ({
+                      label: s.label.trim(),
+                      url: s.url.trim(),
+                      icon: inferSocialIcon(s.label, s.icon),
+                    }))
                     .filter((s) => s.label && s.url);
                   const ok = await saveSiteSettings({
                     ...siteSettings,
@@ -1768,61 +1806,90 @@ function SettingsPage() {
                   }
                 }}
               >
-                <datalist id="social-platform-options">
-                  <option value="LinkedIn" />
-                  <option value="X (Twitter)" />
-                  <option value="GitHub" />
-                  <option value="YouTube" />
-                  <option value="Instagram" />
-                  <option value="Facebook" />
-                </datalist>
                 <div className="form-grid">
-                  {socialLinks.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="span-full"
-                      style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
-                    >
-                      <input
-                        list="social-platform-options"
-                        value={item.label}
-                        onChange={(e) => {
-                          const next = [...socialLinks];
-                          next[idx] = { ...item, label: e.target.value };
-                          setSocialLinks(next);
-                          setSaved(false);
+                  {socialLinks.map((item, idx) => {
+                    const iconKey = inferSocialIcon(item.label, item.icon);
+                    return (
+                      <div
+                        key={idx}
+                        className="span-full"
+                        style={{
+                          display: "flex",
+                          gap: "0.5rem",
+                          alignItems: "center",
+                          flexWrap: "wrap",
                         }}
-                        placeholder="Platform (e.g. LinkedIn)"
-                        style={{ width: "160px", flexShrink: 0 }}
-                        aria-label="Social platform name"
-                      />
-                      <input
-                        type="url"
-                        value={item.url}
-                        onChange={(e) => {
-                          const next = [...socialLinks];
-                          next[idx] = { ...item, url: e.target.value };
-                          setSocialLinks(next);
-                          setSaved(false);
-                        }}
-                        placeholder="https://..."
-                        style={{ flex: 1 }}
-                        aria-label="Social account URL"
-                      />
-                      <button
-                        type="button"
-                        className="button button-outline"
-                        onClick={() => {
-                          setSocialLinks(socialLinks.filter((_, i) => i !== idx));
-                          setSaved(false);
-                        }}
-                        title={`Remove ${item.label || "social account"}`}
                       >
-                        <Trash2 size={15} />
-                        Remove
-                      </button>
-                    </div>
-                  ))}
+                        <span
+                          className="social-circle"
+                          style={{ flexShrink: 0 }}
+                          title={`Icon: ${iconKey}`}
+                        >
+                          <SocialIcon label={item.label} icon={iconKey} />
+                        </span>
+                        <select
+                          aria-label="Social icon"
+                          value={iconKey}
+                          onChange={(e) => {
+                            const nextIcon = e.target.value;
+                            const opt = SOCIAL_ICON_OPTIONS.find((o) => o.value === nextIcon);
+                            const next = [...socialLinks];
+                            next[idx] = {
+                              ...item,
+                              icon: nextIcon,
+                              label: item.label.trim() ? item.label : opt?.label ?? "",
+                            };
+                            setSocialLinks(next);
+                            setSaved(false);
+                          }}
+                          style={{ width: "145px", flexShrink: 0 }}
+                        >
+                          {SOCIAL_ICON_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                        <input
+                          value={item.label}
+                          onChange={(e) => {
+                            const next = [...socialLinks];
+                            next[idx] = { ...item, label: e.target.value };
+                            setSocialLinks(next);
+                            setSaved(false);
+                          }}
+                          placeholder="Label (e.g. Instagram)"
+                          style={{ width: "140px", flexShrink: 0 }}
+                          aria-label="Social platform name"
+                        />
+                        <input
+                          type="url"
+                          value={item.url}
+                          onChange={(e) => {
+                            const next = [...socialLinks];
+                            next[idx] = { ...item, url: e.target.value };
+                            setSocialLinks(next);
+                            setSaved(false);
+                          }}
+                          placeholder="https://..."
+                          style={{ flex: 1, minWidth: "180px" }}
+                          aria-label="Social account URL"
+                        />
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={() => {
+                            setSocialLinks(socialLinks.filter((_, i) => i !== idx));
+                            setSaved(false);
+                          }}
+                          title={`Remove ${item.label || "social account"}`}
+                        >
+                          <Trash2 size={15} />
+                          Remove
+                        </button>
+                      </div>
+                    );
+                  })}
                   {socialLinks.length === 0 && (
                     <p className="span-full demo-note">
                       No social accounts added. Click “Add Social Account” below to add one.
@@ -1833,7 +1900,10 @@ function SettingsPage() {
                       type="button"
                       className="button button-outline"
                       onClick={() => {
-                        setSocialLinks([...socialLinks, { label: "", url: "" }]);
+                        setSocialLinks([
+                          ...socialLinks,
+                          { label: "Instagram", url: "", icon: "instagram" },
+                        ]);
                         setSaved(false);
                       }}
                     >
@@ -2552,6 +2622,442 @@ function ApplicationsManager() {
                       View / Download Resume <ArrowUpRight size={15} />
                     </a>
                   )}
+                  <Dialog.Close asChild>
+                    <button type="button" className="button button-outline">
+                      Close
+                    </button>
+                  </Dialog.Close>
+                </div>
+              </div>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </>
+  );
+}
+
+function CertificatesManager() {
+  const { collections, siteSettings, save, remove, saveSiteSettings } = useDemo();
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [previewCert, setPreviewCert] = useState<DemoRecord | null>(null);
+  const [editingTemplate, setEditingTemplate] = useState(false);
+  const [issuingOpen, setIssuingOpen] = useState(false);
+
+  const [tpl, setTpl] = useState({
+    ...DEFAULT_CERTIFICATE_TEMPLATE,
+    ...(siteSettings.certificateTemplate ?? {}),
+  });
+  useEffect(() => {
+    setTpl({
+      ...DEFAULT_CERTIFICATE_TEMPLATE,
+      ...(siteSettings.certificateTemplate ?? {}),
+    });
+  }, [siteSettings.certificateTemplate]);
+
+  const [studentName, setStudentName] = useState("");
+  const [studentEmail, setStudentEmail] = useState("");
+  const [courseTitle, setCourseTitle] = useState(
+    collections.trainings?.[0]?.title ?? "PostgreSQL High Availability & Performance Mastery",
+  );
+  const [certCode, setCertCode] = useState("");
+
+  const rows = collections.certificates ?? [];
+  const statuses = ["All", "Issued", "Pending"];
+  const visible = filterRecords(rows, query, statusFilter, "All");
+
+  return (
+    <>
+      <div className="admin-page-heading">
+        <div>
+          <h1>Certificates &amp; Template</h1>
+          <p>
+            Customize your official course certificate design and issue or print certificates for
+            learners who complete training courses.
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={() => setEditingTemplate(true)}
+          >
+            <Pencil size={15} />
+            Edit Certificate Template
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setStudentName("");
+              setStudentEmail("");
+              setCertCode(
+                `UDG-CERT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`,
+              );
+              setIssuingOpen(true);
+            }}
+          >
+            <Plus size={15} />
+            Issue Certificate
+          </button>
+        </div>
+      </div>
+
+      <div className="admin-toolbar">
+        <div className="filter-tabs">
+          {statuses.map((s) => (
+            <button
+              key={s}
+              className={statusFilter === s ? "active" : ""}
+              onClick={() => setStatusFilter(s)}
+            >
+              {s} {s === "All" ? rows.length : rows.filter((r) => r.status === s).length}
+            </button>
+          ))}
+        </div>
+        <label className="search-field">
+          <Search size={16} />
+          <input
+            aria-label="Search certificates"
+            placeholder="Search by learner, email, course, or ID…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      </div>
+
+      <div className="admin-table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Learner</th>
+              <th>Course</th>
+              <th>Certificate ID</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((item) => (
+              <tr key={item.id}>
+                <td>
+                  <strong>{item.title}</strong>
+                  <small style={{ display: "block", opacity: 0.75 }}>{item.email}</small>
+                </td>
+                <td>{item.subtitle || "—"}</td>
+                <td>
+                  <code>{item.category || "—"}</code>
+                </td>
+                <td>
+                  <span
+                    className={`status-pill ${item.status === "Issued" ? "published" : "draft"}`}
+                  >
+                    {item.status}
+                  </span>
+                </td>
+                <td>{item.date}</td>
+                <td>
+                  <div className="row-actions">
+                    {item.status !== "Issued" && (
+                      <button
+                        type="button"
+                        className="button"
+                        style={{ padding: "0.35rem 0.7rem", fontSize: "0.8rem" }}
+                        onClick={async () => {
+                          await save("certificates", { ...item, status: "Issued" });
+                          toast.success(`Issued certificate for ${item.title}`);
+                        }}
+                      >
+                        <Check size={14} />
+                        Issue
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="Preview & print certificate"
+                      onClick={() => setPreviewCert(item)}
+                    >
+                      <Eye size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="Delete certificate"
+                      onClick={async () => {
+                        await remove("certificates", item.id);
+                        toast.success(`Removed certificate for ${item.title}`);
+                      }}
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={6} style={{ textAlign: "center", padding: "2rem" }}>
+                  No certificates yet. Learners can request one on{" "}
+                  <Link to="/training" className="text-link">
+                    /training
+                  </Link>{" "}
+                  or you can click <strong>Issue Certificate</strong> above.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <Dialog.Root open={editingTemplate} onOpenChange={setEditingTemplate}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content className="modal-content settings-modal" style={{ maxWidth: "780px" }}>
+            <div className="modal-heading">
+              <div>
+                <Dialog.Title>Edit Certificate Template</Dialog.Title>
+                <Dialog.Description>
+                  Customize the wording, organization, and signatory shown on all course
+                  certificates.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close className="icon-button" aria-label="Close certificate template editor">
+                <X size={20} />
+              </Dialog.Close>
+            </div>
+            <form
+              className="editor-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const ok = await saveSiteSettings({
+                  ...siteSettings,
+                  certificateTemplate: tpl,
+                });
+                if (ok) {
+                  toast.success("Certificate template saved");
+                  setEditingTemplate(false);
+                }
+              }}
+            >
+              <div style={{ marginBottom: "1.25rem" }}>
+                <CertificateCard
+                  template={tpl}
+                  recipientName="Alex Morgan"
+                  courseTitle={
+                    collections.trainings?.[0]?.title ??
+                    "PostgreSQL High Availability & Performance Mastery"
+                  }
+                  certificateCode="UDG-CERT-2026-101"
+                  issuedDate="Dec 20, 2026"
+                />
+              </div>
+              <div className="form-grid">
+                <label>
+                  Certificate Title
+                  <input
+                    required
+                    value={tpl.title}
+                    onChange={(e) => setTpl({ ...tpl, title: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Organization Name
+                  <input
+                    required
+                    value={tpl.organizationName}
+                    onChange={(e) => setTpl({ ...tpl, organizationName: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Subtitle (above Name)
+                  <input
+                    required
+                    value={tpl.subtitle}
+                    onChange={(e) => setTpl({ ...tpl, subtitle: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Badge / Seal Text
+                  <input
+                    required
+                    value={tpl.sealText}
+                    onChange={(e) => setTpl({ ...tpl, sealText: e.target.value })}
+                  />
+                </label>
+                <label className="span-full">
+                  Body Text
+                  <input
+                    required
+                    value={tpl.bodyText}
+                    onChange={(e) => setTpl({ ...tpl, bodyText: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Signatory Name
+                  <input
+                    required
+                    value={tpl.signatoryName}
+                    onChange={(e) => setTpl({ ...tpl, signatoryName: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Signatory Title
+                  <input
+                    required
+                    value={tpl.signatoryTitle}
+                    onChange={(e) => setTpl({ ...tpl, signatoryTitle: e.target.value })}
+                  />
+                </label>
+              </div>
+              <div className="modal-footer">
+                <Dialog.Close asChild>
+                  <button type="button" className="button button-outline">
+                    Cancel
+                  </button>
+                </Dialog.Close>
+                <button type="submit" className="button">
+                  <Save size={15} />
+                  Save Certificate Template
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <Dialog.Root open={issuingOpen} onOpenChange={setIssuingOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content className="modal-content">
+            <div className="modal-heading">
+              <div>
+                <Dialog.Title>Issue Course Certificate</Dialog.Title>
+                <Dialog.Description>
+                  Create and immediately issue a verifiable certificate for a learner.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close className="icon-button" aria-label="Close issue certificate modal">
+                <X size={20} />
+              </Dialog.Close>
+            </div>
+            <form
+              className="editor-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const item = record(`cert-${Date.now()}`, studentName.trim(), {
+                  email: studentEmail.trim(),
+                  subtitle: courseTitle,
+                  category: certCode.trim() || `UDG-CERT-${Date.now()}`,
+                  status: "Issued",
+                  date: new Date().toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  }),
+                  content: "Issued directly from Unity Admin Training Portal.",
+                });
+                const ok = await save("certificates", item);
+                if (ok) {
+                  toast.success(`Issued certificate for ${studentName.trim()}`);
+                  setIssuingOpen(false);
+                }
+              }}
+            >
+              <div className="form-grid">
+                <label>
+                  Learner Full Name *
+                  <input
+                    required
+                    value={studentName}
+                    onChange={(e) => setStudentName(e.target.value)}
+                    placeholder="Alex Morgan"
+                  />
+                </label>
+                <label>
+                  Learner Email *
+                  <input
+                    required
+                    type="email"
+                    value={studentEmail}
+                    onChange={(e) => setStudentEmail(e.target.value)}
+                    placeholder="alex@example.com"
+                  />
+                </label>
+                <label className="span-full">
+                  Training Course *
+                  <select
+                    value={courseTitle}
+                    onChange={(e) => setCourseTitle(e.target.value)}
+                    required
+                  >
+                    {(collections.trainings ?? []).map((c) => (
+                      <option key={c.id} value={c.title}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="span-full">
+                  Certificate ID *
+                  <input
+                    required
+                    value={certCode}
+                    onChange={(e) => setCertCode(e.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="modal-footer">
+                <Dialog.Close asChild>
+                  <button type="button" className="button button-outline">
+                    Cancel
+                  </button>
+                </Dialog.Close>
+                <button type="submit" className="button">
+                  <Save size={15} />
+                  Issue Certificate
+                </button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <Dialog.Root
+        open={!!previewCert}
+        onOpenChange={(open) => {
+          if (!open) setPreviewCert(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content className="modal-content" style={{ maxWidth: "740px" }}>
+            <div className="modal-heading">
+              <div>
+                <Dialog.Title>Certificate Preview</Dialog.Title>
+                <Dialog.Description>
+                  {previewCert?.title} · {previewCert?.category}
+                </Dialog.Description>
+              </div>
+              <Dialog.Close className="icon-button" aria-label="Close certificate preview">
+                <X size={20} />
+              </Dialog.Close>
+            </div>
+            {previewCert && (
+              <div>
+                <CertificateCard
+                  template={siteSettings.certificateTemplate}
+                  recipientName={previewCert.title}
+                  courseTitle={previewCert.subtitle}
+                  certificateCode={previewCert.category}
+                  issuedDate={previewCert.date}
+                />
+                <div className="modal-footer" style={{ marginTop: "1.25rem" }}>
+                  <button type="button" className="button" onClick={() => window.print()}>
+                    Print / Save PDF
+                  </button>
                   <Dialog.Close asChild>
                     <button type="button" className="button button-outline">
                       Close

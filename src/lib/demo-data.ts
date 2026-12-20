@@ -404,6 +404,8 @@ export type Collection =
   | "blog-posts"
   | "careers"
   | "applications"
+  | "trainings"
+  | "certificates"
   | "media"
   | "knowledge"
   | "leads"
@@ -560,6 +562,35 @@ export const testimonials = [
     content:
       "The assessment gave our team a clear, actionable roadmap. We know where to focus and how to strengthen our critical data systems.",
     image: "robert",
+  }),
+];
+export const trainings = [
+  record("postgres-ha-mastery", "PostgreSQL High Availability & Performance Mastery", {
+    subtitle: "4 Weeks · Live & Self-Paced",
+    category: "Database Engineering",
+    role: "Intermediate · Certificate Included",
+    status: "Published",
+    image: "servers",
+    content:
+      "Master PostgreSQL replication, failover orchestration, query plan tuning, indexing strategies, and zero-downtime upgrades with hands-on production labs.",
+  }),
+  record("cloud-db-architecture", "Cloud Database Architecture & Security (AWS / Azure)", {
+    subtitle: "3 Weeks · Instructor-Led",
+    category: "Cloud Architecture",
+    role: "All Levels · Certificate Included",
+    status: "Published",
+    image: "service-cloud",
+    content:
+      "Design resilient cloud database topologies, automate encrypted backups, enforce least-privilege access governance, and optimize cloud database spend.",
+  }),
+  record("enterprise-sql-analytics", "Enterprise SQL & Data Warehousing", {
+    subtitle: "4 Weeks · Hands-On Labs",
+    category: "Analytics & BI",
+    role: "Beginner to Intermediate · Certificate Included",
+    status: "Published",
+    image: "service-insights",
+    content:
+      "Build dimensional data models, write high-efficiency analytical SQL queries, and structure governed semantic layers for executive reporting.",
   }),
 ];
 export const careers = [
@@ -738,6 +769,18 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
     "blog-posts": blogPosts,
     careers,
     applications: [],
+    trainings,
+    certificates: [
+      record("cert-demo-1", "Alex Morgan", {
+        subtitle: "PostgreSQL High Availability & Performance Mastery",
+        category: "UDG-CERT-2026-101",
+        email: "alex.morgan@example.com",
+        role: "postgres-ha-mastery",
+        status: "Issued",
+        date: "Dec 10, 2026",
+        content: "Completed all hands-on database tuning and high-availability labs.",
+      }),
+    ],
     media: [
       record("hero-premium", "Homepage 3D hero illustration", {
         image: "/assets/hero-premium.png",
@@ -856,6 +899,27 @@ export function demoAnswer(question: string, entries: DemoRecord[]): string {
     "I can help with our services, supported platforms, DBA support and requesting a consultation. Try a suggested question below. This is a demonstration assistant."
   );
 }
+export type CertificateTemplateData = {
+  title: string;
+  subtitle: string;
+  organizationName: string;
+  signatoryName: string;
+  signatoryTitle: string;
+  sealText: string;
+  bodyText: string;
+};
+
+export const DEFAULT_CERTIFICATE_TEMPLATE: CertificateTemplateData = {
+  title: "Certificate of Completion",
+  subtitle: "Proudly Presented To",
+  organizationName: "Unity Database Group, LLC",
+  signatoryName: "Unity Training Director",
+  signatoryTitle: "Principal Database Architect",
+  sealText: "VERIFIED CREDENTIAL",
+  bodyText:
+    "has successfully completed all coursework, practical labs, and assessment requirements for",
+};
+
 export type SiteSettingsData = {
   companyName: string;
   tagline: string;
@@ -865,7 +929,8 @@ export type SiteSettingsData = {
   seoTitle: string;
   seoDescription: string;
   chatbotGreeting: string;
-  socialLinks: { label: string; url: string }[];
+  socialLinks: { label: string; url: string; icon?: string | undefined }[];
+  certificateTemplate?: CertificateTemplateData | undefined;
 };
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -879,9 +944,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   chatbotGreeting:
     "Hello! Welcome to Unity. How can I help you with your database and cloud challenges today?",
   socialLinks: [
-    { label: "LinkedIn", url: "https://www.linkedin.com/company/unitydatabasegroup" },
-    { label: "X (Twitter)", url: "https://x.com/unitydatabase" },
+    {
+      label: "LinkedIn",
+      url: "https://www.linkedin.com/company/unitydatabasegroup",
+      icon: "linkedin",
+    },
+    { label: "X (Twitter)", url: "https://x.com/unitydatabase", icon: "twitter" },
   ],
+  certificateTemplate: DEFAULT_CERTIFICATE_TEMPLATE,
 };
 
 export function stripHtml(input: string): string {

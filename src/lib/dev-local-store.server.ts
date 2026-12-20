@@ -76,6 +76,9 @@ export async function readDevSiteSettings(): Promise<SiteSettingsData> {
       socialLinks: Array.isArray(parsed.socialLinks)
         ? parsed.socialLinks
         : DEFAULT_SITE_SETTINGS.socialLinks,
+      certificateTemplate: parsed.certificateTemplate
+        ? { ...DEFAULT_SITE_SETTINGS.certificateTemplate!, ...parsed.certificateTemplate }
+        : DEFAULT_SITE_SETTINGS.certificateTemplate,
     };
   } catch {
     return DEFAULT_SITE_SETTINGS;
