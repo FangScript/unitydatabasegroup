@@ -1,13 +1,5 @@
 import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
-import {
-  ArrowUpRight,
-  Menu,
-  X,
-  Mail,
-  MapPin,
-  Phone,
-  MessageCircle,
-} from "lucide-react";
+import { ArrowUpRight, Menu, X, Mail, MapPin, Phone, MessageCircle } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";

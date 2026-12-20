@@ -1274,19 +1274,15 @@ export function TrainingPage() {
             <p>
               Thank you, <strong>{submittedCert.title}</strong>! Your request for{" "}
               <strong>{submittedCert.subtitle}</strong> (Reference ID:{" "}
-              <code>{submittedCert.category}</code>) is now with our training team. Once your
-              course completion is verified, your certificate will be issued.
+              <code>{submittedCert.category}</code>) is now with our training team. Once your course
+              completion is verified, your certificate will be issued.
             </p>
           </div>
         )}
         <div className="listing-toolbar">
           <div className="filter-tabs">
             {tracks.map((t) => (
-              <button
-                key={t}
-                className={track === t ? "active" : ""}
-                onClick={() => setTrack(t)}
-              >
+              <button key={t} className={track === t ? "active" : ""} onClick={() => setTrack(t)}>
                 {t}
               </button>
             ))}
@@ -1312,7 +1308,10 @@ export function TrainingPage() {
                 </span>
                 <h2>{course.title}</h2>
                 {isHtmlContent(course.content) ? (
-                  <div className="rich-content" dangerouslySetInnerHTML={{ __html: course.content }} />
+                  <div
+                    className="rich-content"
+                    dangerouslySetInnerHTML={{ __html: course.content }}
+                  />
                 ) : (
                   <p>{course.content}</p>
                 )}

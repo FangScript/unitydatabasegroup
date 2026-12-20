@@ -1837,7 +1837,7 @@ function SettingsPage() {
                             next[idx] = {
                               ...item,
                               icon: nextIcon,
-                              label: item.label.trim() ? item.label : opt?.label ?? "",
+                              label: item.label.trim() ? item.label : (opt?.label ?? ""),
                             };
                             setSocialLinks(next);
                             setSaved(false);
@@ -2692,9 +2692,7 @@ function CertificatesManager() {
             onClick={() => {
               setStudentName("");
               setStudentEmail("");
-              setCertCode(
-                `UDG-CERT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`,
-              );
+              setCertCode(`UDG-CERT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`);
               setIssuingOpen(true);
             }}
           >
@@ -3002,11 +3000,7 @@ function CertificatesManager() {
                 </label>
                 <label className="span-full">
                   Certificate ID *
-                  <input
-                    required
-                    value={certCode}
-                    onChange={(e) => setCertCode(e.target.value)}
-                  />
+                  <input required value={certCode} onChange={(e) => setCertCode(e.target.value)} />
                 </label>
               </div>
               <div className="modal-footer">

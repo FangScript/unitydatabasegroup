@@ -57,7 +57,14 @@ export function CertificateCard({
       <h3 style={{ fontSize: "1.75rem", margin: "0.35rem 0 0.75rem", color: "#1e1b4b" }}>
         {tpl.title}
       </h3>
-      <p style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.08em", opacity: 0.7 }}>
+      <p
+        style={{
+          fontSize: "0.85rem",
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+          opacity: 0.7,
+        }}
+      >
         {tpl.subtitle}
       </p>
       <div
