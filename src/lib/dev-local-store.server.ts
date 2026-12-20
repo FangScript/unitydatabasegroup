@@ -17,6 +17,7 @@ const DB_FILE = path.join(DB_DIR, "cms-db.json");
 const SETTINGS_FILE = path.join(DB_DIR, "site-settings.json");
 const PAGE_VIEWS_FILE = path.join(DB_DIR, "page-views.json");
 const BUILDER_FILE = path.join(DB_DIR, "builder-store.json");
+const AUDIT_LOGS_FILE = path.join(DB_DIR, "audit-logs.json");
 const DEV_SECRET = "unity-local-dev-only-session-secret";
 
 export function isDevLocalMode(): boolean {
@@ -158,15 +159,77 @@ export async function readDevDashboardMetrics(days = 30) {
     return { label, views: bucketViews, leads: bucketLeads };
   });
 
+  const recentAuditLogs = await readDevAuditLogs({});
   return {
     totalLeads,
     pageViewsCount: recentViews.length,
     publishedPagesCount,
     activeServicesCount,
     leadSources,
-    recentAuditLogs: [],
+    recentAuditLogs: recentAuditLogs.slice(0, 6),
     dailySeries,
   };
+}
+
+export type DevAuditLog = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  actorUserId: string;
+  createdAt: string;
+};
+
+export async function appendDevAuditLog(params: {
+  action: string;
+  entityType: string;
+  entityId?: string;
+  actorUserId?: string;
+}): Promise<void> {
+  try {
+    const existing = await readDevAuditLogs({});
+    const entry: DevAuditLog = {
+      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      action: params.action,
+      entityType: params.entityType,
+      entityId: params.entityId ?? "",
+      actorUserId: params.actorUserId ?? "admin@unitydatabasegroup.com",
+      createdAt: new Date().toISOString(),
+    };
+    existing.unshift(entry);
+    await mkdir(DB_DIR, { recursive: true });
+    await writeFile(AUDIT_LOGS_FILE, JSON.stringify(existing.slice(0, 200), null, 2), "utf8");
+  } catch {
+    // Non-fatal in local dev mode
+  }
+}
+
+export async function readDevAuditLogs(filters: {
+  query?: string;
+  action?: string;
+  limit?: number;
+}): Promise<DevAuditLog[]> {
+  let logs: DevAuditLog[] = [];
+  try {
+    const raw = await readFile(AUDIT_LOGS_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) logs = parsed as DevAuditLog[];
+  } catch {
+    logs = [];
+  }
+  const q = filters.query?.trim().toLowerCase() ?? "";
+  const act = filters.action?.trim().toLowerCase() ?? "";
+  const filtered = logs.filter((l) => {
+    if (act && !l.action.toLowerCase().includes(act)) return false;
+    if (
+      q &&
+      !`${l.action} ${l.entityType} ${l.entityId} ${l.actorUserId}`.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  });
+  return filtered.slice(0, filters.limit ?? 60);
 }
 
 type DevBuilderDoc = {

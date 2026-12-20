@@ -37,7 +37,6 @@ import {
   type DemoRecord,
 } from "@/lib/demo-data";
 import { submitJobApplicationFn, submitTrainingCertificateFn } from "@/lib/cms";
-import { CertificateCard } from "./certificate-card";
 import { toast } from "sonner";
 import { Reveal } from "./visual-motion";
 function usePageRecord(slug: string) {
@@ -1202,7 +1201,7 @@ export function CareersPage() {
 }
 
 export function TrainingPage() {
-  const { collections, siteSettings, refreshCmsState } = useDemo();
+  const { collections, refreshCmsState } = useDemo();
   const [query, setQuery] = useState("");
   const [track, setTrack] = useState("All");
   const [selectedCourse, setSelectedCourse] = useState<DemoRecord | null>(null);
@@ -1211,20 +1210,10 @@ export function TrainingPage() {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submittedCert, setSubmittedCert] = useState<DemoRecord | null>(null);
-  const [lookupQuery, setLookupQuery] = useState("");
 
   const courses = collections.trainings ?? [];
   const tracks = ["All", ...new Set(courses.map((c) => c.category).filter(Boolean))];
   const visible = filterRecords(courses, query, "Published", track);
-  const issuedCerts = (collections.certificates ?? []).filter((c) => c.status === "Issued");
-
-  const matchedCert = lookupQuery.trim()
-    ? issuedCerts.find(
-        (c) =>
-          c.category.toLowerCase() === lookupQuery.trim().toLowerCase() ||
-          c.email.toLowerCase() === lookupQuery.trim().toLowerCase(),
-      )
-    : null;
 
   async function handleEnrollSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1344,79 +1333,6 @@ export function TrainingPage() {
             </button>
           </div>
         )}
-      </section>
-
-      <section className="container page-section" style={{ paddingTop: 0 }}>
-        <div className="section-heading">
-          <div>
-            <SectionLabel>OFFICIAL CREDENTIAL</SectionLabel>
-            <h2>Course Completion Certificate</h2>
-          </div>
-          <p>
-            Graduates receive a verifiable certificate upon completing coursework and labs. Already
-            completed a course? Enter your Certificate ID or email below to view and print yours.
-          </p>
-        </div>
-        <div
-          style={{
-            display: "grid",
-            gap: "2rem",
-            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-            alignItems: "start",
-          }}
-        >
-          <div>
-            <CertificateCard
-              template={siteSettings.certificateTemplate}
-              recipientName={matchedCert?.title || "Alex Morgan"}
-              courseTitle={
-                matchedCert?.subtitle ||
-                courses[0]?.title ||
-                "PostgreSQL High Availability & Performance Mastery"
-              }
-              certificateCode={matchedCert?.category || "UDG-CERT-2026-101"}
-              issuedDate={matchedCert?.date || "Dec 10, 2026"}
-            />
-          </div>
-          <div className="contact-form-card" style={{ padding: "1.75rem" }}>
-            <h3 style={{ marginTop: 0 }}>Verify or Download Your Certificate</h3>
-            <p style={{ opacity: 0.8 }}>
-              Enter your Certificate ID (e.g. <code>UDG-CERT-2026-101</code>) or the email address
-              you enrolled with.
-            </p>
-            <label className="search-field" style={{ width: "100%", marginBottom: "1rem" }}>
-              <Search size={17} />
-              <input
-                aria-label="Certificate ID or Email"
-                placeholder="Certificate ID or Email…"
-                value={lookupQuery}
-                onChange={(e) => setLookupQuery(e.target.value)}
-              />
-            </label>
-            {lookupQuery.trim() ? (
-              matchedCert ? (
-                <div>
-                  <p className="settings-saved" style={{ marginBottom: "1rem" }}>
-                    <Check size={16} />
-                    Verified: <strong>{matchedCert.title}</strong> — {matchedCert.subtitle}
-                  </p>
-                  <button type="button" className="button" onClick={() => window.print()}>
-                    Print / Save PDF Certificate
-                  </button>
-                </div>
-              ) : (
-                <p className="demo-note">
-                  No issued certificate matched "{lookupQuery.trim()}" yet.
-                </p>
-              )
-            ) : (
-              <p className="demo-note">
-                Showing sample certificate preview. Issued certificates appear here once approved in
-                Admin.
-              </p>
-            )}
-          </div>
-        </div>
       </section>
 
       <Dialog.Root

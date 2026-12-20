@@ -4,11 +4,18 @@ import { hasPermission, type Permission } from "./rbac";
 import type { EmailFolderView, EmailNotificationPrefs } from "@/server/email/email-repository";
 import type { MailboxKey } from "@/server/email/config";
 
+import { isDevLocalMode, verifyDevSession } from "./dev-local-store.server";
+
 const SESSION_COOKIE = "unity_admin_session";
 
 async function requireEmailAdmin(permission: Permission) {
   const token = getCookie(SESSION_COOKIE);
   if (!token) throw new Error("Authentication required.");
+  if (isDevLocalMode()) {
+    const email = verifyDevSession(token);
+    if (!email) throw new Error("Session expired or invalid.");
+    return { userId: email, email, role: "Super Admin" as const };
+  }
   const { verifySession } = await import("../db/repositories/auth.repository");
   const session = await verifySession(token);
   if (!session) throw new Error("Session expired or invalid.");
@@ -23,7 +30,21 @@ export const listEmailInboxFn = createServerFn({ method: "GET" })
     (data: { folder?: EmailFolderView; query?: string; page?: number; pageSize?: number }) => data,
   )
   .handler(async ({ data }) => {
-    await requireEmailAdmin("email:read");
+    const session = await requireEmailAdmin("email:read");
+    if (isDevLocalMode()) {
+      return {
+        items: [] as Awaited<
+          ReturnType<typeof import("../server/email/email-repository").listEmailThreads>
+        >["items"],
+        total: 0,
+        page: data.page ?? 1,
+        pageSize: data.pageSize ?? 20,
+        accounts: [] as Awaited<
+          ReturnType<typeof import("../server/email/email-repository").getEmailAccounts>
+        >,
+        admins: [{ id: session.userId, name: "Unity Admin", email: session.email }],
+      };
+    }
     const { getEmailAccounts, listActiveAdmins, listEmailThreads } =
       await import("../server/email/email-repository");
     const [threads, accounts, admins] = await Promise.all([
@@ -208,10 +229,43 @@ export const createCandidateFromEmailFn = createServerFn({ method: "POST" })
 export const getEmailSettingsFn = createServerFn({ method: "GET" }).handler(async () => {
   await requireEmailAdmin("email:settings");
   const { getEmailServerConfig } = await import("../server/email/config");
+  const cfg = getEmailServerConfig();
+  if (isDevLocalMode()) {
+    return {
+      provider: cfg.provider,
+      imapHost: cfg.imapHost,
+      imapPort: cfg.imapPort,
+      smtpHost: cfg.smtpHost,
+      smtpPort: cfg.smtpPort,
+      notificationEmail: cfg.notificationEmail,
+      syncEnabled: cfg.syncEnabled,
+      syncIntervalSeconds: cfg.syncIntervalSeconds,
+      mailboxes: [
+        {
+          key: "info" as const,
+          address: cfg.mailboxes.info.address,
+          configured: cfg.mailboxes.info.configured,
+        },
+        {
+          key: "career" as const,
+          address: cfg.mailboxes.career.address,
+          configured: cfg.mailboxes.career.configured,
+        },
+      ],
+      accounts: [],
+      prefs: {
+        notifyWebsiteContact: true,
+        notifyWebsiteCareer: true,
+        notifyThreadAssigned: true,
+        notifyImapBusiness: true,
+        notifyImapCareer: true,
+      },
+      history: [],
+    };
+  }
   const { getEmailAccounts, getEmailNotificationPrefs, listSyncHistory } =
     await import("../server/email/email-repository");
 
-  const cfg = getEmailServerConfig();
   const [accounts, prefs, history] = await Promise.all([
     getEmailAccounts(),
     getEmailNotificationPrefs(),
@@ -249,6 +303,15 @@ export const saveEmailNotificationPrefsFn = createServerFn({ method: "POST" })
   .validator((data: Partial<EmailNotificationPrefs>) => data)
   .handler(async ({ data }) => {
     await requireEmailAdmin("email:settings");
+    if (isDevLocalMode()) {
+      return {
+        notifyWebsiteContact: data.notifyWebsiteContact ?? true,
+        notifyWebsiteCareer: data.notifyWebsiteCareer ?? true,
+        notifyThreadAssigned: data.notifyThreadAssigned ?? true,
+        notifyImapBusiness: data.notifyImapBusiness ?? true,
+        notifyImapCareer: data.notifyImapCareer ?? true,
+      };
+    }
     const { saveEmailNotificationPrefs } = await import("../server/email/email-repository");
     return await saveEmailNotificationPrefs(data);
   });
@@ -257,6 +320,19 @@ export const testMailboxConnectionFn = createServerFn({ method: "POST" })
   .validator((data: { mailboxKey: MailboxKey }) => data)
   .handler(async ({ data }) => {
     await requireEmailAdmin("email:settings");
+    if (isDevLocalMode()) {
+      return {
+        mailbox: `${data.mailboxKey}@unitydatabasegroup.com`,
+        imap: {
+          ok: false,
+          error: "Configure PostgreSQL and Namecheap credentials in .env to test IMAP.",
+        },
+        smtp: {
+          ok: false,
+          error: "Configure PostgreSQL and Namecheap credentials in .env to test SMTP.",
+        },
+      };
+    }
     const { getEmailServerConfig } = await import("../server/email/config");
     const { testImapConnection } = await import("../server/email/imap-client");
     const { testSmtpConnection } = await import("../server/email/smtp-client");
@@ -274,6 +350,14 @@ export const testMailboxConnectionFn = createServerFn({ method: "POST" })
 
 export const triggerEmailSyncFn = createServerFn({ method: "POST" }).handler(async () => {
   await requireEmailAdmin("email:write");
+  if (isDevLocalMode()) {
+    return {
+      locked: false,
+      results: [] as Awaited<
+        ReturnType<typeof import("../server/email/sync-service").syncAllMailboxes>
+      >["results"],
+    };
+  }
   const { syncAllMailboxes } = await import("../server/email/sync-service");
   return await syncAllMailboxes();
 });

@@ -905,19 +905,23 @@ export type CertificateTemplateData = {
   organizationName: string;
   signatoryName: string;
   signatoryTitle: string;
+  secondSignatoryName?: string | undefined;
+  secondSignatoryTitle?: string | undefined;
   sealText: string;
   bodyText: string;
 };
 
 export const DEFAULT_CERTIFICATE_TEMPLATE: CertificateTemplateData = {
-  title: "Certificate of Completion",
-  subtitle: "Proudly Presented To",
+  title: "CERTIFICATE",
+  subtitle: "OF APPRECIATION",
   organizationName: "Unity Database Group, LLC",
-  signatoryName: "Unity Training Director",
-  signatoryTitle: "Principal Database Architect",
-  sealText: "VERIFIED CREDENTIAL",
+  signatoryName: "OLIVIA WILSON",
+  signatoryTitle: "Founder",
+  secondSignatoryName: "JULIANA SILVA",
+  secondSignatoryTitle: "Training Director",
+  sealText: "This certificate is proudly presented to",
   bodyText:
-    "has successfully completed all coursework, practical labs, and assessment requirements for",
+    "This certificate is proudly awarded for outstanding achievement and successful completion of",
 };
 
 export type SiteSettingsData = {

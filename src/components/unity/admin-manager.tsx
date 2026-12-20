@@ -2644,6 +2644,7 @@ function CertificatesManager() {
   const [previewCert, setPreviewCert] = useState<DemoRecord | null>(null);
   const [editingTemplate, setEditingTemplate] = useState(false);
   const [issuingOpen, setIssuingOpen] = useState(false);
+  const [editingCertId, setEditingCertId] = useState<string | null>(null);
 
   const [tpl, setTpl] = useState({
     ...DEFAULT_CERTIFICATE_TEMPLATE,
@@ -2662,6 +2663,8 @@ function CertificatesManager() {
     collections.trainings?.[0]?.title ?? "PostgreSQL High Availability & Performance Mastery",
   );
   const [certCode, setCertCode] = useState("");
+  const [certDate, setCertDate] = useState("");
+  const [certStatus, setCertStatus] = useState("Issued");
 
   const rows = collections.certificates ?? [];
   const statuses = ["All", "Issued", "Pending"];
@@ -2690,9 +2693,22 @@ function CertificatesManager() {
             type="button"
             className="button"
             onClick={() => {
+              setEditingCertId(null);
               setStudentName("");
               setStudentEmail("");
+              setCourseTitle(
+                collections.trainings?.[0]?.title ??
+                  "PostgreSQL High Availability & Performance Mastery",
+              );
               setCertCode(`UDG-CERT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`);
+              setCertDate(
+                new Date().toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                }),
+              );
+              setCertStatus("Issued");
               setIssuingOpen(true);
             }}
           >
@@ -2772,6 +2788,23 @@ function CertificatesManager() {
                         Issue
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="icon-button"
+                      title="Edit certificate"
+                      onClick={() => {
+                        setEditingCertId(item.id);
+                        setStudentName(item.title);
+                        setStudentEmail(item.email);
+                        setCourseTitle(item.subtitle || "");
+                        setCertCode(item.category || "");
+                        setCertDate(item.date || "");
+                        setCertStatus(item.status || "Issued");
+                        setIssuingOpen(true);
+                      }}
+                    >
+                      <Pencil size={16} />
+                    </button>
                     <button
                       type="button"
                       className="icon-button"
@@ -2894,7 +2927,7 @@ function CertificatesManager() {
                   />
                 </label>
                 <label>
-                  Signatory Name
+                  Left Signatory Name
                   <input
                     required
                     value={tpl.signatoryName}
@@ -2902,11 +2935,27 @@ function CertificatesManager() {
                   />
                 </label>
                 <label>
-                  Signatory Title
+                  Left Signatory Title
                   <input
                     required
                     value={tpl.signatoryTitle}
                     onChange={(e) => setTpl({ ...tpl, signatoryTitle: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Right Signatory Name
+                  <input
+                    required
+                    value={tpl.secondSignatoryName ?? ""}
+                    onChange={(e) => setTpl({ ...tpl, secondSignatoryName: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Right Signatory Title
+                  <input
+                    required
+                    value={tpl.secondSignatoryTitle ?? ""}
+                    onChange={(e) => setTpl({ ...tpl, secondSignatoryTitle: e.target.value })}
                   />
                 </label>
               </div>
@@ -2932,9 +2981,13 @@ function CertificatesManager() {
           <Dialog.Content className="modal-content">
             <div className="modal-heading">
               <div>
-                <Dialog.Title>Issue Course Certificate</Dialog.Title>
+                <Dialog.Title>
+                  {editingCertId ? "Edit Course Certificate" : "Issue Course Certificate"}
+                </Dialog.Title>
                 <Dialog.Description>
-                  Create and immediately issue a verifiable certificate for a learner.
+                  {editingCertId
+                    ? "Update participant name, course, date, ID, or status."
+                    : "Create and immediately issue a verifiable certificate for a learner."}
                 </Dialog.Description>
               </div>
               <Dialog.Close className="icon-button" aria-label="Close issue certificate modal">
@@ -2945,37 +2998,46 @@ function CertificatesManager() {
               className="editor-form"
               onSubmit={async (e) => {
                 e.preventDefault();
-                const item = record(`cert-${Date.now()}`, studentName.trim(), {
+                const existing = editingCertId
+                  ? rows.find((r) => r.id === editingCertId)
+                  : undefined;
+                const item = record(editingCertId || `cert-${Date.now()}`, studentName.trim(), {
                   email: studentEmail.trim(),
-                  subtitle: courseTitle,
+                  subtitle: courseTitle.trim(),
                   category: certCode.trim() || `UDG-CERT-${Date.now()}`,
-                  status: "Issued",
-                  date: new Date().toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  }),
-                  content: "Issued directly from Unity Admin Training Portal.",
+                  status: certStatus,
+                  date:
+                    certDate.trim() ||
+                    new Date().toLocaleDateString("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    }),
+                  content: existing?.content || "Issued directly from Unity Admin Training Portal.",
                 });
                 const ok = await save("certificates", item);
                 if (ok) {
-                  toast.success(`Issued certificate for ${studentName.trim()}`);
+                  toast.success(
+                    editingCertId
+                      ? `Updated certificate for ${studentName.trim()}`
+                      : `Issued certificate for ${studentName.trim()}`,
+                  );
                   setIssuingOpen(false);
                 }
               }}
             >
               <div className="form-grid">
                 <label>
-                  Learner Full Name *
+                  Participant Full Name *
                   <input
                     required
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
-                    placeholder="Alex Morgan"
+                    placeholder="Rufus Stewart"
                   />
                 </label>
                 <label>
-                  Learner Email *
+                  Participant Email *
                   <input
                     required
                     type="email"
@@ -2985,22 +3047,39 @@ function CertificatesManager() {
                   />
                 </label>
                 <label className="span-full">
-                  Training Course *
-                  <select
+                  Course Name *
+                  <input
+                    list="training-course-options"
+                    required
                     value={courseTitle}
                     onChange={(e) => setCourseTitle(e.target.value)}
-                    required
-                  >
+                    placeholder="Course title"
+                  />
+                  <datalist id="training-course-options">
                     {(collections.trainings ?? []).map((c) => (
-                      <option key={c.id} value={c.title}>
-                        {c.title}
-                      </option>
+                      <option key={c.id} value={c.title} />
                     ))}
-                  </select>
+                  </datalist>
                 </label>
-                <label className="span-full">
+                <label>
                   Certificate ID *
                   <input required value={certCode} onChange={(e) => setCertCode(e.target.value)} />
+                </label>
+                <label>
+                  Issue Date *
+                  <input
+                    required
+                    value={certDate}
+                    onChange={(e) => setCertDate(e.target.value)}
+                    placeholder="Dec 21, 2026"
+                  />
+                </label>
+                <label className="span-full">
+                  Status
+                  <select value={certStatus} onChange={(e) => setCertStatus(e.target.value)}>
+                    <option value="Issued">Issued</option>
+                    <option value="Pending">Pending</option>
+                  </select>
                 </label>
               </div>
               <div className="modal-footer">
@@ -3011,7 +3090,7 @@ function CertificatesManager() {
                 </Dialog.Close>
                 <button type="submit" className="button">
                   <Save size={15} />
-                  Issue Certificate
+                  {editingCertId ? "Save Certificate" : "Issue Certificate"}
                 </button>
               </div>
             </form>

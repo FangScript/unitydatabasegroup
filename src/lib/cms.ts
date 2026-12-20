@@ -93,9 +93,16 @@ export const loginAdminFn = createServerFn({ method: "POST" })
   .validator((data: { email: string; password: string }) => data)
   .handler(async ({ data }) => {
     if (isDevLocalMode()) {
-      const { signDevSession, verifyDevCredentials } = await import("./dev-local-store.server");
+      const { appendDevAuditLog, signDevSession, verifyDevCredentials } =
+        await import("./dev-local-store.server");
       const email = verifyDevCredentials(data.email, data.password);
       if (!email) return { ok: false as const, error: "Invalid email or password." };
+      await appendDevAuditLog({
+        action: "auth.login",
+        entityType: "session",
+        entityId: email,
+        actorUserId: email,
+      });
       setCookie(SESSION_COOKIE, signDevSession(email), {
         httpOnly: true,
         sameSite: "lax",
@@ -146,8 +153,14 @@ export const saveCmsRecordFn = createServerFn({ method: "POST" })
     };
 
     if (isDevLocalMode()) {
-      const { upsertDevRecord } = await import("./dev-local-store.server");
+      const { appendDevAuditLog, upsertDevRecord } = await import("./dev-local-store.server");
       const collections = await upsertDevRecord(data.collection, cleanItem);
+      await appendDevAuditLog({
+        action: `${data.collection}.save`,
+        entityType: data.collection,
+        entityId: cleanItem.id,
+        actorUserId: session.email,
+      });
       await emitUpdate(data.collection === "leads" ? "lead.updated" : "content.updated");
       return { collections };
     }
@@ -224,8 +237,14 @@ export const removeCmsRecordFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const session = await requireAdminSession(resolveRequiredPermission(data.collection, "delete"));
     if (isDevLocalMode()) {
-      const { deleteDevRecord } = await import("./dev-local-store.server");
+      const { appendDevAuditLog, deleteDevRecord } = await import("./dev-local-store.server");
       const collections = await deleteDevRecord(data.collection, data.id);
+      await appendDevAuditLog({
+        action: `${data.collection}.delete`,
+        entityType: data.collection,
+        entityId: data.id,
+        actorUserId: session.email,
+      });
       await emitUpdate(data.collection === "leads" ? "lead.updated" : "content.deleted");
       return { collections };
     }
@@ -328,8 +347,14 @@ export const saveSiteSettingsFn = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const session = await requireAdminSession("settings:write");
     if (isDevLocalMode()) {
-      const { saveDevSiteSettings } = await import("./dev-local-store.server");
+      const { appendDevAuditLog, saveDevSiteSettings } = await import("./dev-local-store.server");
       const siteSettings = await saveDevSiteSettings(data);
+      await appendDevAuditLog({
+        action: "settings.update",
+        entityType: "site_settings",
+        entityId: "default",
+        actorUserId: session.email,
+      });
       await emitUpdate("settings.updated");
       return { siteSettings };
     }
@@ -430,7 +455,15 @@ export const listAuditLogsFn = createServerFn({ method: "GET" })
   .validator((data: { query?: string; action?: string }) => data)
   .handler(async ({ data }) => {
     await requireAdminSession("audit:read");
-    if (isDevLocalMode()) return { logs: [] };
+    if (isDevLocalMode()) {
+      const { readDevAuditLogs } = await import("./dev-local-store.server");
+      const logs = await readDevAuditLogs({
+        ...(data.query ? { query: data.query } : {}),
+        ...(data.action ? { action: data.action } : {}),
+        limit: 60,
+      });
+      return { logs };
+    }
     const { listAuditLogs } = await import("../db/repositories/notifications.repository");
     const logs = await listAuditLogs({
       ...(data.query ? { query: data.query } : {}),
@@ -1048,6 +1081,82 @@ export const ragPlaygroundFn = createServerFn({ method: "POST" })
 
 export const getChatbotDashboardStateFn = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdminSession("rag:manage");
+  if (isDevLocalMode()) {
+    const [{ DEFAULT_CHATBOT_SETTINGS }, { readDevCollections }] = await Promise.all([
+      import("../db/repositories/chatbot.repository"),
+      import("./dev-local-store.server"),
+    ]);
+    const collections = await readDevCollections();
+    const nowIso = new Date().toISOString();
+    const nowDate = new Date();
+    const sources = [
+      ...collections.services.map((s) => ({
+        id: `svc-${s.id}`,
+        sourceType: "cms",
+        title: s.title,
+        url: `/services/${s.id}`,
+        status: s.status,
+        syncMode: "auto",
+        enabled: true,
+        chunkCount: 1,
+        lastIndexedAt: nowIso,
+        contentHash: "",
+        errorMessage: "",
+        metadata: null,
+        createdAt: nowDate,
+        updatedAt: nowIso,
+      })),
+      ...collections.knowledge.map((k) => ({
+        id: `kb-${k.id}`,
+        sourceType: "knowledge",
+        title: k.title,
+        url: "/admin/knowledge",
+        status: k.status,
+        syncMode: "auto",
+        enabled: true,
+        chunkCount: 1,
+        lastIndexedAt: nowIso,
+        contentHash: "",
+        errorMessage: "",
+        metadata: null,
+        createdAt: nowDate,
+        updatedAt: nowIso,
+      })),
+    ];
+    return {
+      settings: DEFAULT_CHATBOT_SETTINGS,
+      sources,
+      documents: [],
+      jobs: [],
+      promptVersions: [],
+      conversations: [],
+      analytics: {
+        totalConversations: 0,
+        totalMessages: 0,
+        avgLatencyMs: 0,
+        fallbackRate: 0,
+        escalationRate: 0,
+        leadConversionRate: 0,
+        positiveFeedback: 0,
+        negativeFeedback: 0,
+        totalTokens: 0,
+        estimatedCostUsd: 0,
+        topSources: [],
+      },
+      evaluations: [],
+      chunkStats: [
+        {
+          embeddingModel: DEFAULT_CHATBOT_SETTINGS.embeddingModel,
+          embeddingDimensions: DEFAULT_CHATBOT_SETTINGS.embeddingDimensions,
+          count: sources.length,
+        },
+      ],
+      apiKeyStatus: {
+        geminiConfigured: Boolean(process.env["GEMINI_API_KEY"]),
+        openaiConfigured: Boolean(process.env["OPENAI_API_KEY"]),
+      },
+    };
+  }
   const [
     {
       getChatbotAnalytics,
@@ -1167,6 +1276,15 @@ export const syncAllRagSourcesFn = createServerFn({ method: "POST" })
   .validator((data: { forceReindex?: boolean }) => data)
   .handler(async ({ data }) => {
     await requireAdminSession("rag:manage");
+    if (isDevLocalMode()) {
+      const { readDevCollections } = await import("./dev-local-store.server");
+      const collections = await readDevCollections();
+      const total = collections.services.length + collections.knowledge.length;
+      return {
+        totalSources: total,
+        reindexedSources: total,
+      };
+    }
     const [{ getChatbotSettings }, { syncCmsKnowledgeToRag }] = await Promise.all([
       import("../db/repositories/chatbot.repository"),
       import("./rag/ingestion.server"),
