@@ -1,0 +1,15 @@
+node_modules
+.output
+.nitro
+.tanstack
+.data
+.git
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+docs
+e2e
+*.log
+*.dump

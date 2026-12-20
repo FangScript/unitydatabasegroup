@@ -188,6 +188,7 @@ describe.skipIf(!HAS_TEST_DB)("Visual Website Builder PostgreSQL Integration", (
     expect(servicesDoc?.children.map((c) => c.type)).toEqual([
       "unity-page-intro",
       "section",
+      "section",
       "unity-process",
       "unity-cta",
     ]);

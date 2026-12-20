@@ -3,8 +3,37 @@ import "./lib/error-capture";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { isPublicSafeEvent, subscribeCmsUpdates } from "./lib/cms-events.server";
+import { getResumeDir, getUploadDir, logStructured, validateServerEnv } from "./lib/env.server";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+
+let envValidated = false;
+function ensureEnvValidated() {
+  if (envValidated) return;
+  const result = validateServerEnv();
+  for (const w of result.warnings) {
+    logStructured("warn", "env.warning", { message: w });
+  }
+  envValidated = true;
+}
+
+let shutdownRegistered = false;
+function registerGracefulShutdown() {
+  if (shutdownRegistered) return;
+  shutdownRegistered = true;
+  const handleSignal = async (signal: string) => {
+    logStructured("info", "server.shutdown", { signal });
+    try {
+      const { closeDbPool } = await import("./db/client.server");
+      await closeDbPool();
+    } catch {
+      // ignore if pool was never opened
+    }
+    process.exit(0);
+  };
+  process.once("SIGTERM", () => void handleSignal("SIGTERM"));
+  process.once("SIGINT", () => void handleSignal("SIGINT"));
+}
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -29,6 +58,10 @@ const MIME_BY_EXT: Record<string, string> = {
   ".gif": "image/gif",
   ".svg": "image/svg+xml",
   ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
   ".mp4": "video/mp4",
 };
 
@@ -41,15 +74,34 @@ function readCookieFromHeader(cookieHeader: string | null, name: string): string
   return undefined;
 }
 
-async function isAuthorizedSseClient(request: Request): Promise<boolean> {
+function safeDecodeURIComponent(value: string): string | null {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return null;
+  }
+}
+
+function sanitizeDispositionFilename(name: string): string {
+  return name.replace(/[\r\n"\\]/g, "_").slice(0, 180) || "file";
+}
+
+async function getAuthorizedSession(
+  request: Request,
+): Promise<{ userId: string; email: string; role: string } | null> {
   const token = readCookieFromHeader(request.headers.get("cookie"), "unity_admin_session");
-  if (!token) return false;
+  if (!token) return null;
   if (process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim()) {
     const { verifyDevSession } = await import("./lib/dev-local-store.server");
-    return Boolean(verifyDevSession(token));
+    const email = verifyDevSession(token);
+    return email ? { userId: "dev-admin", email, role: "Super Admin" } : null;
   }
   const { verifySession } = await import("./db/repositories/auth.repository");
-  return Boolean(await verifySession(token));
+  return await verifySession(token);
+}
+
+async function isAuthorizedSseClient(request: Request): Promise<boolean> {
+  return Boolean(await getAuthorizedSession(request));
 }
 
 async function handleCmsEventsStream(request: Request): Promise<Response> {
@@ -102,22 +154,148 @@ async function handleCmsEventsStream(request: Request): Promise<Response> {
   });
 }
 
-async function handleUploadedMedia(pathname: string): Promise<Response> {
-  const rawName = pathname.slice("/api/media/".length);
-  const safeName = path.basename(decodeURIComponent(rawName));
-  if (!safeName || safeName !== decodeURIComponent(rawName)) {
+async function handleHealthLive(): Promise<Response> {
+  return new Response(JSON.stringify({ status: "ok" }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+async function handleHealthReady(): Promise<Response> {
+  try {
+    ensureEnvValidated();
+    const dbUrl = process.env["DATABASE_URL"]?.trim();
+    if (!dbUrl && process.env["NODE_ENV"] !== "production") {
+      return new Response(JSON.stringify({ status: "ready", mode: "dev-local" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+    const { checkDbHealth } = await import("./db/client.server");
+    const ok = await Promise.race([
+      checkDbHealth(),
+      new Promise<boolean>((_, reject) => setTimeout(() => reject(new Error("DB timeout")), 2500)),
+    ]);
+    if (!ok) throw new Error("Database readiness failed");
+    return new Response(JSON.stringify({ status: "ready" }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch (err) {
+    logStructured("error", "health.ready_failed", {
+      message: err instanceof Error ? err.message : "Readiness check failed",
+    });
+    return new Response(JSON.stringify({ status: "not_ready" }), {
+      status: 503,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+}
+
+async function handlePrivateResume(request: Request, pathname: string): Promise<Response> {
+  const session = await getAuthorizedSession(request);
+  if (!session) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const { hasPermission } = await import("./lib/rbac");
+  if (!hasPermission(session.role, "leads:read")) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const prefix = pathname.startsWith("/api/resumes/") ? "/api/resumes/" : "/api/media/";
+  const rawName = pathname.slice(prefix.length);
+  const decoded = safeDecodeURIComponent(rawName);
+  if (!decoded) return new Response("Bad Request", { status: 400 });
+  const safeName = path.basename(decoded);
+  if (!safeName || safeName !== decoded) {
     return new Response("Not found", { status: 404 });
   }
-  const filePath = path.resolve(process.cwd(), ".data", "uploads", safeName);
+  const candidates = [path.join(getResumeDir(), safeName), path.join(getUploadDir(), safeName)];
+  for (const filePath of candidates) {
+    try {
+      const data = await readFile(filePath);
+      const ext = path.extname(safeName).toLowerCase();
+      return new Response(data, {
+        headers: {
+          "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+          "Content-Disposition": `inline; filename="${sanitizeDispositionFilename(safeName)}"`,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "private, no-store",
+        },
+      });
+    } catch {
+      // try next candidate
+    }
+  }
+  return new Response("Not found", { status: 404 });
+}
+
+async function handlePrivateEmailAttachment(request: Request, pathname: string): Promise<Response> {
+  const session = await getAuthorizedSession(request);
+  if (!session) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const { hasPermission } = await import("./lib/rbac");
+  if (!hasPermission(session.role, "email:read")) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const decodedId = safeDecodeURIComponent(pathname.slice("/api/email-attachments/".length));
+  if (!decodedId) return new Response("Bad Request", { status: 400 });
+  const attachmentId = decodedId.trim();
+  if (!attachmentId || attachmentId.includes("/")) {
+    return new Response("Not found", { status: 404 });
+  }
+  try {
+    const { getAttachmentById } = await import("./server/email/email-repository");
+    const { readEmailAttachmentFile } = await import("./server/email/attachment-service");
+    const meta = await getAttachmentById(attachmentId);
+    if (!meta) return new Response("Not found", { status: 404 });
+    const data = await readEmailAttachmentFile(meta.storageKey);
+    return new Response(new Uint8Array(data), {
+      headers: {
+        "Content-Type": meta.mimeType || "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${sanitizeDispositionFilename(meta.originalFilename)}"`,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+      },
+    });
+  } catch {
+    return new Response("Not found", { status: 404 });
+  }
+}
+
+async function handleUploadedMedia(request: Request, pathname: string): Promise<Response> {
+  const rawName = pathname.slice("/api/media/".length);
+  const decoded = safeDecodeURIComponent(rawName);
+  if (!decoded) return new Response("Bad Request", { status: 400 });
+  const safeName = path.basename(decoded);
+  if (!safeName || safeName !== decoded) {
+    return new Response("Not found", { status: 404 });
+  }
+  if (safeName.startsWith("resume-")) {
+    return handlePrivateResume(request, pathname);
+  }
+  const filePath = path.join(getUploadDir(), safeName);
   try {
     const data = await readFile(filePath);
     const ext = path.extname(safeName).toLowerCase();
-    return new Response(data, {
-      headers: {
-        "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
-    });
+    const headers: Record<string, string> = {
+      "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "public, max-age=31536000, immutable",
+    };
+    if (ext === ".svg") {
+      headers["Content-Security-Policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+    }
+    return new Response(data, { headers });
   } catch {
     return new Response("Not found", { status: 404 });
   }
@@ -150,12 +328,149 @@ function isH3SwallowedErrorBody(body: string): boolean {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      ensureEnvValidated();
+      registerGracefulShutdown();
       const url = new URL(request.url);
+      if (request.method === "GET" && url.pathname === "/api/health/live") {
+        return await handleHealthLive();
+      }
+      if (request.method === "GET" && url.pathname === "/api/health/ready") {
+        return await handleHealthReady();
+      }
       if (request.method === "GET" && url.pathname === "/api/cms/events") {
         return await handleCmsEventsStream(request);
       }
+      if (request.method === "GET" && url.pathname === "/api/public/cms-state") {
+        const isDevLocal =
+          process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+        if (isDevLocal) {
+          const { readDevCollections, readDevSiteSettings, verifyDevSession } =
+            await import("./lib/dev-local-store.server");
+          const adminEmail = verifyDevSession(
+            readCookieFromHeader(request.headers.get("cookie"), "unity_admin_session"),
+          );
+          const [collections, siteSettings] = await Promise.all([
+            readDevCollections(),
+            readDevSiteSettings(),
+          ]);
+          return Response.json(
+            {
+              collections,
+              siteSettings,
+              loggedIn: Boolean(adminEmail),
+              adminEmail,
+              adminRole: adminEmail ? "Super Admin" : null,
+            },
+            {
+              headers: {
+                "Cache-Control": adminEmail
+                  ? "private, no-store"
+                  : "public, max-age=30, stale-while-revalidate=60",
+              },
+            },
+          );
+        }
+        const [{ verifySession }, { readAllCollections }, { getSiteSettings }] = await Promise.all([
+          import("./db/repositories/auth.repository"),
+          import("./db/repositories/cms.repository"),
+          import("./db/repositories/settings.repository"),
+        ]);
+        const token = readCookieFromHeader(request.headers.get("cookie"), "unity_admin_session");
+        const session = await verifySession(token);
+        const isAdmin = Boolean(session);
+        const [collections, siteSettings] = await Promise.all([
+          readAllCollections({ includeUnpublished: isAdmin, includePrivate: isAdmin }),
+          getSiteSettings(),
+        ]);
+        return Response.json(
+          {
+            collections,
+            siteSettings,
+            loggedIn: isAdmin,
+            adminEmail: session?.email ?? null,
+            adminRole: session?.role ?? null,
+          },
+          {
+            headers: {
+              "Cache-Control": isAdmin
+                ? "private, no-store"
+                : "public, max-age=30, stale-while-revalidate=60",
+              Vary: "Cookie",
+            },
+          },
+        );
+      }
+      if (request.method === "GET" && url.pathname === "/api/public/page-tree") {
+        const slug = (url.searchParams.get("slug") || "/").slice(0, 200);
+        const isDevLocal =
+          process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+        if (isDevLocal) {
+          const { getDevPublishedPageTree } = await import("./lib/dev-local-store.server");
+          const data = await getDevPublishedPageTree(slug);
+          return Response.json(data, {
+            headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" },
+          });
+        }
+        const { getPublishedPageDocumentBySlug, listAllReusableBlocks } =
+          await import("./db/repositories/builder.repository");
+        const [res, reusableBlocks] = await Promise.all([
+          getPublishedPageDocumentBySlug(slug),
+          listAllReusableBlocks(),
+        ]);
+        if (!res) {
+          return Response.json(null, {
+            headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" },
+          });
+        }
+        return Response.json(
+          {
+            page: {
+              id: res.page.id,
+              slug: res.page.slug,
+              title: res.page.title,
+              seoTitle: res.page.seoTitle,
+              seoDescription: res.page.seoDescription,
+              canonicalUrl: res.page.canonicalUrl,
+              ogImage: res.page.ogImage,
+              robots: res.page.robots,
+            },
+            tree: res.tree,
+            reusableBlocks: reusableBlocks.map((b) => ({ id: b.id, name: b.name, tree: b.tree })),
+          },
+          {
+            headers: { "Cache-Control": "public, max-age=60, stale-while-revalidate=120" },
+          },
+        );
+      }
+      if (request.method === "POST" && url.pathname === "/api/public/page-view") {
+        let viewPath = "/";
+        try {
+          const body = (await request.json()) as { path?: unknown };
+          if (typeof body?.path === "string" && body.path.startsWith("/")) {
+            viewPath = body.path.slice(0, 200);
+          }
+        } catch {
+          // ignore malformed beacon body
+        }
+        const isDevLocal =
+          process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+        if (isDevLocal) {
+          const { recordDevPageView } = await import("./lib/dev-local-store.server");
+          await recordDevPageView(viewPath).catch(() => {});
+        } else {
+          const { recordPageView } = await import("./db/repositories/analytics.repository");
+          await recordPageView(viewPath).catch(() => {});
+        }
+        return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
+      }
+      if (request.method === "GET" && url.pathname.startsWith("/api/resumes/")) {
+        return await handlePrivateResume(request, url.pathname);
+      }
+      if (request.method === "GET" && url.pathname.startsWith("/api/email-attachments/")) {
+        return await handlePrivateEmailAttachment(request, url.pathname);
+      }
       if (request.method === "GET" && url.pathname.startsWith("/api/media/")) {
-        return await handleUploadedMedia(url.pathname);
+        return await handleUploadedMedia(request, url.pathname);
       }
       if (
         request.method === "GET" &&

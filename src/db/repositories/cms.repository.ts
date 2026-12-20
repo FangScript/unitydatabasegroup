@@ -13,9 +13,29 @@ import {
   pages,
   partners,
   services,
+  siteSettings,
   testimonials,
 } from "../schema";
-import type { Collection, DemoRecord } from "@/lib/demo-data";
+import { careers as defaultCareers, type Collection, type DemoRecord } from "@/lib/demo-data";
+
+const CAREERS_SETTINGS_KEY = "cms_careers_jobs";
+const APPLICATIONS_SETTINGS_KEY = "cms_career_applications";
+
+async function readSettingsCollection(
+  key: string,
+  fallback: DemoRecord[],
+  db: UnityDb,
+): Promise<DemoRecord[]> {
+  const [row] = await db
+    .select({ navItems: siteSettings.navItems })
+    .from(siteSettings)
+    .where(eq(siteSettings.id, key))
+    .limit(1);
+  if (row && Array.isArray(row.navItems)) {
+    return row.navItems as unknown as DemoRecord[];
+  }
+  return fallback;
+}
 
 function slugify(value: string, fallback: string): string {
   const clean = value
@@ -63,6 +83,7 @@ export async function readAllCollections(
     blogRows,
     mediaRows,
     knowledgeRows,
+    careerList,
   ] = await Promise.all([
     includeUnpublished
       ? db.select().from(pages).orderBy(asc(pages.id))
@@ -116,7 +137,10 @@ export async function readAllCollections(
           .from(knowledgeItems)
           .where(eq(knowledgeItems.status, "Published"))
           .orderBy(asc(knowledgeItems.createdAt)),
+    readSettingsCollection(CAREERS_SETTINGS_KEY, defaultCareers, db),
   ]);
+
+  result.careers = careerList.filter((r) => includeUnpublished || r.status === "Published");
 
   result.pages = pageRows.map((r) => ({
     id: r.id,
@@ -231,10 +255,12 @@ export async function readAllCollections(
   }));
 
   if (includePrivate) {
-    const [leadRows, userRows] = await Promise.all([
+    const [leadRows, userRows, appRows] = await Promise.all([
       db.select().from(leads).orderBy(desc(leads.createdAt)),
       db.select().from(adminUsers).orderBy(asc(adminUsers.createdAt)),
+      readSettingsCollection(APPLICATIONS_SETTINGS_KEY, [], db),
     ]);
+    result.applications = appRows;
 
     result.leads = leadRows.map((r) => ({
       id: r.id,
@@ -586,6 +612,29 @@ export async function upsertRecord(
           });
         break;
       }
+      case "careers":
+      case "applications": {
+        const key = collection === "careers" ? CAREERS_SETTINGS_KEY : APPLICATIONS_SETTINGS_KEY;
+        const fallback = collection === "careers" ? defaultCareers : [];
+        const current = await readSettingsCollection(key, fallback, tx as unknown as UnityDb);
+        const idx = current.findIndex((r) => r.id === item.id);
+        const next = idx >= 0 ? current.map((r, i) => (i === idx ? item : r)) : [item, ...current];
+        await tx
+          .insert(siteSettings)
+          .values({
+            id: key,
+            navItems: next as unknown as { label: string; to: string }[],
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: siteSettings.id,
+            set: {
+              navItems: next as unknown as { label: string; to: string }[],
+              updatedAt: now,
+            },
+          });
+        break;
+      }
     }
 
     if (actorUserId) {
@@ -639,6 +688,29 @@ export async function deleteRecord(
       case "users":
         await tx.delete(adminUsers).where(eq(adminUsers.id, id));
         break;
+      case "careers":
+      case "applications": {
+        const key = collection === "careers" ? CAREERS_SETTINGS_KEY : APPLICATIONS_SETTINGS_KEY;
+        const fallback = collection === "careers" ? defaultCareers : [];
+        const current = await readSettingsCollection(key, fallback, tx as unknown as UnityDb);
+        const next = current.filter((r) => r.id !== id);
+        const now = new Date();
+        await tx
+          .insert(siteSettings)
+          .values({
+            id: key,
+            navItems: next as unknown as { label: string; to: string }[],
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: siteSettings.id,
+            set: {
+              navItems: next as unknown as { label: string; to: string }[],
+              updatedAt: now,
+            },
+          });
+        break;
+      }
     }
 
     if (actorUserId) {

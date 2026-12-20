@@ -47,7 +47,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   const refreshCmsState = useCallback(async () => {
     try {
-      const res = await getCmsStateFn();
+      const resp = await fetch("/api/public/cms-state", { credentials: "same-origin" });
+      if (!resp.ok) return;
+      const res = (await resp.json()) as Awaited<ReturnType<typeof getCmsStateFn>>;
       setCollections(res.collections);
       setSiteSettings(res.siteSettings);
       setLoggedIn(res.loggedIn);
@@ -74,14 +76,18 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     document.addEventListener("visibilitychange", onVisibility);
 
     let es: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      es = new EventSource("/api/cms/events");
-      es.addEventListener("cms-update", () => {
-        void refreshCmsState();
-      });
-    }
+    // Defer SSE handshake briefly so it never competes with initial mobile LCP resources
+    const timer = window.setTimeout(() => {
+      if (typeof EventSource !== "undefined") {
+        es = new EventSource("/api/cms/events");
+        es.addEventListener("cms-update", () => {
+          void refreshCmsState();
+        });
+      }
+    }, 1500);
 
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       es?.close();
     };

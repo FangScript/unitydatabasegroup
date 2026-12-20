@@ -16,7 +16,11 @@ export type Permission =
   | "users:read"
   | "users:manage"
   | "audit:read"
-  | "rag:manage";
+  | "rag:manage"
+  | "email:read"
+  | "email:write"
+  | "email:send"
+  | "email:settings";
 
 const ALL_PERMISSIONS: Permission[] = [
   "cms:read",
@@ -34,6 +38,10 @@ const ALL_PERMISSIONS: Permission[] = [
   "users:manage",
   "audit:read",
   "rag:manage",
+  "email:read",
+  "email:write",
+  "email:send",
+  "email:settings",
 ];
 
 const ROLE_PERMISSIONS: Record<string, Permission[]> = {
@@ -48,7 +56,15 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     "rag:manage",
   ],
   Editor: ["cms:read", "cms:write", "cms:publish", "media:write", "seo:write", "rag:manage"],
-  "Lead Manager": ["cms:read", "leads:read", "leads:write", "leads:export"],
+  "Lead Manager": [
+    "cms:read",
+    "leads:read",
+    "leads:write",
+    "leads:export",
+    "email:read",
+    "email:write",
+    "email:send",
+  ],
   Viewer: ["cms:read", "leads:read"],
 };
 

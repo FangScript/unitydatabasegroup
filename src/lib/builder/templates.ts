@@ -443,6 +443,90 @@ export function buildServicesPageDocument(pageId = "1"): BuilderDocument {
           }),
         ],
       }),
+      createNode("section", {
+        id: "services-solutions-sec",
+        label: "Solutions Section",
+        styles: { desktop: { paddingTop: "32px", paddingBottom: "56px" } },
+        children: [
+          createNode("container", {
+            id: "services-solutions-container",
+            children: [
+              createNode("badge", {
+                id: "services-solutions-eyebrow",
+                label: "Solutions Eyebrow",
+                props: { text: "SOLUTIONS FOR REAL BUSINESS CHALLENGES" },
+              }),
+              createNode("heading", {
+                id: "services-solutions-heading",
+                label: "Solutions Heading",
+                props: { text: "Built for what’s next.", level: 2 },
+              }),
+              createNode("paragraph", {
+                id: "services-solutions-sub",
+                label: "Solutions Intro Copy",
+                props: {
+                  text: "Turn complex data challenges into practical solutions that help your business perform, protect, and grow.",
+                },
+              }),
+              createNode("grid", {
+                id: "services-solutions-grid",
+                label: "Solutions Grid",
+                styles: {
+                  desktop: {
+                    display: "grid",
+                    gridColumns: "repeat(3, minmax(0, 1fr))",
+                    gap: "24px",
+                    marginTop: "24px",
+                  },
+                  tablet: { gridColumns: "repeat(2, minmax(0, 1fr))" },
+                  mobile: { gridColumns: "1fr" },
+                },
+                children: solutions.map((s) =>
+                  createNode("group", {
+                    id: `svc-sol-card-${s.slug}`,
+                    label: s.title,
+                    props: { variant: "service-card" },
+                    styles: { desktop: { height: "100%" } },
+                    children: [
+                      createNode("image", {
+                        id: `svc-sol-img-${s.slug}`,
+                        label: `${s.title} Illustration`,
+                        props: {
+                          src: SOLUTION_ASSET_MAP[s.slug] ?? "/assets/enterprise-servers.jpg",
+                          alt: `${s.title} illustration`,
+                          objectFit: "cover",
+                          objectPosition: "center",
+                        },
+                        styles: { desktop: { width: "100%", height: "200px" } },
+                      }),
+                      createNode("heading", {
+                        id: `svc-sol-title-${s.slug}`,
+                        label: `${s.title} Heading`,
+                        props: { text: s.title, level: 3 },
+                      }),
+                      createNode("paragraph", {
+                        id: `svc-sol-desc-${s.slug}`,
+                        label: `${s.title} Description`,
+                        props: { text: s.description },
+                      }),
+                      createNode("button", {
+                        id: `svc-sol-btn-${s.slug}`,
+                        label: `${s.title} CTA`,
+                        props: {
+                          label: "Explore Details",
+                          href: `/solutions/${s.slug}`,
+                          variant: "outline",
+                          size: "sm",
+                        },
+                      }),
+                    ],
+                  }),
+                ),
+              }),
+            ],
+          }),
+        ],
+      }),
       createNode("unity-process", {
         id: "services-process",
         label: "Our Approach (Process)",

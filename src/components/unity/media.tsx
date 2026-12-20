@@ -80,6 +80,63 @@ export const processAssets: Record<string, { src: string; alt: string }> = {
   },
 };
 
+const OPTIMIZED_ASSET_STEMS = new Set([
+  "case-finance",
+  "case-healthcare",
+  "case-retail",
+  "dba-support-banner",
+  "enterprise-architecture",
+  "enterprise-servers",
+  "hero-database-cloud",
+  "hero-premium",
+  "process-deliver",
+  "process-discover",
+  "process-plan",
+  "process-support",
+  "service-cloud",
+  "service-insights",
+  "service-performance",
+  "service-security",
+  "service-support",
+]);
+
+export function getResponsiveImageProps(
+  rawSrc: string,
+  options: { priority?: boolean; sizes?: string } = {},
+) {
+  const match = /^\/assets\/([a-z0-9-]+)\.(png|jpe?g)$/i.exec(rawSrc.trim());
+  if (!match) {
+    return {
+      src: rawSrc,
+      ...(options.priority
+        ? { fetchPriority: "high" as const, decoding: "sync" as const }
+        : { loading: "lazy" as const, decoding: "async" as const }),
+    };
+  }
+  const stem = match[1]!;
+  if (!OPTIMIZED_ASSET_STEMS.has(stem)) {
+    return {
+      src: rawSrc,
+      ...(options.priority
+        ? { fetchPriority: "high" as const, decoding: "sync" as const }
+        : { loading: "lazy" as const, decoding: "async" as const }),
+    };
+  }
+  const isHero = stem.startsWith("hero-");
+  const smWidth = isHero ? 640 : 480;
+  const lgWidth = isHero ? 1280 : 960;
+  return {
+    src: `/assets/${stem}.webp`,
+    srcSet: `/assets/${stem}-sm.webp ${smWidth}w, /assets/${stem}.webp ${lgWidth}w`,
+    sizes:
+      options.sizes ??
+      (isHero ? "(max-width: 900px) 92vw, 620px" : "(max-width: 768px) 92vw, 420px"),
+    ...(options.priority
+      ? { fetchPriority: "high" as const, decoding: "sync" as const }
+      : { loading: "lazy" as const, decoding: "async" as const }),
+  };
+}
+
 export function DemoImage({
   name,
   alt,
@@ -91,15 +148,15 @@ export function DemoImage({
   className?: string;
   priority?: boolean;
 }) {
-  const src = (images as Record<string, string>)[name] ?? name;
+  const rawSrc = (images as Record<string, string>)[name] ?? name;
+  const imgProps = getResponsiveImageProps(rawSrc, { priority });
   return (
     <img
-      src={src}
+      {...imgProps}
       alt={alt}
       width={name === "servers" || name === "hero" ? 1536 : 1408}
       height={name === "servers" || name === "hero" ? 1024 : 768}
       className={className}
-      {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
     />
   );
 }

@@ -1,0 +1,66 @@
+name: unity-staging
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: unity-staging-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-unity_database_staging}
+      POSTGRES_USER: ${POSTGRES_USER:-unity_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-UnityStaging2026!}
+    volumes:
+      - unity_staging_pgdata:/var/lib/postgresql/data
+    networks:
+      - unity_staging_net
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-unity_app} -d ${POSTGRES_DB:-unity_database_staging}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: ${UNITY_IMAGE:-unitydatabasegroup:staging}
+    container_name: unity-staging-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      NITRO_PORT: 8080
+      DATABASE_URL: postgresql://${POSTGRES_USER:-unity_app}:${POSTGRES_PASSWORD:-UnityStaging2026!}@postgres:5432/${POSTGRES_DB:-unity_database_staging}
+      UNITY_SESSION_SECRET: ${UNITY_SESSION_SECRET:-staging-only-random-secret-at-least-32-chars}
+      COOKIE_SECURE: "false"
+      UPLOAD_DIR: /var/lib/unity/uploads
+      RESUME_DIR: /var/lib/unity/private/resumes
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - unity_staging_uploads:/var/lib/unity/uploads
+      - unity_staging_resumes:/var/lib/unity/private/resumes
+    networks:
+      - unity_staging_net
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health/ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  unity_staging_pgdata:
+  unity_staging_uploads:
+  unity_staging_resumes:
+
+networks:
+  unity_staging_net:
+    driver: bridge

@@ -1,4 +1,5 @@
-import { checkDbHealth, closeDbPool } from "../src/db/client.server";
+import { sql } from "drizzle-orm";
+import { checkDbHealth, closeDbPool, getDb } from "../src/db/client.server";
 import { upsertRecord } from "../src/db/repositories/cms.repository";
 import { initialCollections, type Collection } from "../src/lib/demo-data";
 import { syncCmsKnowledgeToRag } from "../src/lib/rag/ingestion.server";
@@ -6,6 +7,16 @@ import { DEFAULT_CHATBOT_SETTINGS } from "../src/db/repositories/chatbot.reposit
 
 async function main() {
   await checkDbHealth();
+  if (process.argv.includes("--if-empty")) {
+    const db = getDb();
+    const res = await db.execute(sql`SELECT count(*)::int AS cnt FROM pages`);
+    const cnt = Number((res.rows[0] as { cnt?: number } | undefined)?.cnt ?? 0);
+    if (cnt > 0) {
+      console.log(`Database already has ${cnt} page(s); skipping seed (--if-empty).`);
+      await closeDbPool();
+      return;
+    }
+  }
   const seed = initialCollections();
   const collections: Collection[] = [
     "pages",

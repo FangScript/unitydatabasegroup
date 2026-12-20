@@ -1,3 +1,5 @@
+import { AI_SERVICES } from "./ai-services";
+
 export type ServiceDetail = {
   slug: string;
   title: string;
@@ -582,6 +584,20 @@ export const careers = [
     content:
       "Build reliable ETL/ELT pipelines, governed data warehouses, and executive BI semantic models that power real-time decision-making.",
   }),
+  record("sql-server-ha-specialist", "SQL Server Performance & HA Specialist", {
+    subtitle: "Remote (US) · Full-time",
+    category: "Database Engineering",
+    status: "Published",
+    content:
+      "Optimize mission-critical Microsoft SQL Server workloads, Always On Availability Groups, indexing strategies, and disaster recovery runbooks.",
+  }),
+  record("db-security-compliance-engineer", "Database Security & Compliance Engineer", {
+    subtitle: "Remote / Hybrid · Full-time",
+    category: "Security & Governance",
+    status: "Published",
+    content:
+      "Implement least-privilege RBAC, TDE/TLS encryption, audit logging, and SOC 2 / HIPAA / PCI-DSS readiness across multi-cloud data estates.",
+  }),
 ];
 export const knowledge = [
   record("services", "What services does Unity offer?", {
@@ -678,21 +694,31 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
         image: p.image,
       }),
     ),
-    services: services.map((s) => {
-      const serviceImages: Record<string, string> = {
-        "database-performance": "/assets/service-performance.jpg",
-        "data-security": "/assets/service-security.jpg",
-        "reporting-insights": "/assets/service-insights.jpg",
-        "cloud-readiness": "/assets/service-cloud.jpg",
-        "ongoing-dba-support": "/assets/service-support.jpg",
-      };
-      return record(s.slug, s.title, {
-        subtitle: s.short,
-        content: s.description,
-        category: s.category,
-        image: serviceImages[s.slug] ?? "servers",
-      });
-    }),
+    services: [
+      ...services.map((s) => {
+        const serviceImages: Record<string, string> = {
+          "database-performance": "/assets/service-performance.jpg",
+          "data-security": "/assets/service-security.jpg",
+          "reporting-insights": "/assets/service-insights.jpg",
+          "cloud-readiness": "/assets/service-cloud.jpg",
+          "ongoing-dba-support": "/assets/service-support.jpg",
+        };
+        return record(s.slug, s.title, {
+          subtitle: s.short,
+          content: s.description,
+          category: s.category,
+          image: serviceImages[s.slug] ?? "servers",
+        });
+      }),
+      ...AI_SERVICES.map((svc) =>
+        record(svc.cmsId, svc.name, {
+          subtitle: svc.tagline,
+          content: svc.description,
+          category: "AI & Business Automation",
+          image: "/assets/hero-database-cloud.jpg",
+        }),
+      ),
+    ],
     testimonials,
     partners: [
       "Microsoft Azure",

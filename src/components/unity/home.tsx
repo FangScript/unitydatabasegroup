@@ -13,14 +13,23 @@ import {
   Check,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useDemo } from "./demo-context";
 import { ConsultationBanner, SectionLabel, ServiceIcon } from "./shared";
-import { DemoImage, images, serviceAssets } from "./media";
+import { DemoImage, getResponsiveImageProps, images, serviceAssets } from "./media";
 import { HeroMotion, Reveal } from "./visual-motion";
 import { caseStudyDetails, isHtmlContent, services, stripHtml } from "@/lib/demo-data";
-import { getPublishedPageTreeFn } from "@/lib/cms";
-import { PageTreeRenderer, type ReusableBlockMap } from "./builder-renderer";
+import type { ReusableBlockMap } from "./builder-renderer";
+import type { BuilderDocument, BuilderNode } from "@/lib/builder/types";
+
+type BuilderHomePayload = {
+  tree: BuilderDocument;
+  reusableBlocks: { id: string; name: string; tree: BuilderNode }[];
+} | null;
+
+const LazyPageTreeRenderer = lazy(() =>
+  import("./builder-renderer").then((m) => ({ default: m.PageTreeRenderer })),
+);
 const DEVICON_SLUGS: Record<string, string> = {
   "microsoft sql server": "microsoftsqlserver",
   oracle: "oracle",
@@ -87,11 +96,10 @@ export function ServiceCards({ all = false }: { all?: boolean }) {
                 {asset ? (
                   <div className="service-illustration-wrap">
                     <img
-                      src={asset.src}
+                      {...getResponsiveImageProps(asset.src)}
                       alt={asset.alt}
                       width={320}
                       height={220}
-                      loading="lazy"
                       className="service-illustration"
                     />
                   </div>
@@ -103,7 +111,8 @@ export function ServiceCards({ all = false }: { all?: boolean }) {
                 <h3>{s.title}</h3>
                 <p>{stripHtml(s.content)}</p>
                 <Link to="/services/$slug" params={{ slug: s.id }} className="text-link">
-                  Learn More <ArrowRight size={16} />
+                  Learn More<span className="sr-only"> about {s.title}</span>{" "}
+                  <ArrowRight size={16} />
                 </Link>
               </article>
             </Reveal>
@@ -147,12 +156,12 @@ export function Counter({ value, suffix }: { value: number; suffix: string }) {
 export function HomePage() {
   const { collections, siteSettings } = useDemo();
   const [testimonial, setTestimonial] = useState(0);
-  const [builderHome, setBuilderHome] =
-    useState<Awaited<ReturnType<typeof getPublishedPageTreeFn>>>(null);
+  const [builderHome, setBuilderHome] = useState<BuilderHomePayload>(null);
 
   useEffect(() => {
-    void getPublishedPageTreeFn({ data: { slug: "/" } })
-      .then((res) => {
+    void fetch("/api/public/page-tree?slug=%2F")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res: BuilderHomePayload) => {
         if (res?.tree && res.tree.children.length > 0) {
           setBuilderHome(res);
         }
@@ -165,7 +174,11 @@ export function HomePage() {
     for (const b of builderHome.reusableBlocks) {
       reusableMap[b.id] = b.tree;
     }
-    return <PageTreeRenderer doc={builderHome.tree} reusableMap={reusableMap} />;
+    return (
+      <Suspense fallback={null}>
+        <LazyPageTreeRenderer doc={builderHome.tree} reusableMap={reusableMap} />
+      </Suspense>
+    );
   }
   const homePage = collections.pages.find(
     (p) => (p.subtitle === "/" || p.id === "0") && p.status === "Published",
@@ -227,11 +240,13 @@ export function HomePage() {
             </div>
             <aside className="hero-visual" aria-label="Database and cloud expertise">
               <img
-                src={heroImageSrc}
+                {...getResponsiveImageProps(heroImageSrc, {
+                  priority: true,
+                  sizes: "(max-width: 900px) 92vw, 620px",
+                })}
                 alt="Enterprise database clusters connected by data pipelines to cloud infrastructure"
                 width={1536}
                 height={1024}
-                fetchPriority="high"
                 className="hero-image"
               />
               <div className="floating-features">
@@ -401,7 +416,8 @@ export function HomePage() {
                         <p>{cs.content}</p>
                       )}
                       <Link to="/case-studies/$slug" params={{ slug: cs.id }} className="text-link">
-                        View Case Study <ArrowRight size={15} />
+                        View Case Study<span className="sr-only">: {cs.title}</span>{" "}
+                        <ArrowRight size={15} />
                       </Link>
                     </div>
                   </article>
@@ -481,7 +497,7 @@ export function HomePage() {
           <div className="mini-section-heading">
             <h2>Featured Case Study</h2>
             <Link to="/case-studies" className="text-link">
-              View All <ArrowRight size={15} />
+              View All<span className="sr-only"> Case Studies</span> <ArrowRight size={15} />
             </Link>
           </div>
           <div className="heading-rule" />
@@ -507,7 +523,8 @@ export function HomePage() {
                   </div>
                 </div>
                 <Link to="/case-studies/$slug" params={{ slug: study.id }} className="text-link">
-                  View Case Study <ArrowRight size={15} />
+                  View Case Study<span className="sr-only">: {study.title}</span>{" "}
+                  <ArrowRight size={15} />
                 </Link>
               </div>
             </article>
