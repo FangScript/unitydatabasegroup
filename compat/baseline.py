@@ -12,3 +12,12 @@ for old, new in [
         raise ValueError(f"Unexpected upstream build script near {old}")
     source = source.replace(old, new)
 script.write_text(source)
+
+# Select the same baseline-only color transforms as non-x64 targets.
+cms = Path("skia/modules/skcms/BUILD.gn")
+source = cms.read_text()
+enabled = 'enabled = current_cpu == "x64" && target_os != "android"'
+disabled = 'if (target_cpu != "x64" || target_os == "android")'
+if source.count(enabled) != 2 or source.count(disabled) != 1:
+    raise ValueError("Unexpected skcms dispatch configuration")
+cms.write_text(source.replace(enabled, "enabled = false").replace(disabled, "if (true)"))
