@@ -15,12 +15,14 @@ rustup target add "$target"
 python3 "$root/baseline.py"
 node scripts/build-skia.js --target="$target"
 mkdir -p "$PWD/tools"
+REAL_CMAKE=$(command -v cmake)
+export REAL_CMAKE
 cat > tools/cmake <<'EOF'
 #!/bin/bash
 if [[ "$1" == *libaom-sys*/vendor ]]; then
   set -- "$@" -DAOM_TARGET_CPU=generic
 fi
-exec /usr/bin/cmake "$@"
+exec "$REAL_CMAKE" "$@"
 EOF
 chmod +x tools/cmake
 export PATH="$PWD/tools:$PATH"
