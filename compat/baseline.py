@@ -1,0 +1,14 @@
+from pathlib import Path
+
+script = Path("scripts/build-skia.js")
+source = script.read_text()
+for old, new in [
+    ('"-march=sandybridge", "-mevex512"', '"-mcpu=baseline"'),
+    ('ExtraCflags = `"--target=x86_64-linux-musl", "-fPIC"`',
+     'ExtraCflags = `"--target=x86_64-linux-musl", "-fPIC", "-mcpu=baseline"`'),
+    ('ninja -C ${OUTPUT_PATH}', 'ninja -j2 -C ${OUTPUT_PATH}'),
+]:
+    if source.count(old) != 1:
+        raise ValueError(f"Unexpected upstream build script near {old}")
+    source = source.replace(old, new)
+script.write_text(source)
