@@ -14,9 +14,19 @@ rustup target add "$target"
 # Restrict ordinary translation units. Retain Skia's CPUID-dispatched kernels.
 python3 "$root/baseline.py"
 node scripts/build-skia.js --target="$target"
+mkdir -p "$PWD/tools"
+cat > tools/cmake <<'EOF'
+#!/bin/bash
+if [[ "$1" == *libaom-sys*/vendor ]]; then
+  set -- "$@" -DAOM_TARGET_CPU=generic
+fi
+exec /usr/bin/cmake "$@"
+EOF
+chmod +x tools/cmake
+export PATH="$PWD/tools:$PATH"
 export RUSTFLAGS="-C target-cpu=x86-64 -C target-feature=-crt-static,-avx,-avx2,-fma -C link-arg=-Wl,-z,nodelete"
 export CFLAGS_x86_64_unknown_linux_musl="-mcpu=baseline"
 export CXXFLAGS_x86_64_unknown_linux_musl="-mcpu=baseline"
-cargo zigbuild --release --locked --target "$target" -j 2
+cargo zigbuild --release --locked --features napi/napi5 --target "$target" -j 2
 cp "target/$target/release/libcanvas.so" "$root/canvas.node"
 sha256sum "$root/canvas.node" | tee -a "$GITHUB_STEP_SUMMARY"
