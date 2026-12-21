@@ -984,3 +984,97 @@ export const emailAuditLogs = pgTable(
   },
   (table) => [index("email_audit_logs_created_idx").on(table.createdAt)],
 );
+
+// ============================================================================
+// Training, Certificates & Relational Careers/Applications
+// ============================================================================
+
+export const trainingCourses = pgTable(
+  "training_courses",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull().default(""),
+    title: text("title").notNull(),
+    subtitle: text("subtitle").notNull().default(""),
+    category: text("category").notNull().default("Training"),
+    status: varchar("status", { length: 32 }).notNull().default("Published"),
+    description: text("description").notNull().default(""),
+    image: text("image").notNull().default(""),
+    displayDate: text("display_date").notNull().default(""),
+    duration: text("duration").notNull().default(""),
+    deliveryMethod: text("delivery_method").notNull().default(""),
+    priceUsd: integer("price_usd"),
+    certificateEligible: boolean("certificate_eligible").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("training_courses_status_idx").on(table.status)],
+);
+
+export const certificates = pgTable(
+  "certificates",
+  {
+    id: text("id").primaryKey(),
+    certificateCode: text("certificate_code").notNull().unique(),
+    recipientName: text("recipient_name").notNull(),
+    recipientEmail: text("recipient_email").notNull().default(""),
+    courseId: text("course_id").notNull().default(""),
+    courseTitle: text("course_title").notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("Pending"),
+    notes: text("notes").notNull().default(""),
+    displayDate: text("display_date").notNull().default(""),
+    issuedAt: timestamp("issued_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedReason: text("revoked_reason").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("certificates_status_idx").on(table.status),
+    index("certificates_code_idx").on(table.certificateCode),
+  ],
+);
+
+export const jobPostings = pgTable(
+  "job_postings",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    subtitle: text("subtitle").notNull().default(""),
+    category: text("category").notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("Published"),
+    content: text("content").notNull().default(""),
+    image: text("image").notNull().default(""),
+    displayDate: text("display_date").notNull().default(""),
+    roleType: text("role_type").notNull().default(""),
+    location: text("location").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("job_postings_status_idx").on(table.status)],
+);
+
+export const jobApplications = pgTable(
+  "job_applications",
+  {
+    id: text("id").primaryKey(),
+    jobId: text("job_id").notNull().default(""),
+    jobTitle: text("job_title").notNull().default(""),
+    candidateName: text("candidate_name").notNull(),
+    candidateEmail: text("candidate_email").notNull(),
+    phoneOrRole: text("phone_or_role").notNull().default(""),
+    resumeFilename: text("resume_filename").notNull().default(""),
+    resumeUrl: text("resume_url").notNull().default(""),
+    coverNote: text("cover_note").notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("New"),
+    aiScore: integer("ai_score"),
+    aiReason: text("ai_reason").notNull().default(""),
+    displayDate: text("display_date").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("job_applications_status_idx").on(table.status),
+    index("job_applications_job_idx").on(table.jobId),
+  ],
+);

@@ -463,6 +463,55 @@ export default {
         }
         return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
       }
+      if (request.method === "GET" && url.pathname.startsWith("/api/public/certificates/")) {
+        const code = safeDecodeURIComponent(url.pathname.slice("/api/public/certificates/".length));
+        if (!code || !/^[A-Za-z0-9_-]{4,64}$/.test(code.trim())) {
+          return Response.json(
+            { ok: false, error: "Invalid certificate code" },
+            { status: 400, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        const isDevLocal =
+          process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+        let record: {
+          certificateCode: string;
+          recipientName: string;
+          courseTitle: string;
+          status: string;
+          issuedDate: string;
+          revokedReason: string;
+        } | null = null;
+        if (isDevLocal) {
+          const { readDevCollections } = await import("./lib/dev-local-store.server");
+          const cols = await readDevCollections();
+          const match = (cols.certificates ?? []).find(
+            (c) => (c.category || "").trim().toUpperCase() === code.trim().toUpperCase(),
+          );
+          if (match) {
+            record = {
+              certificateCode: match.category,
+              recipientName: match.title,
+              courseTitle: match.subtitle,
+              status: match.status,
+              issuedDate: match.date,
+              revokedReason: match.status === "Revoked" ? match.source : "",
+            };
+          }
+        } else {
+          const { findPublicCertificateByCode } = await import("./db/repositories/cms.repository");
+          record = await findPublicCertificateByCode(code);
+        }
+        if (!record) {
+          return Response.json(
+            { ok: false, error: "Certificate not found" },
+            { status: 404, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        return Response.json(
+          { ok: true, certificate: record },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
       if (request.method === "GET" && url.pathname.startsWith("/api/resumes/")) {
         return await handlePrivateResume(request, url.pathname);
       }

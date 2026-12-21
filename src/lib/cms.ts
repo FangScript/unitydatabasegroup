@@ -1000,7 +1000,9 @@ export const submitTrainingCertificateFn = createServerFn({ method: "POST" })
       const { upsertDevRecord } = await import("./dev-local-store.server");
       await upsertDevRecord("certificates", certRecord);
     } else {
+      const { upsertRecord } = await import("../db/repositories/cms.repository");
       const { saveChatbotLead } = await import("../db/repositories/chatbot.repository");
+      await upsertRecord("certificates", certRecord);
       await saveChatbotLead({
         name: data.name.trim(),
         email: data.email.trim(),

@@ -43,6 +43,13 @@
       "when": 1797532581042,
       "tag": "0005_fast_medusa",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797876343042,
+      "tag": "0006_lovely_sage",
+      "breakpoints": true
     }
   ]
 }

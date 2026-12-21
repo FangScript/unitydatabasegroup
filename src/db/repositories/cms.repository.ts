@@ -6,6 +6,9 @@ import {
   auditLogs,
   blogPosts,
   caseStudies,
+  certificates,
+  jobApplications,
+  jobPostings,
   knowledgeItems,
   leadEvents,
   leads,
@@ -15,6 +18,7 @@ import {
   services,
   siteSettings,
   testimonials,
+  trainingCourses,
 } from "../schema";
 import { careers as defaultCareers, type Collection, type DemoRecord } from "@/lib/demo-data";
 
@@ -85,7 +89,9 @@ export async function readAllCollections(
     blogRows,
     mediaRows,
     knowledgeRows,
-    careerList,
+    trainingRows,
+    jobRows,
+    legacyCareerList,
   ] = await Promise.all([
     includeUnpublished
       ? db.select().from(pages).orderBy(asc(pages.id))
@@ -139,10 +145,54 @@ export async function readAllCollections(
           .from(knowledgeItems)
           .where(eq(knowledgeItems.status, "Published"))
           .orderBy(asc(knowledgeItems.createdAt)),
+    includeUnpublished
+      ? db.select().from(trainingCourses).orderBy(desc(trainingCourses.createdAt))
+      : db
+          .select()
+          .from(trainingCourses)
+          .where(eq(trainingCourses.status, "Published"))
+          .orderBy(desc(trainingCourses.createdAt)),
+    includeUnpublished
+      ? db.select().from(jobPostings).orderBy(desc(jobPostings.createdAt))
+      : db
+          .select()
+          .from(jobPostings)
+          .where(eq(jobPostings.status, "Published"))
+          .orderBy(desc(jobPostings.createdAt)),
     readSettingsCollection(CAREERS_SETTINGS_KEY, defaultCareers, db),
   ]);
 
-  result.careers = careerList.filter((r) => includeUnpublished || r.status === "Published");
+  result.trainings = trainingRows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    subtitle: r.subtitle,
+    category: r.category,
+    status: r.status,
+    content: r.description,
+    date: r.displayDate,
+    image: r.image,
+    email: "",
+    role: r.duration,
+    source: r.deliveryMethod,
+  }));
+
+  if (jobRows.length > 0) {
+    result.careers = jobRows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      subtitle: r.subtitle,
+      category: r.category,
+      status: r.status,
+      content: r.content,
+      date: r.displayDate,
+      image: r.image,
+      email: "",
+      role: r.roleType,
+      source: r.location,
+    }));
+  } else {
+    result.careers = legacyCareerList.filter((r) => includeUnpublished || r.status === "Published");
+  }
 
   result.pages = pageRows.map((r) => ({
     id: r.id,
@@ -257,12 +307,47 @@ export async function readAllCollections(
   }));
 
   if (includePrivate) {
-    const [leadRows, userRows, appRows] = await Promise.all([
+    const [leadRows, userRows, certRows, dbAppRows, legacyAppRows] = await Promise.all([
       db.select().from(leads).orderBy(desc(leads.createdAt)),
       db.select().from(adminUsers).orderBy(asc(adminUsers.createdAt)),
+      db.select().from(certificates).orderBy(desc(certificates.createdAt)),
+      db.select().from(jobApplications).orderBy(desc(jobApplications.createdAt)),
       readSettingsCollection(APPLICATIONS_SETTINGS_KEY, [], db),
     ]);
-    result.applications = appRows;
+
+    result.certificates = certRows.map((r) => ({
+      id: r.id,
+      title: r.recipientName,
+      subtitle: r.courseTitle,
+      category: r.certificateCode,
+      status: r.status,
+      content: r.notes,
+      date: r.displayDate,
+      image: "",
+      email: r.recipientEmail,
+      role: r.courseId,
+      source: r.revokedReason,
+    }));
+
+    if (dbAppRows.length > 0) {
+      result.applications = dbAppRows.map((r) => ({
+        id: r.id,
+        title: r.candidateName,
+        subtitle: r.jobTitle,
+        category: r.resumeFilename,
+        status: r.status,
+        content: r.coverNote,
+        date: r.displayDate,
+        image: r.resumeUrl,
+        email: r.candidateEmail,
+        role: r.jobId,
+        source: r.phoneOrRole,
+        ...(r.aiScore != null ? { aiScore: r.aiScore } : {}),
+        ...(r.aiReason ? { aiReason: r.aiReason } : {}),
+      }));
+    } else {
+      result.applications = legacyAppRows;
+    }
 
     result.leads = leadRows.map((r) => ({
       id: r.id,
@@ -614,24 +699,149 @@ export async function upsertRecord(
           });
         break;
       }
-      case "careers":
-      case "applications": {
-        const key = collection === "careers" ? CAREERS_SETTINGS_KEY : APPLICATIONS_SETTINGS_KEY;
-        const fallback = collection === "careers" ? defaultCareers : [];
-        const current = await readSettingsCollection(key, fallback, tx as unknown as UnityDb);
-        const idx = current.findIndex((r) => r.id === item.id);
-        const next = idx >= 0 ? current.map((r, i) => (i === idx ? item : r)) : [item, ...current];
+      case "trainings": {
         await tx
-          .insert(siteSettings)
+          .insert(trainingCourses)
           .values({
-            id: key,
-            navItems: next as unknown as { label: string; to: string }[],
+            id: item.id,
+            slug: slugify(item.title, item.id),
+            title: item.title,
+            subtitle: item.subtitle,
+            category: item.category || "Training",
+            status: item.status || "Published",
+            description: item.content,
+            image: item.image,
+            displayDate: item.date,
+            duration: item.role,
+            deliveryMethod: item.source,
             updatedAt: now,
           })
           .onConflictDoUpdate({
-            target: siteSettings.id,
+            target: trainingCourses.id,
             set: {
-              navItems: next as unknown as { label: string; to: string }[],
+              slug: slugify(item.title, item.id),
+              title: item.title,
+              subtitle: item.subtitle,
+              category: item.category || "Training",
+              status: item.status || "Published",
+              description: item.content,
+              image: item.image,
+              displayDate: item.date,
+              duration: item.role,
+              deliveryMethod: item.source,
+              updatedAt: now,
+            },
+          });
+        break;
+      }
+      case "certificates": {
+        const code = (item.category || `UDG-CERT-${new Date().getFullYear()}-${item.id.slice(-4)}`)
+          .trim()
+          .toUpperCase();
+        const isIssued = item.status === "Issued" || item.status === "Active";
+        const isRevoked = item.status === "Revoked";
+        await tx
+          .insert(certificates)
+          .values({
+            id: item.id,
+            certificateCode: code,
+            recipientName: item.title,
+            recipientEmail: item.email,
+            courseId: item.role,
+            courseTitle: item.subtitle,
+            status: item.status || "Pending",
+            notes: item.content,
+            displayDate: item.date,
+            issuedAt: isIssued ? now : null,
+            revokedAt: isRevoked ? now : null,
+            revokedReason: isRevoked ? item.source : "",
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: certificates.id,
+            set: {
+              certificateCode: code,
+              recipientName: item.title,
+              recipientEmail: item.email,
+              courseId: item.role,
+              courseTitle: item.subtitle,
+              status: item.status || "Pending",
+              notes: item.content,
+              displayDate: item.date,
+              ...(isIssued ? { issuedAt: now, revokedAt: null, revokedReason: "" } : {}),
+              ...(isRevoked ? { revokedAt: now, revokedReason: item.source } : {}),
+              updatedAt: now,
+            },
+          });
+        break;
+      }
+      case "careers": {
+        await tx
+          .insert(jobPostings)
+          .values({
+            id: item.id,
+            title: item.title,
+            subtitle: item.subtitle,
+            category: item.category,
+            status: item.status || "Published",
+            content: item.content,
+            image: item.image,
+            displayDate: item.date,
+            roleType: item.role,
+            location: item.source,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: jobPostings.id,
+            set: {
+              title: item.title,
+              subtitle: item.subtitle,
+              category: item.category,
+              status: item.status || "Published",
+              content: item.content,
+              image: item.image,
+              displayDate: item.date,
+              roleType: item.role,
+              location: item.source,
+              updatedAt: now,
+            },
+          });
+        break;
+      }
+      case "applications": {
+        await tx
+          .insert(jobApplications)
+          .values({
+            id: item.id,
+            jobId: item.role,
+            jobTitle: item.subtitle,
+            candidateName: item.title,
+            candidateEmail: item.email,
+            phoneOrRole: item.source,
+            resumeFilename: item.category,
+            resumeUrl: item.image,
+            coverNote: item.content,
+            status: item.status || "New",
+            aiScore: typeof item.aiScore === "number" ? item.aiScore : null,
+            aiReason: typeof item.aiReason === "string" ? item.aiReason : "",
+            displayDate: item.date,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: jobApplications.id,
+            set: {
+              jobId: item.role,
+              jobTitle: item.subtitle,
+              candidateName: item.title,
+              candidateEmail: item.email,
+              phoneOrRole: item.source,
+              resumeFilename: item.category,
+              resumeUrl: item.image,
+              coverNote: item.content,
+              status: item.status || "New",
+              aiScore: typeof item.aiScore === "number" ? item.aiScore : null,
+              aiReason: typeof item.aiReason === "string" ? item.aiReason : "",
+              displayDate: item.date,
               updatedAt: now,
             },
           });
@@ -690,29 +900,18 @@ export async function deleteRecord(
       case "users":
         await tx.delete(adminUsers).where(eq(adminUsers.id, id));
         break;
-      case "careers":
-      case "applications": {
-        const key = collection === "careers" ? CAREERS_SETTINGS_KEY : APPLICATIONS_SETTINGS_KEY;
-        const fallback = collection === "careers" ? defaultCareers : [];
-        const current = await readSettingsCollection(key, fallback, tx as unknown as UnityDb);
-        const next = current.filter((r) => r.id !== id);
-        const now = new Date();
-        await tx
-          .insert(siteSettings)
-          .values({
-            id: key,
-            navItems: next as unknown as { label: string; to: string }[],
-            updatedAt: now,
-          })
-          .onConflictDoUpdate({
-            target: siteSettings.id,
-            set: {
-              navItems: next as unknown as { label: string; to: string }[],
-              updatedAt: now,
-            },
-          });
+      case "trainings":
+        await tx.delete(trainingCourses).where(eq(trainingCourses.id, id));
         break;
-      }
+      case "certificates":
+        await tx.delete(certificates).where(eq(certificates.id, id));
+        break;
+      case "careers":
+        await tx.delete(jobPostings).where(eq(jobPostings.id, id));
+        break;
+      case "applications":
+        await tx.delete(jobApplications).where(eq(jobApplications.id, id));
+        break;
     }
 
     if (actorUserId) {
@@ -724,4 +923,43 @@ export async function deleteRecord(
       });
     }
   });
+}
+
+export type PublicCertificateVerification = {
+  certificateCode: string;
+  recipientName: string;
+  courseTitle: string;
+  status: string;
+  issuedDate: string;
+  revokedReason: string;
+};
+
+/** Public, privacy-safe lookup for verifying a certificate code (never exposes email or notes). */
+export async function findPublicCertificateByCode(
+  code: string,
+  db: UnityDb = getDb(),
+): Promise<PublicCertificateVerification | null> {
+  const normalized = code.trim().toUpperCase();
+  if (!normalized || normalized.length > 64) return null;
+  const [row] = await db
+    .select({
+      certificateCode: certificates.certificateCode,
+      recipientName: certificates.recipientName,
+      courseTitle: certificates.courseTitle,
+      status: certificates.status,
+      displayDate: certificates.displayDate,
+      revokedReason: certificates.revokedReason,
+    })
+    .from(certificates)
+    .where(eq(certificates.certificateCode, normalized))
+    .limit(1);
+  if (!row) return null;
+  return {
+    certificateCode: row.certificateCode,
+    recipientName: row.recipientName,
+    courseTitle: row.courseTitle,
+    status: row.status,
+    issuedDate: row.displayDate,
+    revokedReason: row.status === "Revoked" ? row.revokedReason : "",
+  };
 }

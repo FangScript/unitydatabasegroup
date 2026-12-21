@@ -913,15 +913,15 @@ export type CertificateTemplateData = {
 
 export const DEFAULT_CERTIFICATE_TEMPLATE: CertificateTemplateData = {
   title: "CERTIFICATE",
-  subtitle: "OF APPRECIATION",
+  subtitle: "OF COMPLETION",
   organizationName: "Unity Database Group, LLC",
-  signatoryName: "OLIVIA WILSON",
-  signatoryTitle: "Founder",
-  secondSignatoryName: "JULIANA SILVA",
-  secondSignatoryTitle: "Training Director",
-  sealText: "This certificate is proudly presented to",
+  signatoryName: "Authorized Signatory",
+  signatoryTitle: "Unity Database Group, LLC",
+  secondSignatoryName: "",
+  secondSignatoryTitle: "",
+  sealText: "This certificate of completion is presented to",
   bodyText:
-    "This certificate is proudly awarded for outstanding achievement and successful completion of",
+    "For successfully completing the training program offered by Unity Database Group, LLC:",
 };
 
 export type SiteSettingsData = {

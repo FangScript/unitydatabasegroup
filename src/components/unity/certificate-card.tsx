@@ -217,11 +217,14 @@ export function CertificateCard({
             {courseTitle || "Selected Training Course"}
           </p>
 
-          {/* Dual signature blocks */}
+          {/* Signature block(s) */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(140px, 1fr))",
+              gridTemplateColumns: tpl.secondSignatoryName?.trim()
+                ? "repeat(2, minmax(140px, 1fr))"
+                : "minmax(180px, 260px)",
+              justifyContent: "center",
               gap: "2rem",
               maxWidth: "460px",
               margin: "0 auto 1.1rem",
@@ -229,15 +232,6 @@ export function CertificateCard({
             }}
           >
             <div>
-              <svg viewBox="0 0 140 36" width="120" height="32" aria-hidden="true">
-                <path
-                  d="M12,26 C26,8 42,30 56,14 C64,6 70,24 84,18 C98,12 114,20 130,16"
-                  fill="none"
-                  stroke="#4c1d95"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
               <div style={{ borderTop: "1.2px solid #c9a24b", paddingTop: "0.35rem" }}>
                 <strong
                   style={{
@@ -247,40 +241,46 @@ export function CertificateCard({
                     color: "#3b0764",
                   }}
                 >
-                  {tpl.signatoryName}
+                  {tpl.signatoryName || "Authorized Signatory"}
                 </strong>
                 <span style={{ fontSize: "0.78rem", fontStyle: "italic", color: "#5b21b6" }}>
-                  {tpl.signatoryTitle}
+                  {tpl.signatoryTitle || "Unity Database Group, LLC"}
                 </span>
               </div>
             </div>
-            <div>
-              <svg viewBox="0 0 140 36" width="120" height="32" aria-hidden="true">
-                <path
-                  d="M16,24 C32,6 44,28 62,16 C76,8 92,26 124,14"
-                  fill="none"
-                  stroke="#4c1d95"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div style={{ borderTop: "1.2px solid #c9a24b", paddingTop: "0.35rem" }}>
-                <strong
-                  style={{
-                    display: "block",
-                    fontSize: "0.85rem",
-                    letterSpacing: "0.06em",
-                    color: "#3b0764",
-                  }}
-                >
-                  {tpl.secondSignatoryName || "JULIANA SILVA"}
-                </strong>
-                <span style={{ fontSize: "0.78rem", fontStyle: "italic", color: "#5b21b6" }}>
-                  {tpl.secondSignatoryTitle || "Training Director"}
-                </span>
+            {tpl.secondSignatoryName?.trim() ? (
+              <div>
+                <div style={{ borderTop: "1.2px solid #c9a24b", paddingTop: "0.35rem" }}>
+                  <strong
+                    style={{
+                      display: "block",
+                      fontSize: "0.85rem",
+                      letterSpacing: "0.06em",
+                      color: "#3b0764",
+                    }}
+                  >
+                    {tpl.secondSignatoryName}
+                  </strong>
+                  <span style={{ fontSize: "0.78rem", fontStyle: "italic", color: "#5b21b6" }}>
+                    {tpl.secondSignatoryTitle || "Training Program Lead"}
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
+
+          <p
+            style={{
+              fontSize: "0.7rem",
+              fontFamily: "system-ui, sans-serif",
+              color: "#5b21b6",
+              opacity: 0.78,
+              margin: "0 0 0.5rem",
+            }}
+          >
+            Course completion certificate issued by Unity Database Group, LLC. Not an independently
+            accredited certification.
+          </p>
 
           <div
             style={{

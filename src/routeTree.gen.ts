@@ -36,6 +36,7 @@ import { Route as ServicesSlugRouteImport } from './routes/services.$slug'
 import { Route as ServicesAiBusinessAutomationRouteImport } from './routes/services.ai-business-automation'
 import { Route as SolutionsIndexRouteImport } from './routes/solutions.index'
 import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
+import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
 import { Route as AdminChatbotTabRouteImport } from './routes/admin.chatbot.$tab'
 import { Route as AdminPagesNewRouteImport } from './routes/admin.pages.new'
 import { Route as ServicesAiBusinessAutomationIndexRouteImport } from './routes/services.ai-business-automation.index'
@@ -178,6 +179,11 @@ const SolutionsSlugRoute = SolutionsSlugRouteImport.update({
   path: '/$slug',
   getParentRoute: () => SolutionsRoute,
 } as any)
+const VerifyCodeRoute = VerifyCodeRouteImport.update({
+  id: '/verify/$code',
+  path: '/verify/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminChatbotTabRoute = AdminChatbotTabRouteImport.update({
   id: '/$tab',
   path: '/$tab',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/services/$slug': typeof ServicesSlugRoute
   '/services/ai-business-automation': typeof ServicesAiBusinessAutomationRouteWithChildren
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/insights/': typeof InsightsIndexRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/admin': typeof AdminIndexRoute
   '/case-studies': typeof CaseStudiesIndexRoute
   '/insights': typeof InsightsIndexRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/services/$slug': typeof ServicesSlugRoute
   '/services/ai-business-automation': typeof ServicesAiBusinessAutomationRouteWithChildren
   '/solutions/$slug': typeof SolutionsSlugRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/admin/': typeof AdminIndexRoute
   '/case-studies/': typeof CaseStudiesIndexRoute
   '/insights/': typeof InsightsIndexRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/services/ai-business-automation'
     | '/solutions/$slug'
+    | '/verify/$code'
     | '/admin/'
     | '/case-studies/'
     | '/insights/'
@@ -356,6 +366,7 @@ export interface FileRouteTypes {
     | '/insights/$slug'
     | '/services/$slug'
     | '/solutions/$slug'
+    | '/verify/$code'
     | '/admin'
     | '/case-studies'
     | '/insights'
@@ -390,6 +401,7 @@ export interface FileRouteTypes {
     | '/services/$slug'
     | '/services/ai-business-automation'
     | '/solutions/$slug'
+    | '/verify/$code'
     | '/admin/'
     | '/case-studies/'
     | '/insights/'
@@ -417,6 +429,7 @@ export interface RootRouteChildren {
   SolutionsRoute: typeof SolutionsRouteWithChildren
   TermsRoute: typeof TermsRoute
   TrainingRoute: typeof TrainingRoute
+  VerifyCodeRoute: typeof VerifyCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -610,6 +623,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SolutionsSlugRouteImport
       parentRoute: typeof SolutionsRoute
     }
+    '/verify/$code': {
+      id: '/verify/$code'
+      path: '/verify/$code'
+      fullPath: '/verify/$code'
+      preLoaderRoute: typeof VerifyCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/chatbot/$tab': {
       id: '/admin/chatbot/$tab'
       path: '/$tab'
@@ -772,6 +792,7 @@ const rootRouteChildren: RootRouteChildren = {
   SolutionsRoute: SolutionsRouteWithChildren,
   TermsRoute: TermsRoute,
   TrainingRoute: TrainingRoute,
+  VerifyCodeRoute: VerifyCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
