@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   getNavigationConfigFn,
@@ -8,6 +8,14 @@ import {
   type NavItemConfig,
 } from "@/lib/site-structure-admin";
 import { pageHead } from "@/components/unity/shared";
+import {
+  AdminButton,
+  AdminCard,
+  AdminPage,
+  AdminPageHeader,
+  AdminSection,
+  AdminStatusBadge,
+} from "@/components/unity/admin-ui";
 
 export const Route = createFileRoute("/admin/website/navigation")({
   head: () =>
@@ -52,133 +60,178 @@ function NavigationManagerPage() {
     }
   }
 
-  if (loading)
+  if (loading) {
     return (
-      <div className="surface-card" style={{ padding: "2rem" }}>
-        Loading navigation…
-      </div>
+      <AdminPage>
+        <AdminCard>
+          <p style={{ margin: 0, color: "var(--admin-ink-soft)" }}>Loading navigation…</p>
+        </AdminCard>
+      </AdminPage>
     );
+  }
+
+  const visibleItems = items.filter((it) => it.visible);
 
   return (
-    <div style={{ display: "grid", gap: "1rem" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "0.75rem",
-        }}
-      >
-        <div>
-          <p style={{ margin: 0, fontSize: "0.72rem", fontWeight: 700, color: "#6d28d9" }}>
-            WEBSITE → NAVIGATION MANAGER
-          </p>
-          <h1 style={{ margin: "0.15rem 0 0", fontSize: "1.5rem" }}>Header &amp; Menu Items</h1>
-        </div>
-        <div style={{ display: "flex", gap: "0.5rem" }}>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() =>
-              setItems((prev) => [
-                ...prev,
-                {
-                  id: `nav-${Date.now()}`,
-                  label: "New Link",
-                  href: "/",
-                  visible: true,
-                  displayOrder: prev.length + 1,
-                  group: "header",
-                },
-              ])
-            }
-          >
-            <Plus size={15} /> Add Link
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={saving}
-            onClick={() => void save()}
-          >
-            <Save size={15} /> {saving ? "Saving…" : "Save & Publish"}
-          </button>
-        </div>
-      </div>
-
-      <div className="surface-card" style={{ padding: "1rem", display: "grid", gap: "0.6rem" }}>
-        {items.map((item, idx) => (
-          <div
-            key={item.id}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr auto auto auto auto",
-              gap: "0.5rem",
-              alignItems: "center",
-              padding: "0.5rem",
-              border: "1px solid var(--border)",
-              borderRadius: "8px",
-              opacity: item.visible ? 1 : 0.55,
-            }}
-          >
-            <input
-              value={item.label}
-              onChange={(e) =>
-                setItems((prev) =>
-                  prev.map((r) => (r.id === item.id ? { ...r, label: e.target.value } : r)),
-                )
-              }
-              aria-label="Menu label"
-            />
-            <input
-              value={item.href}
-              onChange={(e) =>
-                setItems((prev) =>
-                  prev.map((r) => (r.id === item.id ? { ...r, href: e.target.value } : r)),
-                )
-              }
-              aria-label="Menu URL"
-            />
-            <button
+    <AdminPage>
+      <AdminPageHeader
+        eyebrow="Website → Navigation Manager"
+        title="Header & Menu Items"
+        description="Manage primary navigation order, destinations, and visibility. Changes publish directly to the live header."
+        actions={
+          <>
+            <AdminButton
               type="button"
-              className="btn-secondary"
-              onClick={() => move(idx, -1)}
-              aria-label="Move up"
-            >
-              <ArrowUp size={14} />
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => move(idx, 1)}
-              aria-label="Move down"
-            >
-              <ArrowDown size={14} />
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
+              variant="secondary"
               onClick={() =>
-                setItems((prev) =>
-                  prev.map((r) => (r.id === item.id ? { ...r, visible: !r.visible } : r)),
-                )
+                setItems((prev) => [
+                  ...prev,
+                  {
+                    id: `nav-${Date.now()}`,
+                    label: "New Link",
+                    href: "/",
+                    visible: true,
+                    displayOrder: prev.length + 1,
+                    group: "header",
+                  },
+                ])
               }
-              aria-label="Toggle visibility"
             >
-              {item.visible ? <Eye size={14} /> : <EyeOff size={14} />}
-            </button>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setItems((prev) => prev.filter((r) => r.id !== item.id))}
-              aria-label="Delete item"
-            >
-              <Trash2 size={14} />
-            </button>
+              <Plus size={15} /> Add Link
+            </AdminButton>
+            <AdminButton type="button" disabled={saving} onClick={() => void save()}>
+              <Save size={15} /> {saving ? "Saving…" : "Save & Publish"}
+            </AdminButton>
+          </>
+        }
+      />
+
+      <AdminSection title="Live Header Preview">
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "1.25rem",
+            flexWrap: "wrap",
+            padding: "0.9rem 1.25rem",
+            borderRadius: "10px",
+            background: "#fcfaf6",
+            border: "1px solid var(--admin-border)",
+          }}
+        >
+          <strong style={{ color: "#4a1c6b", fontFamily: "Lora, Georgia, serif" }}>Unity</strong>
+          <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", flex: 1 }}>
+            {visibleItems.map((it) => (
+              <span key={it.id} style={{ fontSize: "0.86rem", fontWeight: 600, color: "#2e1065" }}>
+                {it.label || "Untitled"}
+              </span>
+            ))}
           </div>
-        ))}
-      </div>
-    </div>
+          <AdminStatusBadge tone="success">{visibleItems.length} visible</AdminStatusBadge>
+        </div>
+      </AdminSection>
+
+      <AdminSection title={`Menu Links (${items.length})`}>
+        <div style={{ display: "grid", gap: "0.75rem" }}>
+          {items.map((item, idx) => (
+            <div
+              key={item.id}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "auto minmax(140px, 1fr) minmax(160px, 1fr) auto",
+                gap: "0.75rem",
+                alignItems: "end",
+                padding: "0.9rem",
+                border: "1px solid var(--admin-border)",
+                borderRadius: "10px",
+                background: item.visible ? "#ffffff" : "#faf8fd",
+                opacity: item.visible ? 1 : 0.72,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.35rem",
+                  paddingBottom: "0.65rem",
+                  color: "#8f82a3",
+                }}
+              >
+                <GripVertical size={16} />
+                <span style={{ fontSize: "0.76rem", fontWeight: 700 }}>{idx + 1}</span>
+              </div>
+              <label>
+                Menu Label
+                <input
+                  value={item.label}
+                  onChange={(e) =>
+                    setItems((prev) =>
+                      prev.map((r) => (r.id === item.id ? { ...r, label: e.target.value } : r)),
+                    )
+                  }
+                  placeholder="e.g. Services"
+                />
+              </label>
+              <label>
+                Destination URL
+                <input
+                  value={item.href}
+                  onChange={(e) =>
+                    setItems((prev) =>
+                      prev.map((r) => (r.id === item.id ? { ...r, href: e.target.value } : r)),
+                    )
+                  }
+                  placeholder="/services"
+                />
+              </label>
+              <div style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}>
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  onClick={() => move(idx, -1)}
+                  disabled={idx === 0}
+                  aria-label="Move up"
+                  title="Move up"
+                >
+                  <ArrowUp size={14} />
+                </AdminButton>
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  onClick={() => move(idx, 1)}
+                  disabled={idx === items.length - 1}
+                  aria-label="Move down"
+                  title="Move down"
+                >
+                  <ArrowDown size={14} />
+                </AdminButton>
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  onClick={() =>
+                    setItems((prev) =>
+                      prev.map((r) => (r.id === item.id ? { ...r, visible: !r.visible } : r)),
+                    )
+                  }
+                  aria-label="Toggle visibility"
+                  title={item.visible ? "Hide from header" : "Show in header"}
+                >
+                  {item.visible ? <Eye size={14} /> : <EyeOff size={14} />}
+                </AdminButton>
+                <AdminButton
+                  type="button"
+                  variant="danger"
+                  onClick={() => setItems((prev) => prev.filter((r) => r.id !== item.id))}
+                  aria-label="Delete item"
+                  title="Delete link"
+                >
+                  <Trash2 size={14} />
+                </AdminButton>
+              </div>
+            </div>
+          ))}
+        </div>
+      </AdminSection>
+    </AdminPage>
   );
 }

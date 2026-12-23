@@ -1078,6 +1078,41 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
         </div>
       </header>
 
+      {serverState?.page.slug === "/" && (
+        <div
+          role="status"
+          style={{
+            background: "#fffbeb",
+            borderBottom: "1px solid #fde68a",
+            color: "#92400e",
+            padding: "0.55rem 1.25rem",
+            fontSize: "0.82rem",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "1rem",
+            flexWrap: "wrap",
+          }}
+        >
+          <span>
+            <strong>Legacy Homepage Document (v{draftVersion}):</strong> The live homepage{" "}
+            <code>/</code> is now powered by <strong>Homepage Manager</strong>. This builder tree is
+            preserved for historical recovery and does not overwrite the live site.
+          </span>
+          <a
+            href="/admin/website/homepage"
+            style={{
+              color: "#5b21b6",
+              fontWeight: 700,
+              textDecoration: "underline",
+              whiteSpace: "nowrap",
+            }}
+          >
+            Open Homepage Manager →
+          </a>
+        </div>
+      )}
+
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

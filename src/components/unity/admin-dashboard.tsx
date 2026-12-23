@@ -48,29 +48,31 @@ export function DashboardPage() {
     ? metrics.activeServicesCount
     : collections.services.filter((r) => r.status === "Published").length;
 
+  const periodLabel = period === "1" ? "Today" : `Last ${period} days`;
+
   const stats = [
     {
       title: "Total Leads",
       value: totalLeads.toLocaleString(),
-      growth: "Live PostgreSQL",
+      growth: "Current total · PostgreSQL",
       Icon: ContactRound,
     },
     {
       title: "Page Views",
       value: pageViews.toLocaleString(),
-      growth: `Last ${period} days`,
+      growth: periodLabel,
       Icon: Eye,
     },
     {
       title: "Published Pages",
       value: publishedPages,
-      growth: "Live routes",
+      growth: "Current inventory",
       Icon: Files,
     },
     {
       title: "Active Services",
       value: activeServices,
-      growth: "All systems ready",
+      growth: "Current inventory",
       Icon: Database,
     },
   ];
@@ -90,6 +92,7 @@ export function DashboardPage() {
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
           >
+            <option value="1">Today</option>
             <option value="7">Last 7 Days</option>
             <option value="30">Last 30 Days</option>
             <option value="90">Last 90 Days</option>
@@ -141,27 +144,37 @@ export function DashboardPage() {
               </span>
             </div>
           </div>
-          <PerformanceChart period={period} />
+          <PerformanceChart
+            periodLabel={periodLabel}
+            pageViews={pageViews}
+            totalLeads={totalLeads}
+            publishedPages={publishedPages}
+            activeServices={activeServices}
+          />
           <div className="chart-bottom">
             <span>
               <TrendingUp size={13} />
-              Performance is trending upward
+              Verified totals for {periodLabel.toLowerCase()}
             </span>
-            <small>Live PostgreSQL analytics</small>
+            <small>Live PostgreSQL metrics</small>
           </div>
         </article>
         <article className="dashboard-panel sources-panel">
           <div className="panel-title">
             <div>
               <h2>Lead Sources</h2>
-              <p>Where conversations begin.</p>
+              <p>Calculated from actual lead records.</p>
             </div>
           </div>
           <div className="sources-chart">
             <div
               className="donut-chart"
               role="img"
-              aria-label="Lead sources: Website Form 46%, AI Chatbot 32%, Consultation 14%, Other 8%"
+              aria-label={
+                metrics && metrics.leadSources.length > 0
+                  ? `Lead sources: ${metrics.leadSources.map((s) => `${s.label} ${s.pct}%`).join(", ")}`
+                  : `Total leads: ${totalLeads}`
+              }
             >
               <div>
                 <strong>{totalLeads}</strong>
@@ -283,70 +296,91 @@ export function DashboardPage() {
         </Link>
       </div>
       <p className="admin-demo-notice">
-        Collection totals and recent activity reflect live PostgreSQL records. Traffic trend chart
-        shows illustrative baseline metrics.
+        All KPI totals, lead source shares, and chart bars reflect live PostgreSQL records — no
+        simulated traffic curves are displayed.
       </p>
     </>
   );
 }
-function PerformanceChart({ period }: { period: string }) {
+function PerformanceChart({
+  periodLabel,
+  pageViews,
+  totalLeads,
+  publishedPages,
+  activeServices,
+}: {
+  periodLabel: string;
+  pageViews: number;
+  totalLeads: number;
+  publishedPages: number;
+  activeServices: number;
+}) {
+  const rows = [
+    { label: `Page Views (${periodLabel})`, value: pageViews, color: "#6d28d9" },
+    { label: "Total Leads (Current)", value: totalLeads, color: "#8b5cf6" },
+    { label: "Published Pages (Inventory)", value: publishedPages, color: "#a78bfa" },
+    { label: "Active Services (Inventory)", value: activeServices, color: "#c4b5fd" },
+  ];
+  const maxVal = Math.max(1, ...rows.map((r) => r.value));
+
+  if (pageViews === 0 && totalLeads === 0 && publishedPages === 0 && activeServices === 0) {
+    return (
+      <div className="admin-ui-empty">
+        <strong>No analytics recorded yet</strong>
+        <p style={{ margin: 0, fontSize: "0.84rem" }}>
+          Traffic and lead bars will appear here as visitors interact with the live site.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="performance-chart">
-      <svg
-        viewBox="0 0 670 210"
-        role="img"
-        aria-label={`Sample website performance over the last ${period} days`}
-      >
-        <defs>
-          <linearGradient id="views-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--primary)" stopOpacity=".3" />
-            <stop offset="100%" stopColor="var(--primary)" stopOpacity=".015" />
-          </linearGradient>
-        </defs>
-        {[20, 58, 96, 134, 172].map((y, i) => (
-          <g key={y}>
-            <line x1="35" x2="655" y1={y} y2={y} stroke="var(--border)" strokeDasharray="3 4" />
-            <text x="5" y={y + 3} fill="var(--muted-foreground)" fontSize="9">
-              {10 - i * 2}K
-            </text>
-          </g>
-        ))}
-        <path
-          d={
-            period === "7"
-              ? "M35 163C90 158 100 137 145 142S210 88 270 109S355 70 420 85S525 32 575 47S625 22 655 29V174H35Z"
-              : "M35 156C70 158 84 153 105 136S138 135 160 141S195 108 225 112S261 137 291 116S327 87 357 94S409 129 437 109S467 76 497 91S539 79 568 81S606 45 635 47S649 49 655 54V174H35Z"
-          }
-          fill="url(#views-fill)"
-        />
-        <path
-          d={
-            period === "7"
-              ? "M35 163C90 158 100 137 145 142S210 88 270 109S355 70 420 85S525 32 575 47S625 22 655 29"
-              : "M35 156C70 158 84 153 105 136S138 135 160 141S195 108 225 112S261 137 291 116S327 87 357 94S409 129 437 109S467 76 497 91S539 79 568 81S606 45 635 47S649 49 655 54"
-          }
-          fill="none"
-          stroke="var(--primary)"
-          strokeWidth="2.6"
-        />
-        <path
-          d="M35 169C70 162 96 167 121 160S174 148 203 155S240 167 268 153S302 145 327 150S361 162 396 146S429 139 455 145S498 149 526 132S560 125 588 126S623 116 655 113"
-          fill="none"
-          stroke="var(--logo-light)"
-          strokeWidth="2"
-        />
-        {["Nov 8", "Nov 12", "Nov 16", "Nov 20", "Nov 24", "Nov 28", "Dec 2", "Dec 6"].map(
-          (s, i) => (
-            <text key={s} x={35 + i * 86} y="200" fill="var(--muted-foreground)" fontSize="9">
-              {period === "7"
-                ? `Dec ${i}`
-                : period === "90"
-                  ? ["Sep 8", "Sep 20", "Oct 2", "Oct 14", "Oct 26", "Nov 8", "Nov 20", "Dec 6"][i]
-                  : s}
-            </text>
-          ),
-        )}
-      </svg>
+    <div
+      className="performance-chart"
+      role="img"
+      aria-label={`Verified metrics: ${rows.map((r) => `${r.label} ${r.value}`).join(", ")}`}
+      style={{ display: "grid", gap: "0.95rem", padding: "0.75rem 0.25rem" }}
+    >
+      {rows.map((row) => {
+        const pct = Math.max(row.value > 0 ? 4 : 0, Math.round((row.value / maxVal) * 100));
+        return (
+          <div key={row.label} style={{ display: "grid", gap: "0.35rem" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                fontSize: "0.82rem",
+                color: "#3f2d56",
+              }}
+            >
+              <span style={{ fontWeight: 500 }}>{row.label}</span>
+              <strong style={{ color: "#2e1065" }}>{row.value.toLocaleString()}</strong>
+            </div>
+            <div
+              style={{
+                height: "12px",
+                borderRadius: "999px",
+                background: "#f3ecff",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${pct}%`,
+                  height: "100%",
+                  borderRadius: "999px",
+                  background: row.color,
+                  transition: "width 0.35s ease",
+                }}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <p style={{ margin: "0.25rem 0 0", fontSize: "0.75rem", color: "#6b5b7d" }}>
+        Daily time-series breakdown requires historical aggregation; showing verified database
+        counts above so totals never conflict.
+      </p>
     </div>
   );
 }

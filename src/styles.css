@@ -8329,3 +8329,344 @@ h4.builder-heading {
     animation: none;
   }
 }
+
+/* ============================================================
+   UNIFIED ADMIN DESIGN SYSTEM (P0.1 / P0.2)
+   Scoped strictly to .admin-app — zero impact on public website
+   ============================================================ */
+.admin-app {
+  --admin-surface: #ffffff;
+  --admin-bg: #f6f2fc;
+  --admin-border: rgba(109, 40, 217, 0.14);
+  --admin-border-strong: rgba(109, 40, 217, 0.28);
+  --admin-ink: #2e1065;
+  --admin-ink-soft: #5b4b73;
+  --admin-accent: #6d28d9;
+  --admin-accent-hover: #5b21b6;
+  --admin-radius: 12px;
+}
+
+.admin-app .surface-card {
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  box-shadow: 0 4px 18px rgba(46, 16, 101, 0.045);
+}
+
+/* Unified buttons (fixes unstyled .btn-primary / .btn-secondary across CMS) */
+.admin-app .btn-primary,
+.admin-app .btn-secondary,
+.admin-app .btn-danger,
+.admin-app .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    opacity 0.16s ease;
+}
+
+.admin-app .btn-primary {
+  background: linear-gradient(135deg, #6d28d9 0%, #5b21b6 100%);
+  color: #ffffff;
+  border: 1px solid #5b21b6;
+  box-shadow: 0 6px 16px rgba(91, 33, 182, 0.22);
+}
+
+.admin-app .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5b21b6 0%, #4c1d95 100%);
+  box-shadow: 0 8px 20px rgba(76, 29, 149, 0.28);
+}
+
+.admin-app .btn-secondary {
+  background: #ffffff;
+  color: var(--admin-ink);
+  border: 1px solid var(--admin-border-strong);
+}
+
+.admin-app .btn-secondary:hover:not(:disabled) {
+  background: #f5f0ff;
+  border-color: var(--admin-accent);
+  color: #4c1d95;
+}
+
+.admin-app .btn-danger {
+  background: #fff5f5;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.admin-app .btn-danger:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #f87171;
+}
+
+.admin-app .btn-ghost {
+  background: transparent;
+  color: var(--admin-ink-soft);
+  border: 1px solid transparent;
+}
+
+.admin-app .btn-ghost:hover:not(:disabled) {
+  background: rgba(109, 40, 217, 0.08);
+  color: var(--admin-ink);
+}
+
+.admin-app .btn-primary:disabled,
+.admin-app .btn-secondary:disabled,
+.admin-app .btn-danger:disabled,
+.admin-app .btn-ghost:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.admin-app .btn-primary:focus-visible,
+.admin-app .btn-secondary:focus-visible,
+.admin-app .btn-danger:focus-visible,
+.admin-app .btn-ghost:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+/* Unified form fields (fixes invisible inputs & merged labels across ALL admin screens) */
+.admin-app label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--admin-ink);
+  line-height: 1.35;
+}
+
+.admin-app label:has(> input[type="checkbox"]),
+.admin-app label:has(> input[type="radio"]) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.admin-app
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not(
+    [type="file"]
+  ),
+.admin-app select,
+.admin-app textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.55rem 0.8rem;
+  background: #ffffff;
+  color: #1f1633;
+  border: 1px solid #d9d0ea;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.45;
+  box-shadow: inset 0 1px 2px rgba(46, 16, 101, 0.03);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.admin-app textarea {
+  min-height: 108px;
+  resize: vertical;
+  padding: 0.65rem 0.8rem;
+}
+
+.admin-app input::placeholder,
+.admin-app textarea::placeholder {
+  color: #8f82a3;
+}
+
+.admin-app input:not([type="checkbox"]):not([type="radio"]):focus,
+.admin-app select:focus,
+.admin-app textarea:focus {
+  outline: none;
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.14);
+}
+
+.admin-app input:disabled,
+.admin-app select:disabled,
+.admin-app textarea:disabled {
+  background: #f5f2fa;
+  color: #7a6d8f;
+  cursor: not-allowed;
+}
+
+.admin-app input[type="checkbox"],
+.admin-app input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--admin-accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+/* Reusable admin layout helpers */
+.admin-ui-page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.admin-ui-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.admin-ui-header h1 {
+  margin: 0.15rem 0 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--admin-ink);
+  letter-spacing: -0.015em;
+}
+
+.admin-ui-header p.admin-ui-desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  color: var(--admin-ink-soft);
+}
+
+.admin-ui-eyebrow {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--admin-accent);
+}
+
+.admin-ui-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.admin-ui-card {
+  background: #ffffff;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  box-shadow: 0 4px 18px rgba(46, 16, 101, 0.045);
+}
+
+.admin-ui-section-title {
+  margin: 0 0 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--admin-ink);
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid rgba(109, 40, 217, 0.1);
+}
+
+.admin-ui-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 720px) {
+  .admin-ui-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-ui-empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--admin-ink-soft);
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+.admin-ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: #f3ecff;
+  color: #5b21b6;
+}
+
+.admin-ui-badge.success {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.admin-ui-badge.warning {
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.admin-ui-badge.danger {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Admin sidebar collapsible groups */
+.admin-nav-group {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 0.35rem;
+}
+
+.admin-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+  border: none;
+  background: transparent;
+  color: #6b5b7d;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.admin-nav-group-toggle:hover {
+  color: #2e1065;
+  background: rgba(109, 40, 217, 0.06);
+}
+
+.admin-sidebar.collapsed .admin-nav-group-toggle,
+.sidebar-collapsed .admin-nav-group-toggle {
+  display: none;
+}
+
+/* Neutralize oversized global button rule inside header search */
+.admin-app .admin-topbar input {
+  min-height: 36px;
+  border: 1px solid rgba(109, 40, 217, 0.14);
+  background: #faf8fe;
+}

@@ -56,6 +56,26 @@ export const adminItems = [
   { section: "audit", title: "Audit Logs", Icon: ShieldCheck },
   { section: "settings", title: "Settings", Icon: Settings2 },
 ];
+export const adminGroups = [
+  { id: "overview", label: "Overview", sections: ["dashboard"] },
+  {
+    id: "website",
+    label: "Website",
+    sections: ["website/homepage", "website/navigation", "website/footer", "pages", "media"],
+  },
+  {
+    id: "content",
+    label: "Business Content",
+    sections: ["services", "testimonials", "partners", "case-studies", "blog-posts"],
+  },
+  { id: "sales", label: "Sales & Communication", sections: ["leads", "email"] },
+  { id: "people", label: "People & Recruitment", sections: ["careers", "recruitment", "people"] },
+  { id: "agreements", label: "Agreements", sections: ["contracts"] },
+  { id: "academy", label: "Academy", sections: ["trainings", "certificates"] },
+  { id: "ai", label: "AI Management", sections: ["knowledge", "__rag_studio__"] },
+  { id: "system", label: "System", sections: ["users", "audit", "settings"] },
+] as const;
+
 export function AdminShell() {
   const { collections, loggedIn, adminEmail, adminRole, login, logout } = useDemo();
   const [collapsed, setCollapsed] = useState(false);
@@ -74,7 +94,29 @@ export function AdminShell() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [profile, setProfile] = useState(false);
   const [search, setSearch] = useState("");
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("unity_admin_closed_groups");
+      if (saved) setClosedGroups(JSON.parse(saved) as Record<string, boolean>);
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }, []);
+
+  function toggleGroup(id: string) {
+    setClosedGroups((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      try {
+        window.localStorage.setItem("unity_admin_closed_groups", JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -215,66 +257,103 @@ export function AdminShell() {
         </Link>
         <span className="sidebar-label">CMS ADMINISTRATION</span>
         <nav aria-label="Admin navigation">
-          {adminItems.map((item) => {
-            if (item.section === "dashboard") {
-              return (
-                <Link
-                  key={item.section}
-                  to="/admin"
-                  activeOptions={{ exact: true }}
-                  className={selected === "dashboard" ? "selected" : ""}
-                  onClick={() => setMobile(false)}
-                  title={item.title}
-                >
-                  <item.Icon size={17} />
-                  <span>{item.title}</span>
-                </Link>
-              );
-            }
-            if (
-              item.section === "website/homepage" ||
-              item.section === "website/navigation" ||
-              item.section === "website/footer"
-            ) {
-              const target = `/admin/${item.section}` as
-                "/admin/website/homepage" | "/admin/website/navigation" | "/admin/website/footer";
-              return (
-                <Link
-                  key={item.section}
-                  to={target}
-                  className={selected === item.section ? "selected" : ""}
-                  onClick={() => setMobile(false)}
-                  title={item.title}
-                >
-                  <item.Icon size={17} />
-                  <span>{item.title}</span>
-                </Link>
-              );
-            }
+          {adminGroups.map((group) => {
+            const isClosed = Boolean(closedGroups[group.id]);
+            const groupItems = group.sections.map((sec) =>
+              sec === "__rag_studio__"
+                ? null
+                : (adminItems.find((it) => it.section === sec) ?? null),
+            );
             return (
-              <Link
-                key={item.section}
-                to="/admin/$section"
-                params={{ section: item.section }}
-                className={selected === item.section ? "selected" : ""}
-                onClick={() => setMobile(false)}
-                title={item.title}
-              >
-                <item.Icon size={17} />
-                <span>{item.title}</span>
-              </Link>
+              <div key={group.id} className="admin-nav-group">
+                <button
+                  type="button"
+                  className="admin-nav-group-toggle"
+                  onClick={() => toggleGroup(group.id)}
+                  aria-expanded={!isClosed}
+                >
+                  <span>{group.label}</span>
+                  <ChevronDown
+                    size={13}
+                    style={{
+                      transform: isClosed ? "rotate(-90deg)" : "rotate(0deg)",
+                      transition: "transform 0.16s ease",
+                    }}
+                  />
+                </button>
+                {!isClosed &&
+                  group.sections.map((sec, idx) => {
+                    if (sec === "__rag_studio__") {
+                      return (
+                        <Link
+                          key="rag-studio"
+                          to="/admin/chatbot/$tab"
+                          params={{ tab: "knowledge" }}
+                          className={selected === "chatbot" ? "selected" : ""}
+                          onClick={() => setMobile(false)}
+                          title="RAG AI Studio"
+                        >
+                          <Bot size={17} />
+                          <span>RAG AI Studio</span>
+                        </Link>
+                      );
+                    }
+                    const item = groupItems[idx];
+                    if (!item) return null;
+                    if (item.section === "dashboard") {
+                      return (
+                        <Link
+                          key={item.section}
+                          to="/admin"
+                          activeOptions={{ exact: true }}
+                          className={selected === "dashboard" ? "selected" : ""}
+                          onClick={() => setMobile(false)}
+                          title={item.title}
+                        >
+                          <item.Icon size={17} />
+                          <span>{item.title}</span>
+                        </Link>
+                      );
+                    }
+                    if (
+                      item.section === "website/homepage" ||
+                      item.section === "website/navigation" ||
+                      item.section === "website/footer"
+                    ) {
+                      const target = `/admin/${item.section}` as
+                        | "/admin/website/homepage"
+                        | "/admin/website/navigation"
+                        | "/admin/website/footer";
+                      return (
+                        <Link
+                          key={item.section}
+                          to={target}
+                          className={selected === item.section ? "selected" : ""}
+                          onClick={() => setMobile(false)}
+                          title={item.title}
+                        >
+                          <item.Icon size={17} />
+                          <span>{item.title}</span>
+                        </Link>
+                      );
+                    }
+                    return (
+                      <Link
+                        key={item.section}
+                        to="/admin/$section"
+                        params={{ section: item.section }}
+                        className={selected === item.section ? "selected" : ""}
+                        onClick={() => setMobile(false)}
+                        title={item.title}
+                      >
+                        <item.Icon size={17} />
+                        <span>{item.title}</span>
+                      </Link>
+                    );
+                  })}
+              </div>
             );
           })}
-          <Link
-            to="/admin/chatbot/$tab"
-            params={{ tab: "knowledge" }}
-            className={selected === "chatbot" ? "selected" : ""}
-            onClick={() => setMobile(false)}
-            title="RAG AI Studio"
-          >
-            <Bot size={17} />
-            <span>RAG AI Studio</span>
-          </Link>
         </nav>
         <div className="sidebar-bottom">
           <div>
