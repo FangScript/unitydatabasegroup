@@ -149,10 +149,11 @@ export function HomepageManager() {
       const res = await restoreHomepageRevisionFn({
         data: { config: rev.snapshot, expectedVersion: config.version },
       });
-      setConfig(res.published);
-      setPublishedVersion(res.published.version);
+      setConfig(res.draft);
       setShowHistory(false);
-      toast.success(`Restored revision v${rev.version}`);
+      toast.success(
+        `Restored revision v${rev.version} as draft v${res.draft.version}. Publish when ready.`,
+      );
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Restore failed.");
@@ -191,6 +192,13 @@ export function HomepageManager() {
           </Link>
           <Link to="/admin/$section" params={{ section: "pages" }} className="btn-secondary">
             Visual Builder
+          </Link>
+          <Link
+            to="/admin/pages/$pageId/builder"
+            params={{ pageId: "0" }}
+            className="btn-secondary"
+          >
+            Open in Visual Builder
           </Link>
           <button type="button" className="btn-secondary" onClick={() => setShowHistory((v) => !v)}>
             <History size={14} /> History ({revisions.length})

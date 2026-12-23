@@ -107,6 +107,8 @@ import type {
 import { BuilderContentInspector, BuilderLayersPanel } from "./builder-inspector";
 import { PageTreeRenderer, type ReusableBlockMap } from "./builder-renderer";
 import { useDemo } from "./demo-context";
+import { BuilderScopeSelector, type BuilderScope } from "./builder-chrome";
+import { GlobalFooterEditor, GlobalNavigationEditor } from "./site-structure-editors";
 
 type BuilderState = Awaited<ReturnType<typeof getBuilderPageStateFn>>;
 type InspectorTab = "content" | "style" | "motion" | "responsive";
@@ -226,6 +228,13 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
     height: number;
   } | null>(null);
   const [viewport, setViewport] = useState<ViewportMode>("desktop");
+  const [editScope, setEditScope] = useState<BuilderScope>("page");
+  const [visitedScopes, setVisitedScopes] = useState<{ header: boolean; footer: boolean }>({
+    header: false,
+    footer: false,
+  });
+  const [headerDirty, setHeaderDirty] = useState(false);
+  const [footerDirty, setFooterDirty] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [fitScale, setFitScale] = useState(false);
   const [activeDragLabel, setActiveDragLabel] = useState<string | null>(null);
@@ -928,6 +937,20 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
             <GridIcon size={15} />
           </button>
           <span className="builder-sep" />
+          <BuilderScopeSelector
+            scope={editScope}
+            onChange={(next) => {
+              setEditScope(next);
+              if (next === "header") setVisitedScopes((p) => ({ ...p, header: true }));
+              if (next === "footer") setVisitedScopes((p) => ({ ...p, footer: true }));
+            }}
+            dirtyScopes={{
+              page: saveStatus === "saving",
+              header: headerDirty,
+              footer: footerDirty,
+            }}
+          />
+          <span className="builder-sep" />
           <button
             type="button"
             className={`icon-button ${viewport === "desktop" ? "active" : ""}`}
@@ -1112,7 +1135,7 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
             preserved for historical recovery and does not overwrite the live site.
           </span>
           <a
-            href="/admin/website/homepage"
+            href="/admin/pages/0/builder"
             style={{
               color: "#5b21b6",
               fontWeight: 700,
@@ -1120,1266 +1143,1318 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
               whiteSpace: "nowrap",
             }}
           >
-            Open Homepage Manager →
+            Open Homepage Builder →
           </a>
         </div>
       )}
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-      >
-        <div className="builder-workspace">
-          {/* LEFT SIDEBAR: ELEMENTS / TEMPLATES / REUSABLE / REVISIONS */}
-          {showLeft && (
-            <>
-              <aside className="builder-sidebar-left" style={{ width: `${leftWidth}px` }}>
-                <div className="builder-left-tabs builder-left-tabs-5">
-                  <button
-                    type="button"
-                    className={libTab === "elements" ? "active" : ""}
-                    onClick={() => setLibTab("elements")}
-                  >
-                    <Plus size={13} /> Elements
-                  </button>
-                  <button
-                    type="button"
-                    className={libTab === "layers" ? "active" : ""}
-                    onClick={() => setLibTab("layers")}
-                  >
-                    <Layers size={13} /> Layers
-                  </button>
-                  <button
-                    type="button"
-                    className={libTab === "templates" ? "active" : ""}
-                    onClick={() => setLibTab("templates")}
-                  >
-                    <LayoutTemplate size={13} /> Templates
-                  </button>
-                  <button
-                    type="button"
-                    className={libTab === "reusable" ? "active" : ""}
-                    onClick={() => setLibTab("reusable")}
-                  >
-                    <Blocks size={13} /> Blocks
-                  </button>
-                  <button
-                    type="button"
-                    className={libTab === "revisions" ? "active" : ""}
-                    onClick={() => setLibTab("revisions")}
-                  >
-                    <History size={13} /> History
-                  </button>
-                </div>
+      {(visitedScopes.header || editScope === "header") && (
+        <div
+          style={{
+            display: editScope === "header" ? "block" : "none",
+            overflowY: "auto",
+            padding: "1.25rem",
+            background: "#f7f4fb",
+            flex: 1,
+          }}
+        >
+          <div style={{ maxWidth: "1080px", margin: "0 auto" }}>
+            <GlobalNavigationEditor embedded onDirtyChange={setHeaderDirty} />
+          </div>
+        </div>
+      )}
+      {(visitedScopes.footer || editScope === "footer") && (
+        <div
+          style={{
+            display: editScope === "footer" ? "block" : "none",
+            overflowY: "auto",
+            padding: "1.25rem",
+            background: "#f7f4fb",
+            flex: 1,
+          }}
+        >
+          <div style={{ maxWidth: "1080px", margin: "0 auto" }}>
+            <GlobalFooterEditor embedded onDirtyChange={setFooterDirty} />
+          </div>
+        </div>
+      )}
 
-                {libTab === "layers" && (
-                  <BuilderLayersPanel
-                    nodes={doc.children}
-                    selectedId={selectedId}
-                    selectedIds={selectedIds}
-                    parentId={selectedId ? findParentId(doc.children, selectedId) : null}
-                    canGroup={canGroup}
-                    canUngroup={canUngroup}
-                    onSelect={selectNode}
-                    onRename={(id, label) => applyDoc(updateNodeLabel(doc, id, label))}
-                    onToggleHidden={(id, hidden) =>
-                      applyDoc(updateNodeStyle(doc, id, "desktop", { hidden }))
-                    }
-                    onToggleLock={(id) => applyDoc(toggleNodeLock(doc, id))}
-                    onMoveStep={moveStep}
-                    onDuplicate={(id) => applyDoc(duplicateNode(doc, id))}
-                    onDelete={(id) => {
-                      applyDoc(removeNode(doc, id));
-                      setSelectedIds((prev) => prev.filter((x) => x !== id));
-                    }}
-                    onGroup={handleGroup}
-                    onUngroup={handleUngroup}
-                  />
-                )}
-
-                {libTab === "elements" && (
-                  <div className="builder-left-body">
-                    <label className="search-field" style={{ width: "100%" }}>
-                      <Search size={14} />
-                      <input
-                        placeholder="Search elements…"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                      />
-                    </label>
-                    {CATEGORY_LABELS.map((cat) => {
-                      const items = Object.values(ELEMENT_REGISTRY).filter(
-                        (el) =>
-                          el.category === cat.id &&
-                          el.type !== "reusable-ref" &&
-                          `${el.label} ${el.description}`
-                            .toLowerCase()
-                            .includes(search.toLowerCase()),
-                      );
-                      if (items.length === 0) return null;
-                      return (
-                        <div key={cat.id} className="builder-cat-group">
-                          <strong>{cat.label}</strong>
-                          <div className="builder-palette-grid">
-                            {items.map((el) => (
-                              <DraggablePaletteItem
-                                key={el.type}
-                                type={el.type}
-                                label={el.label}
-                                description={el.description}
-                                onAdd={() => addElementToSelection(el.type)}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
+      <div style={{ display: editScope === "page" ? "contents" : "none" }}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+        >
+          <div className="builder-workspace">
+            {/* LEFT SIDEBAR: ELEMENTS / TEMPLATES / REUSABLE / REVISIONS */}
+            {showLeft && (
+              <>
+                <aside className="builder-sidebar-left" style={{ width: `${leftWidth}px` }}>
+                  <div className="builder-left-tabs builder-left-tabs-5">
+                    <button
+                      type="button"
+                      className={libTab === "elements" ? "active" : ""}
+                      onClick={() => setLibTab("elements")}
+                    >
+                      <Plus size={13} /> Elements
+                    </button>
+                    <button
+                      type="button"
+                      className={libTab === "layers" ? "active" : ""}
+                      onClick={() => setLibTab("layers")}
+                    >
+                      <Layers size={13} /> Layers
+                    </button>
+                    <button
+                      type="button"
+                      className={libTab === "templates" ? "active" : ""}
+                      onClick={() => setLibTab("templates")}
+                    >
+                      <LayoutTemplate size={13} /> Templates
+                    </button>
+                    <button
+                      type="button"
+                      className={libTab === "reusable" ? "active" : ""}
+                      onClick={() => setLibTab("reusable")}
+                    >
+                      <Blocks size={13} /> Blocks
+                    </button>
+                    <button
+                      type="button"
+                      className={libTab === "revisions" ? "active" : ""}
+                      onClick={() => setLibTab("revisions")}
+                    >
+                      <History size={13} /> History
+                    </button>
                   </div>
-                )}
 
-                {libTab === "templates" && (
-                  <div className="builder-left-body">
-                    <div style={{ display: "grid", gap: "8px" }}>
-                      <input
-                        placeholder="Save current page as template…"
-                        value={tplName}
-                        onChange={(e) => setTplName(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        className="button"
-                        onClick={async () => {
-                          if (!tplName.trim()) return;
-                          await saveBuilderTemplateFn({
-                            data: {
-                              name: tplName,
-                              category: "Custom",
-                              description: `Saved from ${serverState.page.title}`,
-                              tree: doc,
-                            },
-                          });
-                          setTplName("");
-                          toast.success("Template saved");
-                          await load();
-                        }}
-                      >
-                        Save as Template
-                      </button>
-                    </div>
-                    {serverState.templates.map((tpl) => (
-                      <div key={tpl.id} className="builder-library-card">
-                        <strong>{tpl.name}</strong>
-                        <p>{tpl.description}</p>
-                        <div style={{ display: "flex", gap: "6px" }}>
-                          <button
-                            type="button"
-                            className="button button-outline"
-                            style={{ padding: "4px 8px", fontSize: "11px", minHeight: "auto" }}
-                            onClick={() => {
-                              applyDoc({
-                                ...tpl.tree,
-                                pageId,
-                                children: tpl.tree.children.map(cloneNodeWithFreshIds),
-                              });
-                              toast.success(`Applied "${tpl.name}" template`);
-                            }}
-                          >
-                            Apply
-                          </button>
-                          {!tpl.isSystem && (
-                            <button
-                              type="button"
-                              className="table-action"
-                              aria-label={`Delete ${tpl.name}`}
-                              onClick={async () => {
-                                await deleteBuilderTemplateFn({ data: { id: tpl.id } });
-                                await load();
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  {libTab === "layers" && (
+                    <BuilderLayersPanel
+                      nodes={doc.children}
+                      selectedId={selectedId}
+                      selectedIds={selectedIds}
+                      parentId={selectedId ? findParentId(doc.children, selectedId) : null}
+                      canGroup={canGroup}
+                      canUngroup={canUngroup}
+                      onSelect={selectNode}
+                      onRename={(id, label) => applyDoc(updateNodeLabel(doc, id, label))}
+                      onToggleHidden={(id, hidden) =>
+                        applyDoc(updateNodeStyle(doc, id, "desktop", { hidden }))
+                      }
+                      onToggleLock={(id) => applyDoc(toggleNodeLock(doc, id))}
+                      onMoveStep={moveStep}
+                      onDuplicate={(id) => applyDoc(duplicateNode(doc, id))}
+                      onDelete={(id) => {
+                        applyDoc(removeNode(doc, id));
+                        setSelectedIds((prev) => prev.filter((x) => x !== id));
+                      }}
+                      onGroup={handleGroup}
+                      onUngroup={handleUngroup}
+                    />
+                  )}
 
-                {libTab === "reusable" && (
-                  <div className="builder-left-body">
-                    {selectedNode && (
-                      <div style={{ display: "grid", gap: "6px" }}>
+                  {libTab === "elements" && (
+                    <div className="builder-left-body">
+                      <label className="search-field" style={{ width: "100%" }}>
+                        <Search size={14} />
                         <input
-                          placeholder={`Save "${selectedNode.label || selectedNode.type}" as reusable…`}
-                          value={blockName}
-                          onChange={(e) => setBlockName(e.target.value)}
+                          placeholder="Search elements…"
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                        />
+                      </label>
+                      {CATEGORY_LABELS.map((cat) => {
+                        const items = Object.values(ELEMENT_REGISTRY).filter(
+                          (el) =>
+                            el.category === cat.id &&
+                            el.type !== "reusable-ref" &&
+                            `${el.label} ${el.description}`
+                              .toLowerCase()
+                              .includes(search.toLowerCase()),
+                        );
+                        if (items.length === 0) return null;
+                        return (
+                          <div key={cat.id} className="builder-cat-group">
+                            <strong>{cat.label}</strong>
+                            <div className="builder-palette-grid">
+                              {items.map((el) => (
+                                <DraggablePaletteItem
+                                  key={el.type}
+                                  type={el.type}
+                                  label={el.label}
+                                  description={el.description}
+                                  onAdd={() => addElementToSelection(el.type)}
+                                />
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {libTab === "templates" && (
+                    <div className="builder-left-body">
+                      <div style={{ display: "grid", gap: "8px" }}>
+                        <input
+                          placeholder="Save current page as template…"
+                          value={tplName}
+                          onChange={(e) => setTplName(e.target.value)}
                         />
                         <button
                           type="button"
                           className="button"
                           onClick={async () => {
-                            if (!blockName.trim()) return;
-                            await saveReusableBlockFn({
+                            if (!tplName.trim()) return;
+                            await saveBuilderTemplateFn({
                               data: {
-                                name: blockName,
-                                category: "Section",
-                                tree: selectedNode,
+                                name: tplName,
+                                category: "Custom",
+                                description: `Saved from ${serverState.page.title}`,
+                                tree: doc,
                               },
                             });
-                            setBlockName("");
-                            toast.success("Reusable block saved");
+                            setTplName("");
+                            toast.success("Template saved");
                             await load();
                           }}
                         >
-                          Save Selected Block
+                          Save as Template
                         </button>
                       </div>
-                    )}
-                    {serverState.reusableBlocks.map((blk) => (
-                      <div key={blk.id} className="builder-library-card">
-                        <strong>{blk.name}</strong>
+                      {serverState.templates.map((tpl) => (
+                        <div key={tpl.id} className="builder-library-card">
+                          <strong>{tpl.name}</strong>
+                          <p>{tpl.description}</p>
+                          <div style={{ display: "flex", gap: "6px" }}>
+                            <button
+                              type="button"
+                              className="button button-outline"
+                              style={{ padding: "4px 8px", fontSize: "11px", minHeight: "auto" }}
+                              onClick={() => {
+                                applyDoc({
+                                  ...tpl.tree,
+                                  pageId,
+                                  children: tpl.tree.children.map(cloneNodeWithFreshIds),
+                                });
+                                toast.success(`Applied "${tpl.name}" template`);
+                              }}
+                            >
+                              Apply
+                            </button>
+                            {!tpl.isSystem && (
+                              <button
+                                type="button"
+                                className="table-action"
+                                aria-label={`Delete ${tpl.name}`}
+                                onClick={async () => {
+                                  await deleteBuilderTemplateFn({ data: { id: tpl.id } });
+                                  await load();
+                                }}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {libTab === "reusable" && (
+                    <div className="builder-left-body">
+                      {selectedNode && (
+                        <div style={{ display: "grid", gap: "6px" }}>
+                          <input
+                            placeholder={`Save "${selectedNode.label || selectedNode.type}" as reusable…`}
+                            value={blockName}
+                            onChange={(e) => setBlockName(e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            className="button"
+                            onClick={async () => {
+                              if (!blockName.trim()) return;
+                              await saveReusableBlockFn({
+                                data: {
+                                  name: blockName,
+                                  category: "Section",
+                                  tree: selectedNode,
+                                },
+                              });
+                              setBlockName("");
+                              toast.success("Reusable block saved");
+                              await load();
+                            }}
+                          >
+                            Save Selected Block
+                          </button>
+                        </div>
+                      )}
+                      {serverState.reusableBlocks.map((blk) => (
+                        <div key={blk.id} className="builder-library-card">
+                          <strong>{blk.name}</strong>
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: "6px",
+                              flexWrap: "wrap",
+                              marginTop: "6px",
+                            }}
+                          >
+                            <button
+                              type="button"
+                              className="button button-outline"
+                              style={{ padding: "4px 8px", fontSize: "10px", minHeight: "auto" }}
+                              onClick={() => {
+                                const linked = createNode("reusable-ref", {
+                                  label: `Linked: ${blk.name}`,
+                                  props: { blockId: blk.id, blockName: blk.name },
+                                });
+                                applyDoc(insertNode(doc, "root", linked));
+                              }}
+                            >
+                              Insert Linked
+                            </button>
+                            <button
+                              type="button"
+                              className="button button-outline"
+                              style={{ padding: "4px 8px", fontSize: "10px", minHeight: "auto" }}
+                              onClick={() => {
+                                applyDoc(insertNode(doc, "root", cloneNodeWithFreshIds(blk.tree)));
+                              }}
+                            >
+                              Insert Copy
+                            </button>
+                            <button
+                              type="button"
+                              className="table-action"
+                              onClick={async () => {
+                                await deleteReusableBlockFn({ data: { id: blk.id } });
+                                await load();
+                              }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                      {serverState.reusableBlocks.length === 0 && (
+                        <p style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
+                          Select any element on the canvas to save it as a reusable block.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {libTab === "revisions" && (
+                    <div className="builder-left-body">
+                      {serverState.page.status === "Published" && (
+                        <button
+                          type="button"
+                          className="button button-outline"
+                          onClick={async () => {
+                            await unpublishBuilderPageFn({ data: { pageId } });
+                            toast.success("Page unpublished to Draft");
+                            await load();
+                          }}
+                        >
+                          Unpublish Page
+                        </button>
+                      )}
+                      {serverState.revisions.map((rev) => (
+                        <div key={rev.id} className="builder-library-card">
+                          <strong>{rev.label || `v${rev.version}`}</strong>
+                          <p>{new Date(rev.createdAt).toLocaleString()}</p>
+                          <button
+                            type="button"
+                            className="button button-outline"
+                            style={{ padding: "4px 8px", fontSize: "11px", minHeight: "auto" }}
+                            onClick={() => {
+                              applyDoc(rev.tree);
+                              toast.success(`Loaded ${rev.label || `v${rev.version}`} into draft`);
+                            }}
+                          >
+                            Restore Revision
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </aside>
+                <div
+                  className="builder-resizer"
+                  role="separator"
+                  tabIndex={0}
+                  aria-orientation="vertical"
+                  aria-label="Resize elements panel"
+                  aria-valuenow={leftWidth}
+                  aria-valuemin={LEFT_MIN}
+                  aria-valuemax={LEFT_MAX}
+                  title="Drag to resize · Double-click to reset"
+                  onPointerDown={(e) => startSidebarResize("left", e)}
+                  onDoubleClick={() => setLeftWidth(LEFT_DEFAULT)}
+                  onKeyDown={(e) => handleResizerKeyDown("left", e)}
+                />
+              </>
+            )}
+
+            {/* CENTER LIVE CANVAS */}
+            <main
+              ref={stageRef}
+              className="builder-canvas-stage"
+              style={{ position: "relative" }}
+              onPointerDown={handleStagePointerDown}
+            >
+              {(selectedIds.length >= 2 || canUngroup) && (
+                <div className="builder-floating-bar" onClick={(e) => e.stopPropagation()}>
+                  <span className="builder-floating-count">{selectedIds.length} selected</span>
+                  <select
+                    aria-label="Alignment relative to"
+                    value={alignScope}
+                    onChange={(e) =>
+                      setAlignScope(e.target.value as "selection" | "parent" | "canvas")
+                    }
+                    className="builder-floating-select"
+                  >
+                    <option value="selection">Rel: Selection</option>
+                    <option value="parent">Rel: Parent</option>
+                    <option value="canvas">Rel: Canvas</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Align Left"
+                    onClick={() => handleAlign("left")}
+                  >
+                    <AlignStartVertical size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Align Horizontal Center"
+                    onClick={() => handleAlign("center")}
+                  >
+                    <AlignCenterVertical size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Align Right"
+                    onClick={() => handleAlign("right")}
+                  >
+                    <AlignEndVertical size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Align Top"
+                    onClick={() => handleAlign("top")}
+                  >
+                    <AlignStartHorizontal size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Align Vertical Middle"
+                    onClick={() => handleAlign("middle")}
+                  >
+                    <AlignCenterHorizontal size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Align Bottom"
+                    onClick={() => handleAlign("bottom")}
+                  >
+                    <AlignEndHorizontal size={13} />
+                  </button>
+                  <span className="builder-sep" />
+                  <button
+                    type="button"
+                    className="table-action"
+                    title={
+                      selectedIds.length < 3
+                        ? "Select at least 3 elements to distribute horizontally"
+                        : "Distribute Horizontally"
+                    }
+                    disabled={selectedIds.length < 3}
+                    onClick={() => handleDistribute("horizontal")}
+                  >
+                    <AlignHorizontalDistributeCenter size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title={
+                      selectedIds.length < 3
+                        ? "Select at least 3 elements to distribute vertically"
+                        : "Distribute Vertically"
+                    }
+                    disabled={selectedIds.length < 3}
+                    onClick={() => handleDistribute("vertical")}
+                  >
+                    <AlignVerticalDistributeCenter size={13} />
+                  </button>
+                  <span className="builder-sep" />
+                  <button
+                    type="button"
+                    className="builder-mini-btn"
+                    disabled={!canGroup}
+                    title={
+                      canGroup
+                        ? "Group selected (Ctrl+G)"
+                        : "Select 2+ sibling elements in the same container to group"
+                    }
+                    onClick={handleGroup}
+                  >
+                    <Group size={12} /> Group
+                  </button>
+                  {canUngroup && (
+                    <button
+                      type="button"
+                      className="builder-mini-btn"
+                      title="Ungroup (Ctrl+Shift+G)"
+                      onClick={handleUngroup}
+                    >
+                      <Ungroup size={12} /> Ungroup
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Duplicate selected (Ctrl+D)"
+                    onClick={() => {
+                      const res = duplicateNodes(doc, selectedIds);
+                      applyDoc(res.doc);
+                      setSelectedIds(res.newIds);
+                    }}
+                  >
+                    <Copy size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="table-action"
+                    title="Delete selected (Del)"
+                    onClick={() => {
+                      applyDoc(removeNodes(doc, selectedIds));
+                      setSelectedIds([]);
+                    }}
+                  >
+                    <Trash2 size={13} />
+                  </button>
+                </div>
+              )}
+
+              {marquee && (
+                <div
+                  className="builder-marquee-box"
+                  style={{
+                    left: marquee.left,
+                    top: marquee.top,
+                    width: marquee.width,
+                    height: marquee.height,
+                  }}
+                />
+              )}
+
+              <div
+                className="builder-canvas-scaler"
+                style={
+                  isFluidDesktop
+                    ? { width: "100%" }
+                    : {
+                        width: `${Math.round(targetWidthPx * scale)}px`,
+                        height: `${Math.max(520, Math.ceil(frameHeight * scale))}px`,
+                      }
+                }
+              >
+                <div
+                  ref={frameRef}
+                  className={`builder-canvas-frame viewport-${viewport}`}
+                  style={
+                    isFluidDesktop
+                      ? { width: "100%", position: "relative" }
+                      : {
+                          width: `${targetWidthPx}px`,
+                          transform: `scale(${scale})`,
+                          transformOrigin: "top left",
+                          position: "relative",
+                        }
+                  }
+                >
+                  {snapGuides.map((g, i) => (
+                    <div
+                      key={i}
+                      className={`builder-snap-guide ${g.axis === "x" ? "vertical" : "horizontal"}`}
+                      style={g.axis === "x" ? { left: `${g.pos}px` } : { top: `${g.pos}px` }}
+                    />
+                  ))}
+                  {multiBbox && (
+                    <div
+                      className="builder-multi-bbox"
+                      style={{
+                        left: `${multiBbox.left}px`,
+                        top: `${multiBbox.top}px`,
+                        width: `${multiBbox.width}px`,
+                        height: `${multiBbox.height}px`,
+                      }}
+                    >
+                      <span>{selectedIds.length} selected</span>
+                    </div>
+                  )}
+                  <PageTreeRenderer
+                    doc={doc}
+                    reusableMap={reusableMap}
+                    editor={{
+                      viewport,
+                      scale: isFluidDesktop ? 1 : scale,
+                      selectedId,
+                      selectedIds,
+                      onSelect: selectNode,
+                      onDelete: (id) => {
+                        applyDoc(removeNode(doc, id));
+                        setSelectedIds((prev) => prev.filter((x) => x !== id));
+                      },
+                      onDuplicate: (id) => applyDoc(duplicateNode(doc, id)),
+                      onLockToggle: (id) => applyDoc(toggleNodeLock(doc, id)),
+                      onInlineEdit: (id, key, value) =>
+                        applyDoc(updateNodeProps(doc, id, { [key]: value })),
+                      onMoveStep: moveStep,
+                      onResizeCommit: (id, patch) =>
+                        applyDoc(updateNodeStyle(doc, id, viewport, patch)),
+                      onFreeDragPreview: handleFreeDragPreview,
+                      onFreeDragCommit: handleFreeDragCommit,
+                    }}
+                  />
+                </div>
+              </div>
+            </main>
+
+            {/* RIGHT SIDEBAR: PROPERTIES INSPECTOR */}
+            {showRight && (
+              <>
+                <div
+                  className="builder-resizer"
+                  role="separator"
+                  tabIndex={0}
+                  aria-orientation="vertical"
+                  aria-label="Resize inspector panel"
+                  aria-valuenow={rightWidth}
+                  aria-valuemin={RIGHT_MIN}
+                  aria-valuemax={RIGHT_MAX}
+                  title="Drag to resize · Double-click to reset"
+                  onPointerDown={(e) => startSidebarResize("right", e)}
+                  onDoubleClick={() => setRightWidth(RIGHT_DEFAULT)}
+                  onKeyDown={(e) => handleResizerKeyDown("right", e)}
+                />
+                <aside className="builder-sidebar-right" style={{ width: `${rightWidth}px` }}>
+                  {!selectedNode ? (
+                    <div
+                      style={{
+                        padding: "20px",
+                        fontSize: "12px",
+                        color: "var(--muted-foreground)",
+                      }}
+                    >
+                      <strong>Properties Inspector</strong>
+                      <p style={{ marginTop: "8px" }}>
+                        Click any element on the canvas to customize its content, spacing,
+                        typography, background, GSAP animation, or responsive visibility.
+                      </p>
+                    </div>
+                  ) : selectedIds.length >= 2 ? (
+                    <div className="builder-inspector-body">
+                      <div className="builder-inspector-head" style={{ padding: "0 0 10px" }}>
+                        <div>
+                          <strong>{selectedIds.length} Elements Selected</strong>
+                          <span>Batch Multi-Selection ({viewport})</span>
+                        </div>
+                      </div>
+                      <div className="builder-prop-stack">
+                        <label>
+                          Batch Text Alignment
+                          <select
+                            defaultValue=""
+                            onChange={(e) => {
+                              if (!e.target.value) return;
+                              let nextDoc = doc;
+                              for (const sid of selectedIds) {
+                                nextDoc = updateNodeStyle(nextDoc, sid, viewport, {
+                                  textAlign: e.target.value,
+                                });
+                              }
+                              applyDoc(nextDoc);
+                            }}
+                          >
+                            <option value="">— Mixed / Unchanged —</option>
+                            <option value="left">Left</option>
+                            <option value="center">Center</option>
+                            <option value="right">Right</option>
+                          </select>
+                        </label>
+                        <label>
+                          Batch Background Color
+                          <input
+                            type="color"
+                            defaultValue="#ffffff"
+                            onChange={(e) => {
+                              let nextDoc = doc;
+                              for (const sid of selectedIds) {
+                                nextDoc = updateNodeStyle(nextDoc, sid, viewport, {
+                                  backgroundColor: e.target.value,
+                                });
+                              }
+                              applyDoc(nextDoc);
+                            }}
+                          />
+                        </label>
+                        <label>
+                          Batch Border Radius
+                          <input
+                            placeholder="e.g. 12px"
+                            onBlur={(e) => {
+                              if (!e.target.value.trim()) return;
+                              let nextDoc = doc;
+                              for (const sid of selectedIds) {
+                                nextDoc = updateNodeStyle(nextDoc, sid, viewport, {
+                                  borderRadius: e.target.value.trim(),
+                                });
+                              }
+                              applyDoc(nextDoc);
+                            }}
+                          />
+                        </label>
                         <div
                           style={{
                             display: "flex",
-                            gap: "6px",
+                            gap: "8px",
                             flexWrap: "wrap",
                             marginTop: "6px",
                           }}
                         >
                           <button
                             type="button"
-                            className="button button-outline"
-                            style={{ padding: "4px 8px", fontSize: "10px", minHeight: "auto" }}
-                            onClick={() => {
-                              const linked = createNode("reusable-ref", {
-                                label: `Linked: ${blk.name}`,
-                                props: { blockId: blk.id, blockName: blk.name },
-                              });
-                              applyDoc(insertNode(doc, "root", linked));
-                            }}
+                            className="button"
+                            disabled={!canGroup}
+                            onClick={handleGroup}
                           >
-                            Insert Linked
+                            <Group size={14} /> Group ({selectedIds.length})
                           </button>
                           <button
                             type="button"
                             className="button button-outline"
-                            style={{ padding: "4px 8px", fontSize: "10px", minHeight: "auto" }}
                             onClick={() => {
-                              applyDoc(insertNode(doc, "root", cloneNodeWithFreshIds(blk.tree)));
+                              applyDoc(removeNodes(doc, selectedIds));
+                              setSelectedIds([]);
                             }}
                           >
-                            Insert Copy
+                            <Trash2 size={14} /> Delete Selected
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="builder-inspector-head">
+                        <div>
+                          <strong>
+                            {selectedNode.label || ELEMENT_REGISTRY[selectedNode.type].label}
+                          </strong>
+                          <span>{selectedNode.type}</span>
+                        </div>
+                        <div style={{ display: "flex", gap: "4px" }}>
+                          <button
+                            type="button"
+                            className="table-action"
+                            onClick={() => applyDoc(duplicateNode(doc, selectedNode.id))}
+                            aria-label="Duplicate selected"
+                          >
+                            <Copy size={13} />
                           </button>
                           <button
                             type="button"
                             className="table-action"
-                            onClick={async () => {
-                              await deleteReusableBlockFn({ data: { id: blk.id } });
-                              await load();
+                            onClick={() => {
+                              applyDoc(removeNode(doc, selectedNode.id));
+                              setSelectedId(null);
                             }}
+                            aria-label="Delete selected"
                           >
                             <Trash2 size={13} />
                           </button>
                         </div>
                       </div>
-                    ))}
-                    {serverState.reusableBlocks.length === 0 && (
-                      <p style={{ fontSize: "11px", color: "var(--muted-foreground)" }}>
-                        Select any element on the canvas to save it as a reusable block.
-                      </p>
-                    )}
-                  </div>
-                )}
 
-                {libTab === "revisions" && (
-                  <div className="builder-left-body">
-                    {serverState.page.status === "Published" && (
-                      <button
-                        type="button"
-                        className="button button-outline"
-                        onClick={async () => {
-                          await unpublishBuilderPageFn({ data: { pageId } });
-                          toast.success("Page unpublished to Draft");
-                          await load();
-                        }}
-                      >
-                        Unpublish Page
-                      </button>
-                    )}
-                    {serverState.revisions.map((rev) => (
-                      <div key={rev.id} className="builder-library-card">
-                        <strong>{rev.label || `v${rev.version}`}</strong>
-                        <p>{new Date(rev.createdAt).toLocaleString()}</p>
-                        <button
-                          type="button"
-                          className="button button-outline"
-                          style={{ padding: "4px 8px", fontSize: "11px", minHeight: "auto" }}
-                          onClick={() => {
-                            applyDoc(rev.tree);
-                            toast.success(`Loaded ${rev.label || `v${rev.version}`} into draft`);
-                          }}
-                        >
-                          Restore Revision
-                        </button>
+                      <div className="builder-left-tabs">
+                        {(["content", "style", "motion", "responsive"] as InspectorTab[]).map(
+                          (t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              className={inspectorTab === t ? "active" : ""}
+                              onClick={() => setInspectorTab(t)}
+                            >
+                              {t[0]!.toUpperCase() + t.slice(1)}
+                            </button>
+                          ),
+                        )}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </aside>
-              <div
-                className="builder-resizer"
-                role="separator"
-                tabIndex={0}
-                aria-orientation="vertical"
-                aria-label="Resize elements panel"
-                aria-valuenow={leftWidth}
-                aria-valuemin={LEFT_MIN}
-                aria-valuemax={LEFT_MAX}
-                title="Drag to resize · Double-click to reset"
-                onPointerDown={(e) => startSidebarResize("left", e)}
-                onDoubleClick={() => setLeftWidth(LEFT_DEFAULT)}
-                onKeyDown={(e) => handleResizerKeyDown("left", e)}
-              />
-            </>
-          )}
 
-          {/* CENTER LIVE CANVAS */}
-          <main
-            ref={stageRef}
-            className="builder-canvas-stage"
-            style={{ position: "relative" }}
-            onPointerDown={handleStagePointerDown}
-          >
-            {(selectedIds.length >= 2 || canUngroup) && (
-              <div className="builder-floating-bar" onClick={(e) => e.stopPropagation()}>
-                <span className="builder-floating-count">{selectedIds.length} selected</span>
-                <select
-                  aria-label="Alignment relative to"
-                  value={alignScope}
-                  onChange={(e) =>
-                    setAlignScope(e.target.value as "selection" | "parent" | "canvas")
-                  }
-                  className="builder-floating-select"
-                >
-                  <option value="selection">Rel: Selection</option>
-                  <option value="parent">Rel: Parent</option>
-                  <option value="canvas">Rel: Canvas</option>
-                </select>
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Align Left"
-                  onClick={() => handleAlign("left")}
-                >
-                  <AlignStartVertical size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Align Horizontal Center"
-                  onClick={() => handleAlign("center")}
-                >
-                  <AlignCenterVertical size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Align Right"
-                  onClick={() => handleAlign("right")}
-                >
-                  <AlignEndVertical size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Align Top"
-                  onClick={() => handleAlign("top")}
-                >
-                  <AlignStartHorizontal size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Align Vertical Middle"
-                  onClick={() => handleAlign("middle")}
-                >
-                  <AlignCenterHorizontal size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Align Bottom"
-                  onClick={() => handleAlign("bottom")}
-                >
-                  <AlignEndHorizontal size={13} />
-                </button>
-                <span className="builder-sep" />
-                <button
-                  type="button"
-                  className="table-action"
-                  title={
-                    selectedIds.length < 3
-                      ? "Select at least 3 elements to distribute horizontally"
-                      : "Distribute Horizontally"
-                  }
-                  disabled={selectedIds.length < 3}
-                  onClick={() => handleDistribute("horizontal")}
-                >
-                  <AlignHorizontalDistributeCenter size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="table-action"
-                  title={
-                    selectedIds.length < 3
-                      ? "Select at least 3 elements to distribute vertically"
-                      : "Distribute Vertically"
-                  }
-                  disabled={selectedIds.length < 3}
-                  onClick={() => handleDistribute("vertical")}
-                >
-                  <AlignVerticalDistributeCenter size={13} />
-                </button>
-                <span className="builder-sep" />
-                <button
-                  type="button"
-                  className="builder-mini-btn"
-                  disabled={!canGroup}
-                  title={
-                    canGroup
-                      ? "Group selected (Ctrl+G)"
-                      : "Select 2+ sibling elements in the same container to group"
-                  }
-                  onClick={handleGroup}
-                >
-                  <Group size={12} /> Group
-                </button>
-                {canUngroup && (
-                  <button
-                    type="button"
-                    className="builder-mini-btn"
-                    title="Ungroup (Ctrl+Shift+G)"
-                    onClick={handleUngroup}
-                  >
-                    <Ungroup size={12} /> Ungroup
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Duplicate selected (Ctrl+D)"
-                  onClick={() => {
-                    const res = duplicateNodes(doc, selectedIds);
-                    applyDoc(res.doc);
-                    setSelectedIds(res.newIds);
-                  }}
-                >
-                  <Copy size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="table-action"
-                  title="Delete selected (Del)"
-                  onClick={() => {
-                    applyDoc(removeNodes(doc, selectedIds));
-                    setSelectedIds([]);
-                  }}
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            )}
-
-            {marquee && (
-              <div
-                className="builder-marquee-box"
-                style={{
-                  left: marquee.left,
-                  top: marquee.top,
-                  width: marquee.width,
-                  height: marquee.height,
-                }}
-              />
-            )}
-
-            <div
-              className="builder-canvas-scaler"
-              style={
-                isFluidDesktop
-                  ? { width: "100%" }
-                  : {
-                      width: `${Math.round(targetWidthPx * scale)}px`,
-                      height: `${Math.max(520, Math.ceil(frameHeight * scale))}px`,
-                    }
-              }
-            >
-              <div
-                ref={frameRef}
-                className={`builder-canvas-frame viewport-${viewport}`}
-                style={
-                  isFluidDesktop
-                    ? { width: "100%", position: "relative" }
-                    : {
-                        width: `${targetWidthPx}px`,
-                        transform: `scale(${scale})`,
-                        transformOrigin: "top left",
-                        position: "relative",
-                      }
-                }
-              >
-                {snapGuides.map((g, i) => (
-                  <div
-                    key={i}
-                    className={`builder-snap-guide ${g.axis === "x" ? "vertical" : "horizontal"}`}
-                    style={g.axis === "x" ? { left: `${g.pos}px` } : { top: `${g.pos}px` }}
-                  />
-                ))}
-                {multiBbox && (
-                  <div
-                    className="builder-multi-bbox"
-                    style={{
-                      left: `${multiBbox.left}px`,
-                      top: `${multiBbox.top}px`,
-                      width: `${multiBbox.width}px`,
-                      height: `${multiBbox.height}px`,
-                    }}
-                  >
-                    <span>{selectedIds.length} selected</span>
-                  </div>
-                )}
-                <PageTreeRenderer
-                  doc={doc}
-                  reusableMap={reusableMap}
-                  editor={{
-                    viewport,
-                    scale: isFluidDesktop ? 1 : scale,
-                    selectedId,
-                    selectedIds,
-                    onSelect: selectNode,
-                    onDelete: (id) => {
-                      applyDoc(removeNode(doc, id));
-                      setSelectedIds((prev) => prev.filter((x) => x !== id));
-                    },
-                    onDuplicate: (id) => applyDoc(duplicateNode(doc, id)),
-                    onLockToggle: (id) => applyDoc(toggleNodeLock(doc, id)),
-                    onInlineEdit: (id, key, value) =>
-                      applyDoc(updateNodeProps(doc, id, { [key]: value })),
-                    onMoveStep: moveStep,
-                    onResizeCommit: (id, patch) =>
-                      applyDoc(updateNodeStyle(doc, id, viewport, patch)),
-                    onFreeDragPreview: handleFreeDragPreview,
-                    onFreeDragCommit: handleFreeDragCommit,
-                  }}
-                />
-              </div>
-            </div>
-          </main>
-
-          {/* RIGHT SIDEBAR: PROPERTIES INSPECTOR */}
-          {showRight && (
-            <>
-              <div
-                className="builder-resizer"
-                role="separator"
-                tabIndex={0}
-                aria-orientation="vertical"
-                aria-label="Resize inspector panel"
-                aria-valuenow={rightWidth}
-                aria-valuemin={RIGHT_MIN}
-                aria-valuemax={RIGHT_MAX}
-                title="Drag to resize · Double-click to reset"
-                onPointerDown={(e) => startSidebarResize("right", e)}
-                onDoubleClick={() => setRightWidth(RIGHT_DEFAULT)}
-                onKeyDown={(e) => handleResizerKeyDown("right", e)}
-              />
-              <aside className="builder-sidebar-right" style={{ width: `${rightWidth}px` }}>
-                {!selectedNode ? (
-                  <div
-                    style={{ padding: "20px", fontSize: "12px", color: "var(--muted-foreground)" }}
-                  >
-                    <strong>Properties Inspector</strong>
-                    <p style={{ marginTop: "8px" }}>
-                      Click any element on the canvas to customize its content, spacing, typography,
-                      background, GSAP animation, or responsive visibility.
-                    </p>
-                  </div>
-                ) : selectedIds.length >= 2 ? (
-                  <div className="builder-inspector-body">
-                    <div className="builder-inspector-head" style={{ padding: "0 0 10px" }}>
-                      <div>
-                        <strong>{selectedIds.length} Elements Selected</strong>
-                        <span>Batch Multi-Selection ({viewport})</span>
-                      </div>
-                    </div>
-                    <div className="builder-prop-stack">
-                      <label>
-                        Batch Text Alignment
-                        <select
-                          defaultValue=""
-                          onChange={(e) => {
-                            if (!e.target.value) return;
-                            let nextDoc = doc;
-                            for (const sid of selectedIds) {
-                              nextDoc = updateNodeStyle(nextDoc, sid, viewport, {
-                                textAlign: e.target.value,
-                              });
-                            }
-                            applyDoc(nextDoc);
-                          }}
-                        >
-                          <option value="">— Mixed / Unchanged —</option>
-                          <option value="left">Left</option>
-                          <option value="center">Center</option>
-                          <option value="right">Right</option>
-                        </select>
-                      </label>
-                      <label>
-                        Batch Background Color
-                        <input
-                          type="color"
-                          defaultValue="#ffffff"
-                          onChange={(e) => {
-                            let nextDoc = doc;
-                            for (const sid of selectedIds) {
-                              nextDoc = updateNodeStyle(nextDoc, sid, viewport, {
-                                backgroundColor: e.target.value,
-                              });
-                            }
-                            applyDoc(nextDoc);
-                          }}
-                        />
-                      </label>
-                      <label>
-                        Batch Border Radius
-                        <input
-                          placeholder="e.g. 12px"
-                          onBlur={(e) => {
-                            if (!e.target.value.trim()) return;
-                            let nextDoc = doc;
-                            for (const sid of selectedIds) {
-                              nextDoc = updateNodeStyle(nextDoc, sid, viewport, {
-                                borderRadius: e.target.value.trim(),
-                              });
-                            }
-                            applyDoc(nextDoc);
-                          }}
-                        />
-                      </label>
-                      <div
-                        style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}
-                      >
-                        <button
-                          type="button"
-                          className="button"
-                          disabled={!canGroup}
-                          onClick={handleGroup}
-                        >
-                          <Group size={14} /> Group ({selectedIds.length})
-                        </button>
-                        <button
-                          type="button"
-                          className="button button-outline"
-                          onClick={() => {
-                            applyDoc(removeNodes(doc, selectedIds));
-                            setSelectedIds([]);
-                          }}
-                        >
-                          <Trash2 size={14} /> Delete Selected
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    <div className="builder-inspector-head">
-                      <div>
-                        <strong>
-                          {selectedNode.label || ELEMENT_REGISTRY[selectedNode.type].label}
-                        </strong>
-                        <span>{selectedNode.type}</span>
-                      </div>
-                      <div style={{ display: "flex", gap: "4px" }}>
-                        <button
-                          type="button"
-                          className="table-action"
-                          onClick={() => applyDoc(duplicateNode(doc, selectedNode.id))}
-                          aria-label="Duplicate selected"
-                        >
-                          <Copy size={13} />
-                        </button>
-                        <button
-                          type="button"
-                          className="table-action"
-                          onClick={() => {
-                            applyDoc(removeNode(doc, selectedNode.id));
-                            setSelectedId(null);
-                          }}
-                          aria-label="Delete selected"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="builder-left-tabs">
-                      {(["content", "style", "motion", "responsive"] as InspectorTab[]).map((t) => (
-                        <button
-                          key={t}
-                          type="button"
-                          className={inspectorTab === t ? "active" : ""}
-                          onClick={() => setInspectorTab(t)}
-                        >
-                          {t[0]!.toUpperCase() + t.slice(1)}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="builder-inspector-body">
-                      {inspectorTab === "content" && (
-                        <div className="builder-prop-stack">
-                          <BuilderContentInspector
-                            node={selectedNode}
-                            viewport={viewport}
-                            onUpdateProps={(patch) =>
-                              applyDoc(updateNodeProps(doc, selectedNode.id, patch))
-                            }
-                            onUpdateStyle={(vp, patch) =>
-                              applyDoc(updateNodeStyle(doc, selectedNode.id, vp, patch))
-                            }
-                            onUploadImage={uploadMedia}
-                            onDetachCollection={() => {
-                              const parentId =
-                                findParentId(doc.children, selectedNode.id) ?? "root";
-                              if (selectedNode.type === "unity-page-intro") {
-                                const p = selectedNode.props;
-                                const introChildren: BuilderNode[] = [];
-                                if (p["eyebrow"]) {
+                      <div className="builder-inspector-body">
+                        {inspectorTab === "content" && (
+                          <div className="builder-prop-stack">
+                            <BuilderContentInspector
+                              node={selectedNode}
+                              viewport={viewport}
+                              onUpdateProps={(patch) =>
+                                applyDoc(updateNodeProps(doc, selectedNode.id, patch))
+                              }
+                              onUpdateStyle={(vp, patch) =>
+                                applyDoc(updateNodeStyle(doc, selectedNode.id, vp, patch))
+                              }
+                              onUploadImage={uploadMedia}
+                              onDetachCollection={() => {
+                                const parentId =
+                                  findParentId(doc.children, selectedNode.id) ?? "root";
+                                if (selectedNode.type === "unity-page-intro") {
+                                  const p = selectedNode.props;
+                                  const introChildren: BuilderNode[] = [];
+                                  if (p["eyebrow"]) {
+                                    introChildren.push(
+                                      createNode("badge", {
+                                        props: { text: String(p["eyebrow"]) },
+                                      }),
+                                    );
+                                  }
                                   introChildren.push(
-                                    createNode("badge", { props: { text: String(p["eyebrow"]) } }),
+                                    createNode("heading", {
+                                      props: { text: String(p["title"] ?? "Page Title"), level: 1 },
+                                    }),
+                                    createNode("paragraph", {
+                                      props: { text: String(p["description"] ?? "") },
+                                    }),
                                   );
+                                  if (p["ctaLabel"]) {
+                                    introChildren.push(
+                                      createNode("button", {
+                                        props: {
+                                          label: String(p["ctaLabel"]),
+                                          href: String(p["ctaHref"] ?? "/contact"),
+                                          variant: "primary",
+                                        },
+                                      }),
+                                    );
+                                  }
+                                  const introSec = createNode("section", {
+                                    label: "Detached Page Intro",
+                                    styles: {
+                                      desktop: { paddingTop: "56px", paddingBottom: "40px" },
+                                    },
+                                    children: [
+                                      createNode("container", {
+                                        label: "Intro Container",
+                                        styles: { desktop: { maxWidth: "1200px" } },
+                                        children: introChildren,
+                                      }),
+                                    ],
+                                  });
+                                  const without = removeNode(doc, selectedNode.id);
+                                  applyDoc(insertNode(without, parentId, introSec));
+                                  setSelectedId(introSec.id);
+                                  toast.success("Page intro detached into editable elements.");
+                                  return;
                                 }
-                                introChildren.push(
-                                  createNode("heading", {
-                                    props: { text: String(p["title"] ?? "Page Title"), level: 1 },
-                                  }),
-                                  createNode("paragraph", {
-                                    props: { text: String(p["description"] ?? "") },
+                                if (selectedNode.type === "unity-cta") {
+                                  const p = selectedNode.props;
+                                  const ctaSec = createNode("section", {
+                                    label: "Detached CTA Banner",
+                                    styles: {
+                                      desktop: {
+                                        paddingTop: "48px",
+                                        paddingBottom: "48px",
+                                        backgroundColor: "var(--card)",
+                                      },
+                                    },
+                                    children: [
+                                      createNode("container", {
+                                        label: "CTA Container",
+                                        styles: {
+                                          desktop: {
+                                            maxWidth: "820px",
+                                            textAlign: "center",
+                                          },
+                                        },
+                                        children: [
+                                          createNode("badge", {
+                                            props: { text: String(p["eyebrow"] ?? "GET STARTED") },
+                                          }),
+                                          createNode("heading", {
+                                            props: {
+                                              text: String(p["title"] ?? "Ready to talk?"),
+                                              level: 2,
+                                            },
+                                          }),
+                                          createNode("paragraph", {
+                                            props: { text: String(p["description"] ?? "") },
+                                          }),
+                                          createNode("button", {
+                                            props: {
+                                              label: String(
+                                                p["buttonLabel"] ?? "Book Consultation",
+                                              ),
+                                              href: String(p["buttonHref"] ?? "/contact"),
+                                              variant: "primary",
+                                            },
+                                          }),
+                                        ],
+                                      }),
+                                    ],
+                                  });
+                                  const without = removeNode(doc, selectedNode.id);
+                                  applyDoc(insertNode(without, parentId, ctaSec));
+                                  setSelectedId(ctaSec.id);
+                                  toast.success("CTA banner detached into editable elements.");
+                                  return;
+                                }
+                                if (selectedNode.type === "unity-hero") {
+                                  const p = selectedNode.props;
+                                  const heroSec = createNode("section", {
+                                    label: "Detached Hero Section",
+                                    styles: {
+                                      desktop: { paddingTop: "48px", paddingBottom: "48px" },
+                                    },
+                                    children: [
+                                      createNode("container", {
+                                        children: [
+                                          createNode("columns", {
+                                            children: [
+                                              createNode("flex", {
+                                                styles: {
+                                                  desktop: {
+                                                    flexDirection: "column",
+                                                    alignItems: "flex-start",
+                                                    gap: "14px",
+                                                  },
+                                                },
+                                                children: [
+                                                  createNode("badge", {
+                                                    props: {
+                                                      text: String(
+                                                        p["eyebrow"] ??
+                                                          "DATABASE & CLOUD CONSULTING",
+                                                      ),
+                                                    },
+                                                  }),
+                                                  createNode("heading", {
+                                                    props: {
+                                                      text: `${String(p["headline"] ?? "Reliable databases.")} ${String(p["highlight"] ?? "A stronger business.")}`,
+                                                      level: 1,
+                                                    },
+                                                  }),
+                                                  createNode("paragraph", {
+                                                    props: {
+                                                      text: String(
+                                                        p["description"] ??
+                                                          "Expert database and cloud consulting designed for real business impact.",
+                                                      ),
+                                                    },
+                                                  }),
+                                                  createNode("flex", {
+                                                    children: [
+                                                      createNode("button", {
+                                                        props: {
+                                                          label: String(
+                                                            p["primaryLabel"] ??
+                                                              "Get a Consultation",
+                                                          ),
+                                                          href: String(
+                                                            p["primaryHref"] ?? "/contact",
+                                                          ),
+                                                          variant: "primary",
+                                                        },
+                                                      }),
+                                                      createNode("button", {
+                                                        props: {
+                                                          label: String(
+                                                            p["secondaryLabel"] ??
+                                                              "Explore Our Services",
+                                                          ),
+                                                          href: String(
+                                                            p["secondaryHref"] ?? "/services",
+                                                          ),
+                                                          variant: "outline",
+                                                        },
+                                                      }),
+                                                    ],
+                                                  }),
+                                                ],
+                                              }),
+                                              createNode("flex", {
+                                                styles: {
+                                                  desktop: { flexDirection: "column", gap: "16px" },
+                                                },
+                                                children: [
+                                                  createNode("image", {
+                                                    props: {
+                                                      src: String(
+                                                        p["imageSrc"] ?? "/assets/hero-premium.png",
+                                                      ),
+                                                      alt: String(
+                                                        p["imageAlt"] ??
+                                                          "Lavender database servers connected to a cloud",
+                                                      ),
+                                                      objectFit: "contain",
+                                                    },
+                                                  }),
+                                                  createNode("grid", {
+                                                    styles: {
+                                                      desktop: {
+                                                        display: "grid",
+                                                        gridColumns: "repeat(3, minmax(0, 1fr))",
+                                                        gap: "10px",
+                                                      },
+                                                      mobile: { gridColumns: "1fr" },
+                                                    },
+                                                    children: [
+                                                      createNode("card", {
+                                                        props: {
+                                                          title: "Higher Performance",
+                                                          description:
+                                                            "Faster, reliable databases.",
+                                                        },
+                                                      }),
+                                                      createNode("card", {
+                                                        props: {
+                                                          title: "Stronger Security",
+                                                          description:
+                                                            "Protect your critical data.",
+                                                        },
+                                                      }),
+                                                      createNode("card", {
+                                                        props: {
+                                                          title: "Cloud Ready",
+                                                          description: "Plan, migrate and scale.",
+                                                        },
+                                                      }),
+                                                    ],
+                                                  }),
+                                                ],
+                                              }),
+                                            ],
+                                          }),
+                                        ],
+                                      }),
+                                    ],
+                                  });
+                                  const without = removeNode(doc, selectedNode.id);
+                                  applyDoc(insertNode(without, parentId, heroSec));
+                                  setSelectedId(heroSec.id);
+                                  toast.success("Hero detached into individual editable elements");
+                                  return;
+                                }
+
+                                const isSolutions = selectedNode.type === "unity-solutions";
+                                const cards = (
+                                  isSolutions
+                                    ? [
+                                        {
+                                          slug: "performance-tuning",
+                                          title: "Performance Optimization",
+                                          desc: "Eliminate bottlenecks and accelerate mission-critical workloads.",
+                                          img: "/assets/service-performance.jpg",
+                                        },
+                                        {
+                                          slug: "security-compliance",
+                                          title: "Data Security & Compliance",
+                                          desc: "Protect sensitive records with defense-in-depth governance.",
+                                          img: "/assets/service-security.jpg",
+                                        },
+                                        {
+                                          slug: "cloud-modernization",
+                                          title: "Cloud Modernization",
+                                          desc: "Migrate and scale resiliently across AWS, Azure, and GCP.",
+                                          img: "/assets/service-cloud.jpg",
+                                        },
+                                      ]
+                                    : collections.services
+                                        .filter((s) => s.status === "Published")
+                                        .map((s) => ({
+                                          slug: s.id,
+                                          title: s.title,
+                                          desc: s.content,
+                                          img: `/assets/service-${s.id.includes("security") ? "security" : s.id.includes("cloud") ? "cloud" : s.id.includes("report") ? "insights" : s.id.includes("dba") ? "support" : "performance"}.jpg`,
+                                        }))
+                                ).map((c) =>
+                                  createNode("group", {
+                                    label: c.title,
+                                    props: { variant: "service-card" },
+                                    styles: { desktop: { height: "100%" } },
+                                    children: [
+                                      createNode("image", {
+                                        props: {
+                                          src: c.img,
+                                          alt: c.title,
+                                          objectFit: "contain",
+                                        },
+                                        styles: { desktop: { width: "100%", height: "200px" } },
+                                      }),
+                                      createNode("heading", { props: { text: c.title, level: 3 } }),
+                                      createNode("paragraph", {
+                                        props: { text: c.desc.replace(/<[^>]+>/g, "") },
+                                      }),
+                                      createNode("button", {
+                                        props: {
+                                          label: isSolutions ? "Explore Solution" : "Learn More",
+                                          href: `/${isSolutions ? "solutions" : "services"}/${c.slug}`,
+                                          variant: "outline",
+                                          size: "sm",
+                                        },
+                                      }),
+                                    ],
                                   }),
                                 );
-                                if (p["ctaLabel"]) {
-                                  introChildren.push(
-                                    createNode("button", {
-                                      props: {
-                                        label: String(p["ctaLabel"]),
-                                        href: String(p["ctaHref"] ?? "/contact"),
-                                        variant: "primary",
-                                      },
-                                    }),
-                                  );
-                                }
-                                const introSec = createNode("section", {
-                                  label: "Detached Page Intro",
-                                  styles: {
-                                    desktop: { paddingTop: "56px", paddingBottom: "40px" },
-                                  },
-                                  children: [
-                                    createNode("container", {
-                                      label: "Intro Container",
-                                      styles: { desktop: { maxWidth: "1200px" } },
-                                      children: introChildren,
-                                    }),
-                                  ],
-                                });
-                                const without = removeNode(doc, selectedNode.id);
-                                applyDoc(insertNode(without, parentId, introSec));
-                                setSelectedId(introSec.id);
-                                toast.success("Page intro detached into editable elements.");
-                                return;
-                              }
-                              if (selectedNode.type === "unity-cta") {
-                                const p = selectedNode.props;
-                                const ctaSec = createNode("section", {
-                                  label: "Detached CTA Banner",
+                                const gridNode = createNode("grid", {
+                                  label: isSolutions
+                                    ? "Detached Solutions Grid"
+                                    : "Detached Services Grid",
                                   styles: {
                                     desktop: {
-                                      paddingTop: "48px",
-                                      paddingBottom: "48px",
-                                      backgroundColor: "var(--card)",
+                                      display: "grid",
+                                      gridColumns: "repeat(3, minmax(0, 1fr))",
+                                      gap: "24px",
                                     },
+                                    tablet: { gridColumns: "repeat(2, minmax(0, 1fr))" },
+                                    mobile: { gridColumns: "1fr" },
                                   },
-                                  children: [
-                                    createNode("container", {
-                                      label: "CTA Container",
-                                      styles: {
-                                        desktop: {
-                                          maxWidth: "820px",
-                                          textAlign: "center",
-                                        },
-                                      },
-                                      children: [
-                                        createNode("badge", {
-                                          props: { text: String(p["eyebrow"] ?? "GET STARTED") },
-                                        }),
-                                        createNode("heading", {
-                                          props: {
-                                            text: String(p["title"] ?? "Ready to talk?"),
-                                            level: 2,
-                                          },
-                                        }),
-                                        createNode("paragraph", {
-                                          props: { text: String(p["description"] ?? "") },
-                                        }),
-                                        createNode("button", {
-                                          props: {
-                                            label: String(p["buttonLabel"] ?? "Book Consultation"),
-                                            href: String(p["buttonHref"] ?? "/contact"),
-                                            variant: "primary",
-                                          },
-                                        }),
-                                      ],
-                                    }),
-                                  ],
+                                  children: cards,
                                 });
                                 const without = removeNode(doc, selectedNode.id);
-                                applyDoc(insertNode(without, parentId, ctaSec));
-                                setSelectedId(ctaSec.id);
-                                toast.success("CTA banner detached into editable elements.");
-                                return;
-                              }
-                              if (selectedNode.type === "unity-hero") {
-                                const p = selectedNode.props;
-                                const heroSec = createNode("section", {
-                                  label: "Detached Hero Section",
-                                  styles: {
-                                    desktop: { paddingTop: "48px", paddingBottom: "48px" },
-                                  },
-                                  children: [
-                                    createNode("container", {
-                                      children: [
-                                        createNode("columns", {
-                                          children: [
-                                            createNode("flex", {
-                                              styles: {
-                                                desktop: {
-                                                  flexDirection: "column",
-                                                  alignItems: "flex-start",
-                                                  gap: "14px",
-                                                },
-                                              },
-                                              children: [
-                                                createNode("badge", {
-                                                  props: {
-                                                    text: String(
-                                                      p["eyebrow"] ?? "DATABASE & CLOUD CONSULTING",
-                                                    ),
-                                                  },
-                                                }),
-                                                createNode("heading", {
-                                                  props: {
-                                                    text: `${String(p["headline"] ?? "Reliable databases.")} ${String(p["highlight"] ?? "A stronger business.")}`,
-                                                    level: 1,
-                                                  },
-                                                }),
-                                                createNode("paragraph", {
-                                                  props: {
-                                                    text: String(
-                                                      p["description"] ??
-                                                        "Expert database and cloud consulting designed for real business impact.",
-                                                    ),
-                                                  },
-                                                }),
-                                                createNode("flex", {
-                                                  children: [
-                                                    createNode("button", {
-                                                      props: {
-                                                        label: String(
-                                                          p["primaryLabel"] ?? "Get a Consultation",
-                                                        ),
-                                                        href: String(
-                                                          p["primaryHref"] ?? "/contact",
-                                                        ),
-                                                        variant: "primary",
-                                                      },
-                                                    }),
-                                                    createNode("button", {
-                                                      props: {
-                                                        label: String(
-                                                          p["secondaryLabel"] ??
-                                                            "Explore Our Services",
-                                                        ),
-                                                        href: String(
-                                                          p["secondaryHref"] ?? "/services",
-                                                        ),
-                                                        variant: "outline",
-                                                      },
-                                                    }),
-                                                  ],
-                                                }),
-                                              ],
-                                            }),
-                                            createNode("flex", {
-                                              styles: {
-                                                desktop: { flexDirection: "column", gap: "16px" },
-                                              },
-                                              children: [
-                                                createNode("image", {
-                                                  props: {
-                                                    src: String(
-                                                      p["imageSrc"] ?? "/assets/hero-premium.png",
-                                                    ),
-                                                    alt: String(
-                                                      p["imageAlt"] ??
-                                                        "Lavender database servers connected to a cloud",
-                                                    ),
-                                                    objectFit: "contain",
-                                                  },
-                                                }),
-                                                createNode("grid", {
-                                                  styles: {
-                                                    desktop: {
-                                                      display: "grid",
-                                                      gridColumns: "repeat(3, minmax(0, 1fr))",
-                                                      gap: "10px",
-                                                    },
-                                                    mobile: { gridColumns: "1fr" },
-                                                  },
-                                                  children: [
-                                                    createNode("card", {
-                                                      props: {
-                                                        title: "Higher Performance",
-                                                        description: "Faster, reliable databases.",
-                                                      },
-                                                    }),
-                                                    createNode("card", {
-                                                      props: {
-                                                        title: "Stronger Security",
-                                                        description: "Protect your critical data.",
-                                                      },
-                                                    }),
-                                                    createNode("card", {
-                                                      props: {
-                                                        title: "Cloud Ready",
-                                                        description: "Plan, migrate and scale.",
-                                                      },
-                                                    }),
-                                                  ],
-                                                }),
-                                              ],
-                                            }),
-                                          ],
-                                        }),
-                                      ],
-                                    }),
-                                  ],
-                                });
-                                const without = removeNode(doc, selectedNode.id);
-                                applyDoc(insertNode(without, parentId, heroSec));
-                                setSelectedId(heroSec.id);
-                                toast.success("Hero detached into individual editable elements");
-                                return;
-                              }
+                                applyDoc(insertNode(without, parentId, gridNode));
+                                setSelectedId(gridNode.id);
+                                toast.warning(
+                                  "Detached into editable cards. Changes here will no longer auto-sync from CMS records.",
+                                );
+                              }}
+                            />
 
-                              const isSolutions = selectedNode.type === "unity-solutions";
-                              const cards = (
-                                isSolutions
-                                  ? [
-                                      {
-                                        slug: "performance-tuning",
-                                        title: "Performance Optimization",
-                                        desc: "Eliminate bottlenecks and accelerate mission-critical workloads.",
-                                        img: "/assets/service-performance.jpg",
-                                      },
-                                      {
-                                        slug: "security-compliance",
-                                        title: "Data Security & Compliance",
-                                        desc: "Protect sensitive records with defense-in-depth governance.",
-                                        img: "/assets/service-security.jpg",
-                                      },
-                                      {
-                                        slug: "cloud-modernization",
-                                        title: "Cloud Modernization",
-                                        desc: "Migrate and scale resiliently across AWS, Azure, and GCP.",
-                                        img: "/assets/service-cloud.jpg",
-                                      },
-                                    ]
-                                  : collections.services
-                                      .filter((s) => s.status === "Published")
-                                      .map((s) => ({
-                                        slug: s.id,
-                                        title: s.title,
-                                        desc: s.content,
-                                        img: `/assets/service-${s.id.includes("security") ? "security" : s.id.includes("cloud") ? "cloud" : s.id.includes("report") ? "insights" : s.id.includes("dba") ? "support" : "performance"}.jpg`,
-                                      }))
-                              ).map((c) =>
-                                createNode("group", {
-                                  label: c.title,
-                                  props: { variant: "service-card" },
-                                  styles: { desktop: { height: "100%" } },
-                                  children: [
-                                    createNode("image", {
-                                      props: {
-                                        src: c.img,
-                                        alt: c.title,
-                                        objectFit: "contain",
-                                      },
-                                      styles: { desktop: { width: "100%", height: "200px" } },
-                                    }),
-                                    createNode("heading", { props: { text: c.title, level: 3 } }),
-                                    createNode("paragraph", {
-                                      props: { text: c.desc.replace(/<[^>]+>/g, "") },
-                                    }),
-                                    createNode("button", {
-                                      props: {
-                                        label: isSolutions ? "Explore Solution" : "Learn More",
-                                        href: `/${isSolutions ? "solutions" : "services"}/${c.slug}`,
-                                        variant: "outline",
-                                        size: "sm",
-                                      },
-                                    }),
-                                  ],
-                                }),
-                              );
-                              const gridNode = createNode("grid", {
-                                label: isSolutions
-                                  ? "Detached Solutions Grid"
-                                  : "Detached Services Grid",
-                                styles: {
-                                  desktop: {
-                                    display: "grid",
-                                    gridColumns: "repeat(3, minmax(0, 1fr))",
-                                    gap: "24px",
-                                  },
-                                  tablet: { gridColumns: "repeat(2, minmax(0, 1fr))" },
-                                  mobile: { gridColumns: "1fr" },
-                                },
-                                children: cards,
-                              });
-                              const without = removeNode(doc, selectedNode.id);
-                              applyDoc(insertNode(without, parentId, gridNode));
-                              setSelectedId(gridNode.id);
-                              toast.warning(
-                                "Detached into editable cards. Changes here will no longer auto-sync from CMS records.",
-                              );
-                            }}
-                          />
-
-                          {(selectedNode.type === "image" ||
-                            selectedNode.type === "service-card" ||
-                            selectedNode.type === "unity-hero") &&
-                            collections.media.some((m) => m.category === "Image" && m.image) && (
-                              <div>
-                                <strong style={{ fontSize: "11px" }}>Uploaded Media</strong>
-                                <div className="builder-media-chips">
-                                  {collections.media
-                                    .filter((m) => m.category === "Image" && m.image)
-                                    .map((m) => (
-                                      <button
-                                        key={m.id}
-                                        type="button"
-                                        className="button button-outline"
-                                        style={{
-                                          padding: "4px 8px",
-                                          fontSize: "10px",
-                                          minHeight: "auto",
-                                        }}
-                                        onClick={() =>
-                                          applyDoc(
-                                            updateNodeProps(doc, selectedNode.id, {
-                                              [selectedNode.type === "unity-hero"
-                                                ? "imageSrc"
-                                                : selectedNode.type === "service-card"
-                                                  ? "image"
-                                                  : "src"]: m.image,
-                                            }),
-                                          )
-                                        }
-                                      >
-                                        {m.title.slice(0, 18)}
-                                      </button>
-                                    ))}
+                            {(selectedNode.type === "image" ||
+                              selectedNode.type === "service-card" ||
+                              selectedNode.type === "unity-hero") &&
+                              collections.media.some((m) => m.category === "Image" && m.image) && (
+                                <div>
+                                  <strong style={{ fontSize: "11px" }}>Uploaded Media</strong>
+                                  <div className="builder-media-chips">
+                                    {collections.media
+                                      .filter((m) => m.category === "Image" && m.image)
+                                      .map((m) => (
+                                        <button
+                                          key={m.id}
+                                          type="button"
+                                          className="button button-outline"
+                                          style={{
+                                            padding: "4px 8px",
+                                            fontSize: "10px",
+                                            minHeight: "auto",
+                                          }}
+                                          onClick={() =>
+                                            applyDoc(
+                                              updateNodeProps(doc, selectedNode.id, {
+                                                [selectedNode.type === "unity-hero"
+                                                  ? "imageSrc"
+                                                  : selectedNode.type === "service-card"
+                                                    ? "image"
+                                                    : "src"]: m.image,
+                                              }),
+                                            )
+                                          }
+                                        >
+                                          {m.title.slice(0, 18)}
+                                        </button>
+                                      ))}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
-                        </div>
-                      )}
+                              )}
+                          </div>
+                        )}
 
-                      {inspectorTab === "style" && (
-                        <StyleInspector
-                          style={selectedNode.styles?.[viewport] ?? {}}
-                          onChange={(patch) =>
-                            applyDoc(updateNodeStyle(doc, selectedNode.id, viewport, patch))
-                          }
-                        />
-                      )}
+                        {inspectorTab === "style" && (
+                          <StyleInspector
+                            style={selectedNode.styles?.[viewport] ?? {}}
+                            onChange={(patch) =>
+                              applyDoc(updateNodeStyle(doc, selectedNode.id, viewport, patch))
+                            }
+                          />
+                        )}
 
-                      {inspectorTab === "motion" && (
-                        <div className="builder-prop-stack">
-                          <label>
-                            Entrance Preset
-                            <select
-                              value={selectedNode.animation?.preset ?? "none"}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeAnimation(doc, selectedNode.id, {
-                                    preset: e.target.value as NonNullable<
-                                      NonNullable<typeof selectedNode.animation>["preset"]
-                                    >,
-                                  }),
-                                )
-                              }
-                            >
-                              <option value="none">None</option>
-                              <option value="fade-in">Fade In</option>
-                              <option value="fade-up">Fade Up</option>
-                              <option value="slide-left">Slide Left</option>
-                              <option value="slide-right">Slide Right</option>
-                              <option value="scale-in">Scale In</option>
-                              <option value="stagger">Stagger Children</option>
-                            </select>
-                          </label>
-                          <label>
-                            Scroll Trigger
-                            <select
-                              value={selectedNode.animation?.scroll ?? "none"}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeAnimation(doc, selectedNode.id, {
-                                    scroll: e.target.value as "none" | "reveal" | "parallax",
-                                  }),
-                                )
-                              }
-                            >
-                              <option value="none">Immediate</option>
-                              <option value="reveal">Scroll Reveal</option>
-                              <option value="parallax">Parallax</option>
-                            </select>
-                          </label>
-                          <label>
-                            Hover Effect
-                            <select
-                              value={selectedNode.animation?.hover ?? "none"}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeAnimation(doc, selectedNode.id, {
-                                    hover: e.target.value as "none" | "lift" | "scale" | "glow",
-                                  }),
-                                )
-                              }
-                            >
-                              <option value="none">None</option>
-                              <option value="lift">Lift</option>
-                              <option value="scale">Scale</option>
-                              <option value="glow">Glow</option>
-                            </select>
-                          </label>
-                          <label>
-                            Duration (seconds)
-                            <input
-                              type="number"
-                              step="0.1"
-                              min="0"
-                              max="3"
-                              value={selectedNode.animation?.duration ?? 0.5}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeAnimation(doc, selectedNode.id, {
-                                    duration: Number(e.target.value),
-                                  }),
-                                )
-                              }
-                            />
-                          </label>
-                          <label>
-                            Delay (seconds)
-                            <input
-                              type="number"
-                              step="0.05"
-                              min="0"
-                              max="2"
-                              value={selectedNode.animation?.delay ?? 0}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeAnimation(doc, selectedNode.id, {
-                                    delay: Number(e.target.value),
-                                  }),
-                                )
-                              }
-                            />
-                          </label>
-                        </div>
-                      )}
+                        {inspectorTab === "motion" && (
+                          <div className="builder-prop-stack">
+                            <label>
+                              Entrance Preset
+                              <select
+                                value={selectedNode.animation?.preset ?? "none"}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeAnimation(doc, selectedNode.id, {
+                                      preset: e.target.value as NonNullable<
+                                        NonNullable<typeof selectedNode.animation>["preset"]
+                                      >,
+                                    }),
+                                  )
+                                }
+                              >
+                                <option value="none">None</option>
+                                <option value="fade-in">Fade In</option>
+                                <option value="fade-up">Fade Up</option>
+                                <option value="slide-left">Slide Left</option>
+                                <option value="slide-right">Slide Right</option>
+                                <option value="scale-in">Scale In</option>
+                                <option value="stagger">Stagger Children</option>
+                              </select>
+                            </label>
+                            <label>
+                              Scroll Trigger
+                              <select
+                                value={selectedNode.animation?.scroll ?? "none"}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeAnimation(doc, selectedNode.id, {
+                                      scroll: e.target.value as "none" | "reveal" | "parallax",
+                                    }),
+                                  )
+                                }
+                              >
+                                <option value="none">Immediate</option>
+                                <option value="reveal">Scroll Reveal</option>
+                                <option value="parallax">Parallax</option>
+                              </select>
+                            </label>
+                            <label>
+                              Hover Effect
+                              <select
+                                value={selectedNode.animation?.hover ?? "none"}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeAnimation(doc, selectedNode.id, {
+                                      hover: e.target.value as "none" | "lift" | "scale" | "glow",
+                                    }),
+                                  )
+                                }
+                              >
+                                <option value="none">None</option>
+                                <option value="lift">Lift</option>
+                                <option value="scale">Scale</option>
+                                <option value="glow">Glow</option>
+                              </select>
+                            </label>
+                            <label>
+                              Duration (seconds)
+                              <input
+                                type="number"
+                                step="0.1"
+                                min="0"
+                                max="3"
+                                value={selectedNode.animation?.duration ?? 0.5}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeAnimation(doc, selectedNode.id, {
+                                      duration: Number(e.target.value),
+                                    }),
+                                  )
+                                }
+                              />
+                            </label>
+                            <label>
+                              Delay (seconds)
+                              <input
+                                type="number"
+                                step="0.05"
+                                min="0"
+                                max="2"
+                                value={selectedNode.animation?.delay ?? 0}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeAnimation(doc, selectedNode.id, {
+                                      delay: Number(e.target.value),
+                                    }),
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
+                        )}
 
-                      {inspectorTab === "responsive" && (
-                        <div className="builder-prop-stack">
-                          <p
-                            style={{
-                              fontSize: "11px",
-                              color: "var(--muted-foreground)",
-                              margin: 0,
-                            }}
-                          >
-                            Editing overrides for: <strong>{viewport.toUpperCase()}</strong>
-                          </p>
-                          <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(selectedNode.styles?.[viewport]?.hidden)}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeStyle(doc, selectedNode.id, viewport, {
-                                    hidden: e.target.checked,
-                                  }),
-                                )
-                              }
-                            />
-                            Hide on {viewport}
-                          </label>
-                          <label>
-                            Grid Columns ({viewport})
-                            <input
-                              placeholder="e.g. 1fr or repeat(2, 1fr)"
-                              value={selectedNode.styles?.[viewport]?.gridColumns ?? ""}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeStyle(doc, selectedNode.id, viewport, {
-                                    gridColumns: e.target.value,
-                                  }),
-                                )
-                              }
-                            />
-                          </label>
-                          <label>
-                            Flex Direction ({viewport})
-                            <select
-                              value={selectedNode.styles?.[viewport]?.flexDirection ?? ""}
-                              onChange={(e) =>
-                                applyDoc(
-                                  updateNodeStyle(doc, selectedNode.id, viewport, {
-                                    flexDirection: e.target.value,
-                                  }),
-                                )
-                              }
+                        {inspectorTab === "responsive" && (
+                          <div className="builder-prop-stack">
+                            <p
+                              style={{
+                                fontSize: "11px",
+                                color: "var(--muted-foreground)",
+                                margin: 0,
+                              }}
                             >
-                              <option value="">Inherit</option>
-                              <option value="row">Row</option>
-                              <option value="column">Column</option>
-                            </select>
-                          </label>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                )}
-              </aside>
-            </>
-          )}
-        </div>
-        <DragOverlay>
-          {activeDragLabel ? <div className="builder-drag-overlay">{activeDragLabel}</div> : null}
-        </DragOverlay>
-      </DndContext>
+                              Editing overrides for: <strong>{viewport.toUpperCase()}</strong>
+                            </p>
+                            <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                              <input
+                                type="checkbox"
+                                checked={Boolean(selectedNode.styles?.[viewport]?.hidden)}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeStyle(doc, selectedNode.id, viewport, {
+                                      hidden: e.target.checked,
+                                    }),
+                                  )
+                                }
+                              />
+                              Hide on {viewport}
+                            </label>
+                            <label>
+                              Grid Columns ({viewport})
+                              <input
+                                placeholder="e.g. 1fr or repeat(2, 1fr)"
+                                value={selectedNode.styles?.[viewport]?.gridColumns ?? ""}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeStyle(doc, selectedNode.id, viewport, {
+                                      gridColumns: e.target.value,
+                                    }),
+                                  )
+                                }
+                              />
+                            </label>
+                            <label>
+                              Flex Direction ({viewport})
+                              <select
+                                value={selectedNode.styles?.[viewport]?.flexDirection ?? ""}
+                                onChange={(e) =>
+                                  applyDoc(
+                                    updateNodeStyle(doc, selectedNode.id, viewport, {
+                                      flexDirection: e.target.value,
+                                    }),
+                                  )
+                                }
+                              >
+                                <option value="">Inherit</option>
+                                <option value="row">Row</option>
+                                <option value="column">Column</option>
+                              </select>
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </aside>
+              </>
+            )}
+          </div>
+          <DragOverlay>
+            {activeDragLabel ? <div className="builder-drag-overlay">{activeDragLabel}</div> : null}
+          </DragOverlay>
+        </DndContext>
+      </div>
 
       {/* PAGE & SEO SETTINGS DIALOG */}
       <Dialog.Root open={seoOpen} onOpenChange={setSeoOpen}>

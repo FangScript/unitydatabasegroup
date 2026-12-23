@@ -252,8 +252,22 @@ function SupportBannerCarousel({
   );
 }
 
-export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotDto }) {
-  const ordered = sortHomepageSections(snapshot.config.sections).filter((s) => s.visible);
+export type EnterpriseHomeBuilderMode = {
+  selectedSectionId?: string | null;
+  onSelectSection?: (id: string) => void;
+  showHidden?: boolean;
+};
+
+export function EnterpriseHome({
+  snapshot,
+  builderMode,
+}: {
+  snapshot: PublicHomepageSnapshotDto;
+  builderMode?: EnterpriseHomeBuilderMode;
+}) {
+  const ordered = sortHomepageSections(snapshot.config.sections).filter((s) =>
+    builderMode?.showHidden ? true : s.visible,
+  );
   const carouselCfg = snapshot.config.heroCarousel ?? DEFAULT_HERO_CAROUSEL;
   const visibleSlides = [...carouselCfg.slides]
     .filter((s) => s.visible)
@@ -300,706 +314,747 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
     setHeroSlide((idx + slides.length) % slides.length);
   }
 
-  return (
-    <div className="enterprise-home">
-      {ordered.map((sec) => {
-        const bg = SECTION_BG[sec.background] ?? "#fcfaf6";
+  function renderSection(sec: HomepageSectionConfig) {
+    const bg = SECTION_BG[sec.background] ?? "#fcfaf6";
 
-        if (sec.type === "footer-ref") return null;
+    if (sec.type === "footer-ref") return null;
 
-        if (sec.type === "hero") {
-          const safeIdx = Math.min(heroSlide, slides.length - 1);
-          const activeSlide = slides[safeIdx]!;
-          return (
-            <HeroMotion key={sec.id}>
-              <section
-                className="unity-hero-v3"
-                aria-roledescription="carousel"
-                aria-label="Unity enterprise technology showcase"
-                onMouseEnter={() => setHeroPaused(true)}
-                onMouseLeave={() => setHeroPaused(false)}
-                onFocus={() => setHeroPaused(true)}
-                onBlur={() => setHeroPaused(false)}
-                onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
-                onTouchEnd={(e) => {
-                  if (touchStartX === null) return;
-                  const delta = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
-                  if (Math.abs(delta) > 45) {
-                    selectSlide(delta < 0 ? safeIdx + 1 : safeIdx - 1);
-                  }
-                  setTouchStartX(null);
-                }}
-              >
-                <div className="unity-hero-v3-inner">
-                  <div className="unity-hero-v3-copy">
-                    {sec.eyebrow && (
-                      <span className="unity-hero-v3-badge">
-                        <Sparkles size={14} strokeWidth={1.9} />
-                        {sec.eyebrow}
-                      </span>
-                    )}
-                    <h1>{sec.heading}</h1>
-                    <p>{sec.description}</p>
-                    <div className="unity-hero-v3-actions">
-                      {sec.primaryCtaLabel && (
-                        <Link
-                          to={getSafeInternalOrHttpsHref(sec.primaryCtaHref, "/contact")}
-                          className="button"
-                        >
-                          {sec.primaryCtaLabel} <ArrowUpRight size={16} />
-                        </Link>
-                      )}
-                      {sec.secondaryCtaLabel && (
-                        <Link
-                          to={getSafeInternalOrHttpsHref(sec.secondaryCtaHref, "/services")}
-                          className="button button-outline"
-                        >
-                          {sec.secondaryCtaLabel} <ArrowRight size={16} />
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="unity-hero-v3-visual">
-                    <div className="unity-hero-v3-stage">
-                      {slides.map((slide, idx) => {
-                        const isActive = idx === safeIdx;
-                        const srcSet = slide.mobileMediaUrl
-                          ? `${slide.mobileMediaUrl} 480w, ${slide.mediaUrl} 800w`
-                          : undefined;
-                        return (
-                          <div
-                            key={slide.id}
-                            className={`unity-hero-v3-slide${isActive ? " active" : ""}`}
-                            aria-hidden={!isActive}
-                          >
-                            <img
-                              src={slide.mediaUrl}
-                              srcSet={srcSet}
-                              sizes="(max-width: 900px) 92vw, 680px"
-                              alt={slide.altText}
-                              width={800}
-                              height={640}
-                              fetchPriority={idx === initialIdx ? "high" : "auto"}
-                              loading={idx === initialIdx ? "eager" : "lazy"}
-                              decoding="async"
-                            />
-                          </div>
-                        );
-                      })}
-                    </div>
+    if (sec.type === "hero") {
+      const safeIdx = Math.min(heroSlide, slides.length - 1);
+      const activeSlide = slides[safeIdx]!;
+      return (
+        <HeroMotion key={sec.id}>
+          <section
+            className="unity-hero-v3"
+            aria-roledescription="carousel"
+            aria-label="Unity enterprise technology showcase"
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
+            onFocus={() => setHeroPaused(true)}
+            onBlur={() => setHeroPaused(false)}
+            onTouchStart={(e) => setTouchStartX(e.touches[0]?.clientX ?? null)}
+            onTouchEnd={(e) => {
+              if (touchStartX === null) return;
+              const delta = (e.changedTouches[0]?.clientX ?? touchStartX) - touchStartX;
+              if (Math.abs(delta) > 45) {
+                selectSlide(delta < 0 ? safeIdx + 1 : safeIdx - 1);
+              }
+              setTouchStartX(null);
+            }}
+          >
+            <div className="unity-hero-v3-inner">
+              <div className="unity-hero-v3-copy">
+                {sec.eyebrow && (
+                  <span className="unity-hero-v3-badge">
+                    <Sparkles size={14} strokeWidth={1.9} />
+                    {sec.eyebrow}
+                  </span>
+                )}
+                <h1>{sec.heading}</h1>
+                <p>{sec.description}</p>
+                <div className="unity-hero-v3-actions">
+                  {sec.primaryCtaLabel && (
                     <Link
-                      to={getSafeInternalOrHttpsHref(activeSlide.href, "/services")}
-                      className="unity-hero-v3-caption"
+                      to={getSafeInternalOrHttpsHref(sec.primaryCtaHref, "/contact")}
+                      className="button"
                     >
-                      <span>{activeSlide.label}</span>
-                      <ArrowUpRight size={20} />
+                      {sec.primaryCtaLabel} <ArrowUpRight size={16} />
                     </Link>
-                  </div>
+                  )}
+                  {sec.secondaryCtaLabel && (
+                    <Link
+                      to={getSafeInternalOrHttpsHref(sec.secondaryCtaHref, "/services")}
+                      className="button button-outline"
+                    >
+                      {sec.secondaryCtaLabel} <ArrowRight size={16} />
+                    </Link>
+                  )}
                 </div>
+              </div>
 
-                {/* Subtle flowing lavender wave divider */}
-                <svg
-                  className="unity-hero-v3-waves"
-                  viewBox="0 0 1440 120"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M0,78 C240,118 480,12 760,62 C1040,112 1240,26 1440,56"
-                    fill="none"
-                    stroke="rgba(167, 139, 250, 0.28)"
-                    strokeWidth="2"
-                  />
-                  <path
-                    d="M0,94 C300,32 580,110 880,58 C1140,12 1300,82 1440,42"
-                    fill="none"
-                    stroke="rgba(196, 181, 253, 0.35)"
-                    strokeWidth="1.5"
-                  />
-                  <path
-                    d="M0,108 C360,54 680,118 1020,70 C1230,42 1340,86 1440,68 L1440,120 L0,120 Z"
-                    fill="rgba(255, 255, 255, 0.62)"
-                  />
-                </svg>
-
-                {/* Bottom 5-division horizontal editorial navigation strip */}
-                <div className="unity-hero-v3-tabs-wrap">
-                  <div
-                    className="unity-hero-v3-tabs"
-                    role="tablist"
-                    aria-label="Unity five business divisions"
-                  >
-                    {slides.map((slide, idx) => {
-                      const active = idx === safeIdx;
-                      return (
-                        <button
-                          key={slide.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          className={`unity-hero-v3-tab${active ? " active" : ""}`}
-                          onClick={() => selectSlide(idx)}
-                          onKeyDown={(e) => {
-                            if (e.key === "ArrowRight") {
-                              e.preventDefault();
-                              selectSlide(idx + 1);
-                            } else if (e.key === "ArrowLeft") {
-                              e.preventDefault();
-                              selectSlide(idx - 1);
-                            }
-                          }}
-                        >
-                          <HeroTabIcon kind={slide.icon} />
-                          <span>{slide.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
-            </HeroMotion>
-          );
-        }
-
-        if (sec.type === "service-divisions") {
-          if (snapshot.categories.length === 0) return null;
-          const divisions = snapshot.categories.slice(0, sec.displayLimit || 5);
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                <div className="enterprise-section-head">
-                  <div>
-                    {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                    <h2>{sec.heading}</h2>
-                  </div>
-                  <p>{sec.description}</p>
-                </div>
-
-                {/* Balanced 3 + 2 bento grid — ZERO orphan card! */}
-                <SectionStagger selector=".division-card" className="division-bento-grid">
-                  {divisions.map((cat, idx) => {
-                    const isWide = divisions.length === 5 && idx >= 3;
-                    const art = divisionArtwork(cat.slug, cat.name);
+              <div className="unity-hero-v3-visual">
+                <div className="unity-hero-v3-stage">
+                  {slides.map((slide, idx) => {
+                    const isActive = idx === safeIdx;
+                    const srcSet = slide.mobileMediaUrl
+                      ? `${slide.mobileMediaUrl} 480w, ${slide.mediaUrl} 800w`
+                      : undefined;
                     return (
-                      <article
-                        key={cat.id}
-                        className={`division-card${isWide ? " division-card-wide" : ""}`}
+                      <div
+                        key={slide.id}
+                        className={`unity-hero-v3-slide${isActive ? " active" : ""}`}
+                        aria-hidden={!isActive}
                       >
-                        <div className="division-card-media">
-                          <img
-                            src={cat.illustration?.trim() || art.src}
-                            srcSet={cat.illustration?.trim() ? undefined : art.srcSet}
-                            sizes={
-                              isWide
-                                ? "(max-width: 900px) 100vw, 420px"
-                                : "(max-width: 900px) 100vw, 320px"
-                            }
-                            alt={`${cat.name} 3D illustration`}
-                            loading="lazy"
-                            decoding="async"
-                            width={512}
-                            height={512}
-                          />
-                        </div>
-                        <div className="division-card-body">
-                          <span className="division-pill">
-                            <DivisionIcon name={cat.icon} />
-                            <span>{cat.name}</span>
-                          </span>
-                          <p>{cat.description}</p>
-                          <Link to="/services" className="text-link">
-                            Explore {cat.name.split(" ")[0]} <ArrowUpRight size={15} />
-                          </Link>
-                        </div>
-                      </article>
+                        <img
+                          src={slide.mediaUrl}
+                          srcSet={srcSet}
+                          sizes="(max-width: 900px) 92vw, 680px"
+                          alt={slide.altText}
+                          width={800}
+                          height={640}
+                          fetchPriority={idx === initialIdx ? "high" : "auto"}
+                          loading={idx === initialIdx ? "eager" : "lazy"}
+                          decoding="async"
+                        />
+                      </div>
                     );
                   })}
-                </SectionStagger>
-
-                <div style={{ marginTop: "1.75rem" }}>
-                  <Link to="/services" className="button button-outline">
-                    {sec.primaryCtaLabel || "View All Services"} <ArrowRight size={16} />
-                  </Link>
                 </div>
-              </div>
-            </section>
-          );
-        }
-
-        if (sec.type === "ai-automation") {
-          if (aiList.length === 0) return null;
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                <div className="enterprise-section-head">
-                  <div>
-                    {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                    <h2>{sec.heading}</h2>
-                  </div>
-                  <p>{sec.description}</p>
-                </div>
-                <SectionStagger
-                  selector=".ai-explorer-tab, .ai-explorer-panel"
-                  className="ai-explorer-grid"
+                <Link
+                  to={getSafeInternalOrHttpsHref(activeSlide.href, "/services")}
+                  className="unity-hero-v3-caption"
                 >
-                  <div
-                    role="tablist"
-                    aria-label="Seven AI Engineering Services"
-                    className="ai-explorer-tabs"
-                  >
-                    {aiList.slice(0, sec.displayLimit || 7).map((svc, idx) => {
-                      const selected = idx === activeAiIdx;
-                      return (
-                        <button
-                          key={svc.id}
-                          role="tab"
-                          type="button"
-                          aria-selected={selected}
-                          className={`ai-explorer-tab${selected ? " active" : ""}`}
-                          onClick={() => setActiveAiIdx(idx)}
-                          onKeyDown={(e) => {
-                            if (e.key === "ArrowDown") {
-                              e.preventDefault();
-                              setActiveAiIdx((idx + 1) % aiList.length);
-                            } else if (e.key === "ArrowUp") {
-                              e.preventDefault();
-                              setActiveAiIdx((idx - 1 + aiList.length) % aiList.length);
-                            }
-                          }}
-                        >
-                          <span className="ai-tab-index">0{idx + 1}</span>
-                          <span className="ai-tab-title">{svc.title}</span>
-                          <ArrowRight size={15} />
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {activeAi && (
-                    <div role="tabpanel" className="ai-explorer-panel">
-                      <div className="ai-panel-top">
-                        <div>
-                          <p className="ai-panel-tagline">{activeAi.subtitle}</p>
-                          <h3>{activeAi.title}</h3>
-                          <p className="ai-panel-overview">{activeAi.overview}</p>
-                        </div>
-                        <div className="ai-panel-art">
-                          {(() => {
-                            const art = aiArtwork(activeAi.slug);
-                            return (
-                              <img
-                                src={art.src}
-                                srcSet={art.srcSet}
-                                sizes="220px"
-                                alt={`${activeAi.title} 3D illustration`}
-                                loading="lazy"
-                                decoding="async"
-                                width={320}
-                                height={320}
-                              />
-                            );
-                          })()}
-                        </div>
-                      </div>
-                      {activeAi.capabilities.length > 0 && (
-                        <ul className="ai-panel-capabilities">
-                          {activeAi.capabilities.slice(0, 6).map((cap) => (
-                            <li key={cap}>
-                              <Check size={15} />
-                              <span>{cap}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <div className="ai-panel-actions">
-                        <Link
-                          to="/services/ai-business-automation/$aiSlug"
-                          params={{ aiSlug: activeAi.slug }}
-                          className="button"
-                        >
-                          Explore Service <ArrowUpRight size={15} />
-                        </Link>
-                        <Link
-                          to="/contact"
-                          search={{ service: activeAi.slug }}
-                          className="button button-outline"
-                        >
-                          {activeAi.ctaLabel}
-                        </Link>
-                      </div>
-                    </div>
-                  )}
-                </SectionStagger>
+                  <span>{activeSlide.label}</span>
+                  <ArrowUpRight size={20} />
+                </Link>
               </div>
-            </section>
-          );
-        }
+            </div>
 
-        if (sec.type === "featured-services") {
-          if (snapshot.featuredServices.length === 0) return null;
-          const items = snapshot.featuredServices.slice(0, sec.displayLimit || 6);
-          const isSingle = items.length === 1;
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                <div className="enterprise-section-head">
-                  <div>
-                    {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                    <h2>{sec.heading}</h2>
-                  </div>
-                  <p>{sec.description}</p>
-                </div>
-                <SectionStagger
-                  selector=".division-card"
-                  className={`service-card-grid${isSingle ? " service-card-grid-single" : ""}`}
-                >
-                  {items.map((svc) => (
-                    <article key={svc.id} className="division-card">
-                      {svc.image && (
-                        <div className="division-card-media">
-                          <img
-                            {...getResponsiveImageProps(svc.image, { sizes: "300px" })}
-                            alt={svc.title}
-                            loading="lazy"
-                          />
-                        </div>
-                      )}
-                      <div className="division-card-body">
-                        <span className="case-tag">{svc.category}</span>
-                        <h3>{svc.title}</h3>
-                        <p>{svc.description}</p>
-                        <Link
-                          to="/services/$slug"
-                          params={{ slug: svc.slug }}
-                          className="text-link"
-                        >
-                          Learn More <ArrowUpRight size={14} />
-                        </Link>
-                      </div>
-                    </article>
-                  ))}
-                </SectionStagger>
-              </div>
-            </section>
-          );
-        }
+            {/* Subtle flowing lavender wave divider */}
+            <svg
+              className="unity-hero-v3-waves"
+              viewBox="0 0 1440 120"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M0,78 C240,118 480,12 760,62 C1040,112 1240,26 1440,56"
+                fill="none"
+                stroke="rgba(167, 139, 250, 0.28)"
+                strokeWidth="2"
+              />
+              <path
+                d="M0,94 C300,32 580,110 880,58 C1140,12 1300,82 1440,42"
+                fill="none"
+                stroke="rgba(196, 181, 253, 0.35)"
+                strokeWidth="1.5"
+              />
+              <path
+                d="M0,108 C360,54 680,118 1020,70 C1230,42 1340,86 1440,68 L1440,120 L0,120 Z"
+                fill="rgba(255, 255, 255, 0.62)"
+              />
+            </svg>
 
-        if (sec.type === "business-challenges") {
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                <div className="enterprise-section-head">
-                  <div>
-                    {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                    <h2>{sec.heading}</h2>
-                  </div>
-                  <p>{sec.description}</p>
-                </div>
-                <SectionStagger selector=".challenge-tile" className="process-grid">
-                  {CHALLENGES.map((c) => (
-                    <Link key={c.title} to={c.to} className="challenge-tile">
-                      <img
-                        {...getResponsiveImageProps(c.img, { sizes: "120px" })}
-                        alt={c.title}
-                        loading="lazy"
-                        width={96}
-                        height={96}
-                      />
-                      <h3>{c.title}</h3>
-                      <p>{c.detail}</p>
-                    </Link>
-                  ))}
-                </SectionStagger>
-              </div>
-            </section>
-          );
-        }
-
-        if (sec.type === "technology-expertise") {
-          return (
-            <section key={sec.id}>
-              <SectionStagger
-                selector=".technology-logo, .support-banner"
-                className="expertise-row container"
+            {/* Bottom 5-division horizontal editorial navigation strip */}
+            <div className="unity-hero-v3-tabs-wrap">
+              <div
+                className="unity-hero-v3-tabs"
+                role="tablist"
+                aria-label="Unity five business divisions"
               >
-                <div className="expertise-copy">
-                  <SectionLabel>{sec.eyebrow || "BUILT ON THE RIGHT TECHNOLOGY"}</SectionLabel>
-                  <h2>{sec.heading || "Technology Expertise"}</h2>
-                  <p>
-                    {sec.description ||
-                      "We work with leading database and cloud platforms to deliver the right solution for your business."}
-                  </p>
-                  <TechnologyGrid />
-                </div>
-                <SupportBannerCarousel config={snapshot.config.supportBannerCarousel} />
-              </SectionStagger>
-            </section>
-          );
-        }
+                {slides.map((slide, idx) => {
+                  const active = idx === safeIdx;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      className={`unity-hero-v3-tab${active ? " active" : ""}`}
+                      onClick={() => selectSlide(idx)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowRight") {
+                          e.preventDefault();
+                          selectSlide(idx + 1);
+                        } else if (e.key === "ArrowLeft") {
+                          e.preventDefault();
+                          selectSlide(idx - 1);
+                        }
+                      }}
+                    >
+                      <HeroTabIcon kind={slide.icon} />
+                      <span>{slide.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        </HeroMotion>
+      );
+    }
 
-        if (sec.type === "how-we-work") {
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                <div className="enterprise-section-head">
-                  <div>
-                    {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                    <h2>{sec.heading}</h2>
-                  </div>
-                  <p>{sec.description}</p>
-                </div>
-                <SectionStagger selector=".process-card-premium" className="process-grid">
-                  {PROCESS_STEPS.map((st) => (
-                    <article key={st.step} className="process-card-premium">
+    if (sec.type === "service-divisions") {
+      if (snapshot.categories.length === 0) return null;
+      const divisions = snapshot.categories.slice(0, sec.displayLimit || 5);
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            <div className="enterprise-section-head">
+              <div>
+                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+                <h2>{sec.heading}</h2>
+              </div>
+              <p>{sec.description}</p>
+            </div>
+
+            {/* Balanced 3 + 2 bento grid — ZERO orphan card! */}
+            <SectionStagger selector=".division-card" className="division-bento-grid">
+              {divisions.map((cat, idx) => {
+                const isWide = divisions.length === 5 && idx >= 3;
+                const art = divisionArtwork(cat.slug, cat.name);
+                return (
+                  <article
+                    key={cat.id}
+                    className={`division-card${isWide ? " division-card-wide" : ""}`}
+                  >
+                    <div className="division-card-media">
                       <img
-                        {...getResponsiveImageProps(st.img, { sizes: "160px" })}
-                        alt={st.title}
+                        src={cat.illustration?.trim() || art.src}
+                        srcSet={cat.illustration?.trim() ? undefined : art.srcSet}
+                        sizes={
+                          isWide
+                            ? "(max-width: 900px) 100vw, 420px"
+                            : "(max-width: 900px) 100vw, 320px"
+                        }
+                        alt={`${cat.name} 3D illustration`}
                         loading="lazy"
-                        width={120}
-                        height={120}
+                        decoding="async"
+                        width={512}
+                        height={512}
                       />
-                      <span className="process-step-num">{st.step}</span>
-                      <h3>{st.title}</h3>
-                      <p>{st.detail}</p>
-                    </article>
-                  ))}
-                </SectionStagger>
+                    </div>
+                    <div className="division-card-body">
+                      <span className="division-pill">
+                        <DivisionIcon name={cat.icon} />
+                        <span>{cat.name}</span>
+                      </span>
+                      <p>{cat.description}</p>
+                      <Link to="/services" className="text-link">
+                        Explore {cat.name.split(" ")[0]} <ArrowUpRight size={15} />
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </SectionStagger>
+
+            <div style={{ marginTop: "1.75rem" }}>
+              <Link to="/services" className="button button-outline">
+                {sec.primaryCtaLabel || "View All Services"} <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "ai-automation") {
+      if (aiList.length === 0) return null;
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            <div className="enterprise-section-head">
+              <div>
+                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+                <h2>{sec.heading}</h2>
               </div>
-            </section>
-          );
-        }
-
-        if (sec.type === "case-studies") {
-          const allCases = (collections["case-studies"] ?? []).filter(
-            (r) => r.status === "Published",
-          );
-          const displayCases =
-            allCases.length > 0
-              ? allCases.slice(0, 3)
-              : snapshot.caseStudies.slice(0, 3).map((cs) => ({
-                  id: cs.id,
-                  title: cs.title,
-                  subtitle: cs.subtitle,
-                  category: cs.category,
-                  content: cs.content,
-                  image: cs.image,
-                }));
-          if (displayCases.length === 0) return null;
-          return (
-            <section
-              key={sec.id}
-              className="enterprise-section real-world-cases"
-              style={{ background: "linear-gradient(180deg, #faf7ff 0%, #fcfaf6 100%)" }}
+              <p>{sec.description}</p>
+            </div>
+            <SectionStagger
+              selector=".ai-explorer-tab, .ai-explorer-panel"
+              className="ai-explorer-grid"
             >
-              <div className="container">
-                <div className="section-heading">
-                  <div>
-                    <SectionLabel>{sec.eyebrow || "REAL-WORLD CASES"}</SectionLabel>
-                    <h2>{sec.heading || "Proven Outcomes Across Critical Data Environments"}</h2>
-                    <div className="heading-rule" />
-                  </div>
-                  <Link to="/case-studies" className="button button-outline">
-                    View All Case Studies <ArrowRight size={15} />
-                  </Link>
-                </div>
-                <SectionStagger selector=".case-psr-card" className="cases-psr-grid">
-                  {displayCases.map((cs) => (
-                    <article key={cs.id} className="case-psr-card">
-                      <div className="case-psr-media">
-                        <DemoImage name={cs.image || "case-retail"} alt={cs.title} />
-                        <span className="case-tag">{cs.category}</span>
-                      </div>
-                      <div className="case-psr-body">
-                        <h3>{cs.title}</h3>
-                        <p>{cs.content || cs.subtitle}</p>
-                        <Link
-                          to="/case-studies/$slug"
-                          params={{ slug: cs.id }}
-                          className="text-link"
-                        >
-                          Read Case Study <ArrowRight size={15} />
-                        </Link>
-                      </div>
-                    </article>
-                  ))}
-                </SectionStagger>
-
-                {activeQuote && (
-                  <div className="testimonials-section" style={{ marginTop: "4.5rem" }}>
-                    <SectionLabel>CLIENT TESTIMONIALS</SectionLabel>
-                    <h2 style={{ marginBottom: "1.5rem" }}>
-                      Trusted by teams who rely on their data
-                    </h2>
-                    <article className="testimonial-card">
-                      <Quote className="quote-icon" size={42} fill="currentColor" />
-                      <div className="testimonial-body" key={activeQuote.id}>
-                        <p>“{activeQuote.content}”</p>
-                        <div className="testimonial-person">
+              <div
+                role="tablist"
+                aria-label="Seven AI Engineering Services"
+                className="ai-explorer-tabs"
+              >
+                {aiList.slice(0, sec.displayLimit || 7).map((svc, idx) => {
+                  const selected = idx === activeAiIdx;
+                  return (
+                    <button
+                      key={svc.id}
+                      role="tab"
+                      type="button"
+                      aria-selected={selected}
+                      className={`ai-explorer-tab${selected ? " active" : ""}`}
+                      onClick={() => setActiveAiIdx(idx)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowDown") {
+                          e.preventDefault();
+                          setActiveAiIdx((idx + 1) % aiList.length);
+                        } else if (e.key === "ArrowUp") {
+                          e.preventDefault();
+                          setActiveAiIdx((idx - 1 + aiList.length) % aiList.length);
+                        }
+                      }}
+                    >
+                      <span className="ai-tab-index">0{idx + 1}</span>
+                      <span className="ai-tab-title">{svc.title}</span>
+                      <ArrowRight size={15} />
+                    </button>
+                  );
+                })}
+              </div>
+              {activeAi && (
+                <div role="tabpanel" className="ai-explorer-panel">
+                  <div className="ai-panel-top">
+                    <div>
+                      <p className="ai-panel-tagline">{activeAi.subtitle}</p>
+                      <h3>{activeAi.title}</h3>
+                      <p className="ai-panel-overview">{activeAi.overview}</p>
+                    </div>
+                    <div className="ai-panel-art">
+                      {(() => {
+                        const art = aiArtwork(activeAi.slug);
+                        return (
                           <img
-                            src={
-                              (images as Record<string, string>)[activeQuote.image] ??
-                              (activeQuote.image?.startsWith("/") ||
-                              activeQuote.image?.startsWith("http")
-                                ? activeQuote.image
-                                : images.michael)
-                            }
-                            width={42}
-                            height={42}
+                            src={art.src}
+                            srcSet={art.srcSet}
+                            sizes="220px"
+                            alt={`${activeAi.title} 3D illustration`}
                             loading="lazy"
-                            alt={`${activeQuote.title} avatar`}
-                            style={{ borderRadius: "999px", objectFit: "cover" }}
+                            decoding="async"
+                            width={320}
+                            height={320}
                           />
-                          <div>
-                            <strong>{activeQuote.title}</strong>
-                            <span>{activeQuote.subtitle}</span>
-                          </div>
-                        </div>
-                      </div>
-                      {quotes.length > 1 && (
-                        <div className="testimonial-controls">
-                          <button
-                            type="button"
-                            aria-label="Previous testimonial"
-                            onClick={() =>
-                              setTestimonialIdx((i) => (i - 1 + quotes.length) % quotes.length)
-                            }
-                          >
-                            <ChevronLeft size={18} />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Next testimonial"
-                            onClick={() => setTestimonialIdx((i) => (i + 1) % quotes.length)}
-                          >
-                            <ChevronRight size={18} />
-                          </button>
-                        </div>
-                      )}
-                    </article>
+                        );
+                      })()}
+                    </div>
                   </div>
-                )}
-              </div>
-            </section>
-          );
-        }
-
-        if (sec.type === "insights") {
-          if (snapshot.insights.length === 0) return null;
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                <h2>{sec.heading}</h2>
-                <div className="service-card-grid">
-                  {snapshot.insights.map((post) => (
-                    <article key={post.id} className="division-card">
-                      <div className="division-card-body">
-                        <h3>{post.title}</h3>
-                        <p>{post.subtitle}</p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </section>
-          );
-        }
-
-        if (sec.type === "training-academy") {
-          if (snapshot.trainings.length === 0) return null;
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                <h2>{sec.heading}</h2>
-                <div className="service-card-grid">
-                  {snapshot.trainings.map((tr) => (
-                    <article key={tr.id} className="division-card">
-                      <div className="division-card-body">
-                        <h3>{tr.title}</h3>
-                        <p>{tr.subtitle}</p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </section>
-          );
-        }
-
-        if (sec.type === "careers") {
-          if (snapshot.careers.length === 0) return null;
-          return (
-            <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
-              <div className="container">
-                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                <h2>{sec.heading}</h2>
-                <div className="service-card-grid">
-                  {snapshot.careers.map((job) => (
-                    <article key={job.id} className="division-card">
-                      <div className="division-card-body">
-                        <h3>{job.title}</h3>
-                        <p>
-                          {job.category} {job.source ? `· ${job.source}` : ""}
-                        </p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </section>
-          );
-        }
-
-        if (sec.type === "about-unity" || sec.type === "industry-solutions") {
-          const isAbout = sec.type === "about-unity";
-          return (
-            <section
-              key={sec.id}
-              className={`enterprise-section${isAbout ? " about-unity-band" : ""}`}
-              style={{ background: bg }}
-            >
-              {isAbout && sec.showWatermark !== false && (
-                <div className="about-unity-watermark" aria-hidden="true">
-                  <LogoMark className="about-unity-watermark-mark" />
+                  {activeAi.capabilities.length > 0 && (
+                    <ul className="ai-panel-capabilities">
+                      {activeAi.capabilities.slice(0, 6).map((cap) => (
+                        <li key={cap}>
+                          <Check size={15} />
+                          <span>{cap}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="ai-panel-actions">
+                    <Link
+                      to="/services/ai-business-automation/$aiSlug"
+                      params={{ aiSlug: activeAi.slug }}
+                      className="button"
+                    >
+                      Explore Service <ArrowUpRight size={15} />
+                    </Link>
+                    <Link
+                      to="/contact"
+                      search={{ service: activeAi.slug }}
+                      className="button button-outline"
+                    >
+                      {activeAi.ctaLabel}
+                    </Link>
+                  </div>
                 </div>
               )}
-              <SectionStagger selector=".about-unity-copy > *, .about-unity-emblem">
-                <div
-                  className={`container${isAbout ? " about-unity-inner" : ""}`}
-                  style={{ maxWidth: isAbout ? "960px" : "820px" }}
-                >
-                  <div className="about-unity-copy">
-                    {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
-                    <h2>{sec.heading}</h2>
-                    <p style={{ lineHeight: 1.65, opacity: 0.88 }}>{sec.description}</p>
-                    {sec.primaryCtaLabel && (
-                      <Link
-                        to={getSafeInternalOrHttpsHref(sec.primaryCtaHref, "/about")}
-                        className="button button-outline"
-                      >
-                        {sec.primaryCtaLabel} <ArrowRight size={15} />
-                      </Link>
-                    )}
-                  </div>
-                  {isAbout && sec.showBrandEmblem !== false && (
-                    <div className="about-unity-emblem" aria-hidden="true">
-                      <LogoMark className="about-unity-emblem-mark" />
-                      <span className="about-unity-emblem-name">Unity</span>
-                      <span className="about-unity-emblem-sub">Database Group, LLC</span>
+            </SectionStagger>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "featured-services") {
+      if (snapshot.featuredServices.length === 0) return null;
+      const items = snapshot.featuredServices.slice(0, sec.displayLimit || 6);
+      const isSingle = items.length === 1;
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            <div className="enterprise-section-head">
+              <div>
+                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+                <h2>{sec.heading}</h2>
+              </div>
+              <p>{sec.description}</p>
+            </div>
+            <SectionStagger
+              selector=".division-card"
+              className={`service-card-grid${isSingle ? " service-card-grid-single" : ""}`}
+            >
+              {items.map((svc) => (
+                <article key={svc.id} className="division-card">
+                  {svc.image && (
+                    <div className="division-card-media">
+                      <img
+                        {...getResponsiveImageProps(svc.image, { sizes: "300px" })}
+                        alt={svc.title}
+                        loading="lazy"
+                      />
                     </div>
                   )}
+                  <div className="division-card-body">
+                    <span className="case-tag">{svc.category}</span>
+                    <h3>{svc.title}</h3>
+                    <p>{svc.description}</p>
+                    <Link to="/services/$slug" params={{ slug: svc.slug }} className="text-link">
+                      Learn More <ArrowUpRight size={14} />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </SectionStagger>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "business-challenges") {
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            <div className="enterprise-section-head">
+              <div>
+                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+                <h2>{sec.heading}</h2>
+              </div>
+              <p>{sec.description}</p>
+            </div>
+            <SectionStagger selector=".challenge-tile" className="process-grid">
+              {CHALLENGES.map((c) => (
+                <Link key={c.title} to={c.to} className="challenge-tile">
+                  <img
+                    {...getResponsiveImageProps(c.img, { sizes: "120px" })}
+                    alt={c.title}
+                    loading="lazy"
+                    width={96}
+                    height={96}
+                  />
+                  <h3>{c.title}</h3>
+                  <p>{c.detail}</p>
+                </Link>
+              ))}
+            </SectionStagger>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "technology-expertise") {
+      return (
+        <section key={sec.id}>
+          <SectionStagger
+            selector=".technology-logo, .support-banner"
+            className="expertise-row container"
+          >
+            <div className="expertise-copy">
+              <SectionLabel>{sec.eyebrow || "BUILT ON THE RIGHT TECHNOLOGY"}</SectionLabel>
+              <h2>{sec.heading || "Technology Expertise"}</h2>
+              <p>
+                {sec.description ||
+                  "We work with leading database and cloud platforms to deliver the right solution for your business."}
+              </p>
+              <TechnologyGrid />
+            </div>
+            <SupportBannerCarousel config={snapshot.config.supportBannerCarousel} />
+          </SectionStagger>
+        </section>
+      );
+    }
+
+    if (sec.type === "how-we-work") {
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            <div className="enterprise-section-head">
+              <div>
+                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+                <h2>{sec.heading}</h2>
+              </div>
+              <p>{sec.description}</p>
+            </div>
+            <SectionStagger selector=".process-card-premium" className="process-grid">
+              {PROCESS_STEPS.map((st) => (
+                <article key={st.step} className="process-card-premium">
+                  <img
+                    {...getResponsiveImageProps(st.img, { sizes: "160px" })}
+                    alt={st.title}
+                    loading="lazy"
+                    width={120}
+                    height={120}
+                  />
+                  <span className="process-step-num">{st.step}</span>
+                  <h3>{st.title}</h3>
+                  <p>{st.detail}</p>
+                </article>
+              ))}
+            </SectionStagger>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "case-studies") {
+      const allCases = (collections["case-studies"] ?? []).filter((r) => r.status === "Published");
+      const displayCases =
+        allCases.length > 0
+          ? allCases.slice(0, 3)
+          : snapshot.caseStudies.slice(0, 3).map((cs) => ({
+              id: cs.id,
+              title: cs.title,
+              subtitle: cs.subtitle,
+              category: cs.category,
+              content: cs.content,
+              image: cs.image,
+            }));
+      if (displayCases.length === 0) return null;
+      return (
+        <section
+          key={sec.id}
+          className="enterprise-section real-world-cases"
+          style={{ background: "linear-gradient(180deg, #faf7ff 0%, #fcfaf6 100%)" }}
+        >
+          <div className="container">
+            <div className="section-heading">
+              <div>
+                <SectionLabel>{sec.eyebrow || "REAL-WORLD CASES"}</SectionLabel>
+                <h2>{sec.heading || "Proven Outcomes Across Critical Data Environments"}</h2>
+                <div className="heading-rule" />
+              </div>
+              <Link to="/case-studies" className="button button-outline">
+                View All Case Studies <ArrowRight size={15} />
+              </Link>
+            </div>
+            <SectionStagger selector=".case-psr-card" className="cases-psr-grid">
+              {displayCases.map((cs) => (
+                <article key={cs.id} className="case-psr-card">
+                  <div className="case-psr-media">
+                    <DemoImage name={cs.image || "case-retail"} alt={cs.title} />
+                    <span className="case-tag">{cs.category}</span>
+                  </div>
+                  <div className="case-psr-body">
+                    <h3>{cs.title}</h3>
+                    <p>{cs.content || cs.subtitle}</p>
+                    <Link to="/case-studies/$slug" params={{ slug: cs.id }} className="text-link">
+                      Read Case Study <ArrowRight size={15} />
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </SectionStagger>
+
+            {activeQuote && (
+              <div className="testimonials-section" style={{ marginTop: "4.5rem" }}>
+                <SectionLabel>CLIENT TESTIMONIALS</SectionLabel>
+                <h2 style={{ marginBottom: "1.5rem" }}>Trusted by teams who rely on their data</h2>
+                <article className="testimonial-card">
+                  <Quote className="quote-icon" size={42} fill="currentColor" />
+                  <div className="testimonial-body" key={activeQuote.id}>
+                    <p>“{activeQuote.content}”</p>
+                    <div className="testimonial-person">
+                      <img
+                        src={
+                          (images as Record<string, string>)[activeQuote.image] ??
+                          (activeQuote.image?.startsWith("/") ||
+                          activeQuote.image?.startsWith("http")
+                            ? activeQuote.image
+                            : images.michael)
+                        }
+                        width={42}
+                        height={42}
+                        loading="lazy"
+                        alt={`${activeQuote.title} avatar`}
+                        style={{ borderRadius: "999px", objectFit: "cover" }}
+                      />
+                      <div>
+                        <strong>{activeQuote.title}</strong>
+                        <span>{activeQuote.subtitle}</span>
+                      </div>
+                    </div>
+                  </div>
+                  {quotes.length > 1 && (
+                    <div className="testimonial-controls">
+                      <button
+                        type="button"
+                        aria-label="Previous testimonial"
+                        onClick={() =>
+                          setTestimonialIdx((i) => (i - 1 + quotes.length) % quotes.length)
+                        }
+                      >
+                        <ChevronLeft size={18} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next testimonial"
+                        onClick={() => setTestimonialIdx((i) => (i + 1) % quotes.length)}
+                      >
+                        <ChevronRight size={18} />
+                      </button>
+                    </div>
+                  )}
+                </article>
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "insights") {
+      if (snapshot.insights.length === 0) return null;
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+            <h2>{sec.heading}</h2>
+            <div className="service-card-grid">
+              {snapshot.insights.map((post) => (
+                <article key={post.id} className="division-card">
+                  <div className="division-card-body">
+                    <h3>{post.title}</h3>
+                    <p>{post.subtitle}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "training-academy") {
+      if (snapshot.trainings.length === 0) return null;
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+            <h2>{sec.heading}</h2>
+            <div className="service-card-grid">
+              {snapshot.trainings.map((tr) => (
+                <article key={tr.id} className="division-card">
+                  <div className="division-card-body">
+                    <h3>{tr.title}</h3>
+                    <p>{tr.subtitle}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "careers") {
+      if (snapshot.careers.length === 0) return null;
+      return (
+        <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
+          <div className="container">
+            {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+            <h2>{sec.heading}</h2>
+            <div className="service-card-grid">
+              {snapshot.careers.map((job) => (
+                <article key={job.id} className="division-card">
+                  <div className="division-card-body">
+                    <h3>{job.title}</h3>
+                    <p>
+                      {job.category} {job.source ? `· ${job.source}` : ""}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    if (sec.type === "about-unity" || sec.type === "industry-solutions") {
+      const isAbout = sec.type === "about-unity";
+      return (
+        <section
+          key={sec.id}
+          className={`enterprise-section${isAbout ? " about-unity-band" : ""}`}
+          style={{ background: bg }}
+        >
+          {isAbout && sec.showWatermark !== false && (
+            <div className="about-unity-watermark" aria-hidden="true">
+              <LogoMark className="about-unity-watermark-mark" />
+            </div>
+          )}
+          <SectionStagger selector=".about-unity-copy > *, .about-unity-emblem">
+            <div
+              className={`container${isAbout ? " about-unity-inner" : ""}`}
+              style={{ maxWidth: isAbout ? "960px" : "820px" }}
+            >
+              <div className="about-unity-copy">
+                {sec.eyebrow && <SectionLabel>{sec.eyebrow}</SectionLabel>}
+                <h2>{sec.heading}</h2>
+                <p style={{ lineHeight: 1.65, opacity: 0.88 }}>{sec.description}</p>
+                {sec.primaryCtaLabel && (
+                  <Link
+                    to={getSafeInternalOrHttpsHref(sec.primaryCtaHref, "/about")}
+                    className="button button-outline"
+                  >
+                    {sec.primaryCtaLabel} <ArrowRight size={15} />
+                  </Link>
+                )}
+              </div>
+              {isAbout && sec.showBrandEmblem !== false && (
+                <div className="about-unity-emblem" aria-hidden="true">
+                  <LogoMark className="about-unity-emblem-mark" />
+                  <span className="about-unity-emblem-name">Unity</span>
+                  <span className="about-unity-emblem-sub">Database Group, LLC</span>
                 </div>
-              </SectionStagger>
-            </section>
-          );
-        }
+              )}
+            </div>
+          </SectionStagger>
+        </section>
+      );
+    }
 
-        if (sec.type === "consultation") {
-          return <ConsultationBanner key={sec.id} />;
-        }
+    if (sec.type === "consultation") {
+      return <ConsultationBanner key={sec.id} />;
+    }
 
-        return null;
+    return null;
+  }
+
+  return (
+    <div className={`enterprise-home${builderMode ? " is-builder-canvas" : ""}`}>
+      {ordered.map((sec) => {
+        const node = renderSection(sec);
+        if (!node) return null;
+        if (!builderMode) return node;
+        const isSelected = builderMode.selectedSectionId === sec.id;
+        return (
+          <div
+            key={`builder-wrap-${sec.id}`}
+            data-builder-section-id={sec.id}
+            data-builder-selected={isSelected ? "true" : "false"}
+            onClick={(e) => {
+              e.stopPropagation();
+              builderMode.onSelectSection?.(sec.id);
+            }}
+            style={{
+              position: "relative",
+              cursor: "pointer",
+              opacity: sec.visible ? 1 : 0.48,
+              outline: isSelected ? "2.5px solid #6b21a8" : "1px dashed transparent",
+              outlineOffset: "-2px",
+              transition: "outline-color 120ms ease, opacity 120ms ease",
+            }}
+            className="homepage-builder-section-frame"
+          >
+            <div
+              className="homepage-builder-section-badge"
+              style={{
+                position: "absolute",
+                top: "10px",
+                left: "12px",
+                zIndex: 40,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                padding: "3px 10px",
+                borderRadius: "999px",
+                fontSize: "11px",
+                fontWeight: 700,
+                letterSpacing: "0.02em",
+                background: isSelected ? "#6b21a8" : "rgba(31, 16, 48, 0.82)",
+                color: "#ffffff",
+                pointerEvents: "none",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.16)",
+              }}
+            >
+              <span>{sec.label}</span>
+              {!sec.visible && <span style={{ opacity: 0.8 }}>(Hidden)</span>}
+            </div>
+            {node}
+          </div>
+        );
       })}
     </div>
   );

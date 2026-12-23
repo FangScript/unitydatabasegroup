@@ -1,20 +1,59 @@
-import { Link, useRouterState, useHydrated } from "@tanstack/react-router";
+import { Link, useRouter, useRouterState, useHydrated } from "@tanstack/react-router";
 import { ArrowUpRight, Menu, X, Mail, MapPin, Phone, MessageCircle } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "./shared";
 import { useDemo } from "./demo-context";
 import { ServicesMegaMenu } from "./services-mega-menu";
 import { SocialIcon } from "./social-icons";
+import {
+  DEFAULT_FOOTER_CONFIG,
+  DEFAULT_NAV_CONFIG,
+  type FooterConfig,
+  type NavItemConfig,
+} from "@/lib/site-structure-types";
 
 const LazyChatPanel = lazy(() => import("./chat-panel").then((m) => ({ default: m.ChatPanel })));
 
-export function PublicShell({ children }: { children: ReactNode }) {
+export type PublicSiteStructureDto = {
+  navigation: NavItemConfig[];
+  footer: FooterConfig;
+};
+
+function isExternalHref(href: string): boolean {
+  return /^https?:\/\//i.test(href.trim());
+}
+
+function isSafeHref(href: string): boolean {
+  const t = href.trim();
+  return t.startsWith("/") || /^https?:\/\//i.test(t) || /^mailto:/i.test(t) || /^tel:/i.test(t);
+}
+
+export function PublicShell({
+  children,
+  siteStructure,
+}: {
+  children: ReactNode;
+  siteStructure?: PublicSiteStructureDto;
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const router = useRouter();
   const [mobile, setMobile] = useState(false);
   const [chat, setChat] = useState(false);
   const hydrated = useHydrated();
   const isAdmin = pathname.startsWith("/admin");
   const { siteSettings } = useDemo();
+
+  const navSource = siteStructure?.navigation ?? DEFAULT_NAV_CONFIG;
+  const footer = siteStructure?.footer ?? DEFAULT_FOOTER_CONFIG;
+
+  const headerItems = [...navSource]
+    .filter((item) => item.visible && item.group === "header" && isSafeHref(item.href))
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+
+  const contactEmail = footer.contactEmail?.trim() ?? "";
+  const contactPhone = footer.phone?.trim() ?? "";
+  const contactAddress = footer.address?.trim() ?? "";
+  const telHref = contactPhone ? `tel:${contactPhone.replace(/[^+\d]/g, "")}` : "";
 
   useEffect(() => {
     if (!hydrated || isAdmin) return;
@@ -26,6 +65,22 @@ export function PublicShell({ children }: { children: ReactNode }) {
     }).catch(() => {});
   }, [hydrated, isAdmin, pathname]);
 
+  // Refresh SSR root loader data when CMS publishes global header/footer/homepage updates
+  useEffect(() => {
+    if (typeof window === "undefined" || isAdmin || typeof EventSource === "undefined") return;
+    let es: EventSource | null = null;
+    const timer = window.setTimeout(() => {
+      es = new EventSource("/api/cms/events");
+      es.addEventListener("cms-update", () => {
+        void router.invalidate();
+      });
+    }, 1500);
+    return () => {
+      window.clearTimeout(timer);
+      es?.close();
+    };
+  }, [isAdmin, router]);
+
   if (isAdmin) return children;
   return (
     <div className="public-site">
@@ -35,57 +90,43 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <Logo />
           </Link>
           <nav aria-label="Main navigation" className={mobile ? "main-nav open" : "main-nav"}>
-            <Link
-              to="/"
-              activeOptions={{ exact: true }}
-              activeProps={{ className: "active" }}
-              onClick={() => setMobile(false)}
-            >
-              Home
-            </Link>
-            <ServicesMegaMenu onNavigate={() => setMobile(false)} />
-            <Link
-              to="/case-studies"
-              activeProps={{ className: "active" }}
-              onClick={() => setMobile(false)}
-            >
-              Case Studies
-            </Link>
-            <Link
-              to="/insights"
-              activeProps={{ className: "active" }}
-              onClick={() => setMobile(false)}
-            >
-              Insights
-            </Link>
-            <Link
-              to="/about"
-              activeProps={{ className: "active" }}
-              onClick={() => setMobile(false)}
-            >
-              About
-            </Link>
-            <Link
-              to="/training"
-              activeProps={{ className: "active" }}
-              onClick={() => setMobile(false)}
-            >
-              Training
-            </Link>
-            <Link
-              to="/careers"
-              activeProps={{ className: "active" }}
-              onClick={() => setMobile(false)}
-            >
-              Careers
-            </Link>
-            <Link
-              to="/contact"
-              activeProps={{ className: "active" }}
-              onClick={() => setMobile(false)}
-            >
-              Contact
-            </Link>
+            {headerItems.map((item) => {
+              const href = item.href.trim();
+              if (href === "/services" || item.id === "nav-services") {
+                return (
+                  <ServicesMegaMenu
+                    key={item.id}
+                    label={item.label}
+                    navItems={navSource}
+                    onNavigate={() => setMobile(false)}
+                  />
+                );
+              }
+              if (isExternalHref(href)) {
+                return (
+                  <a
+                    key={item.id}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobile(false)}
+                  >
+                    {item.label}
+                  </a>
+                );
+              }
+              return (
+                <Link
+                  key={item.id}
+                  to={href}
+                  {...(href === "/" ? { activeOptions: { exact: true } } : {})}
+                  activeProps={{ className: "active" }}
+                  onClick={() => setMobile(false)}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
           <Link to="/contact" className="button header-cta">
             Talk to an Expert <ArrowUpRight size={15} />
@@ -107,44 +148,49 @@ export function PublicShell({ children }: { children: ReactNode }) {
               <Logo />
             </Link>
             <p className="footer-slogan">{siteSettings.tagline}</p>
-            <p>
-              Database and cloud consulting services that improve performance, strengthen security,
-              and prepare your business for what’s next.
-            </p>
+            {footer.companyDescription?.trim() && <p>{footer.companyDescription}</p>}
           </div>
-          <div>
-            <h3>Quick Links</h3>
-            <Link to="/">Home</Link>
-            <Link to="/services">Services</Link>
-            <Link to="/how-we-work">How We Work</Link>
-            <Link to="/case-studies">Case Studies</Link>
-          </div>
-          <div>
-            <h3>Company</h3>
-            <Link to="/about">About Us</Link>
-            <Link to="/training">Training</Link>
-            <Link to="/careers">Careers</Link>
-            <Link to="/insights">Insights & Resources</Link>
-            <Link to="/contact">Contact</Link>
-          </div>
+          {(footer.columns ?? []).map((col) => (
+            <div key={col.id}>
+              <h3>{col.heading}</h3>
+              {col.links
+                .filter((l) => l.label.trim() && isSafeHref(l.href))
+                .map((l, idx) =>
+                  isExternalHref(l.href) ? (
+                    <a
+                      key={`${col.id}-${idx}`}
+                      href={l.href.trim()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {l.label}
+                    </a>
+                  ) : (
+                    <Link key={`${col.id}-${idx}`} to={l.href.trim()}>
+                      {l.label}
+                    </Link>
+                  ),
+                )}
+            </div>
+          ))}
           <div className="footer-contact">
             <h3>Contact Us</h3>
-            {siteSettings.contactEmail?.trim() && (
+            {contactEmail && (
               <span>
                 <Mail size={14} />
-                {siteSettings.contactEmail}
+                <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
               </span>
             )}
-            {siteSettings.phone?.trim() && (
+            {contactPhone && (
               <span>
                 <Phone size={14} />
-                {siteSettings.phone}
+                <a href={telHref}>{contactPhone}</a>
               </span>
             )}
-            {siteSettings.address?.trim() && (
+            {contactAddress && (
               <span>
                 <MapPin size={14} />
-                {siteSettings.address}
+                {contactAddress}
               </span>
             )}
           </div>
@@ -176,7 +222,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="container footer-bottom">
-          <span>© 2026 Unity Database Group, LLC. All rights reserved.</span>
+          <span>{footer.copyright}</span>
           <div>
             <Link to="/privacy">Privacy Policy</Link>
             <Link to="/terms">Terms of Use</Link>

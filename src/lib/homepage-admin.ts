@@ -263,19 +263,20 @@ export const publishHomepageFn = createServerFn({ method: "POST" })
 export const restoreHomepageRevisionFn = createServerFn({ method: "POST" })
   .validator((data: { config: HomepageConfig; expectedVersion: number }) => data)
   .handler(async ({ data }) => {
-    const session = await requireHomepageSession("cms:publish");
-    const { saveHomepageDraft, publishHomepageConfig } =
-      await import("../db/repositories/homepage.repository");
-    const saved = await saveHomepageDraft({
-      config: data.config,
+    const session = await requireHomepageSession("cms:write");
+    const isDevLocal =
+      process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+    if (isDevLocal) {
+      return {
+        ok: true,
+        draft: { ...data.config, version: data.expectedVersion + 1, status: "Draft" as const },
+      };
+    }
+    const { saveHomepageDraft } = await import("../db/repositories/homepage.repository");
+    const draft = await saveHomepageDraft({
+      config: { ...data.config, status: "Draft" },
       expectedVersion: data.expectedVersion,
       actorUserId: session.userId,
     });
-    const published = await publishHomepageConfig({
-      expectedVersion: saved.version,
-      actorUserId: session.userId,
-    });
-    const { emitCmsUpdate } = await import("./cms-events.server");
-    emitCmsUpdate("content.published");
-    return { ok: true, published };
+    return { ok: true, draft };
   });

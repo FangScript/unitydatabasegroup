@@ -1,120 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { hasPermission, type Permission } from "./rbac";
+import {
+  DEFAULT_FOOTER_CONFIG,
+  DEFAULT_NAV_CONFIG,
+  type FooterConfig,
+  type NavItemConfig,
+} from "./site-structure-types";
 
-export type NavItemConfig = {
-  id: string;
-  label: string;
-  href: string;
-  visible: boolean;
-  displayOrder: number;
-  group: "header" | "mega-db" | "mega-cloud" | "mega-ai" | "mega-software" | "mega-growth";
-};
-
-export type FooterConfig = {
-  companyDescription: string;
-  contactEmail: string;
-  phone: string;
-  address: string;
-  copyright: string;
-  columns: Array<{
-    id: string;
-    heading: string;
-    links: Array<{ label: string; href: string }>;
-  }>;
-};
-
-export const DEFAULT_NAV_CONFIG: NavItemConfig[] = [
-  { id: "nav-home", label: "Home", href: "/", visible: true, displayOrder: 1, group: "header" },
-  {
-    id: "nav-services",
-    label: "Services",
-    href: "/services",
-    visible: true,
-    displayOrder: 2,
-    group: "header",
-  },
-  {
-    id: "nav-cases",
-    label: "Case Studies",
-    href: "/case-studies",
-    visible: true,
-    displayOrder: 3,
-    group: "header",
-  },
-  {
-    id: "nav-insights",
-    label: "Insights",
-    href: "/insights",
-    visible: true,
-    displayOrder: 4,
-    group: "header",
-  },
-  {
-    id: "nav-about",
-    label: "About",
-    href: "/about",
-    visible: true,
-    displayOrder: 5,
-    group: "header",
-  },
-  {
-    id: "nav-training",
-    label: "Training",
-    href: "/training",
-    visible: true,
-    displayOrder: 6,
-    group: "header",
-  },
-  {
-    id: "nav-careers",
-    label: "Careers",
-    href: "/careers",
-    visible: true,
-    displayOrder: 7,
-    group: "header",
-  },
-  {
-    id: "nav-contact",
-    label: "Contact",
-    href: "/contact",
-    visible: true,
-    displayOrder: 8,
-    group: "header",
-  },
-];
-
-export const DEFAULT_FOOTER_CONFIG: FooterConfig = {
-  companyDescription:
-    "Database, cloud, AI automation, software engineering, and digital growth services built for reliable business operations.",
-  contactEmail: "info@unitydatabasegroup.com",
-  phone: "",
-  address: "2004 State Room Dr., Stafford, VA 22554",
-  copyright: "© 2026 Unity Database Group, LLC. All rights reserved.",
-  columns: [
-    {
-      id: "col-quick",
-      heading: "Quick Links",
-      links: [
-        { label: "Home", href: "/" },
-        { label: "Services", href: "/services" },
-        { label: "How We Work", href: "/how-we-work" },
-        { label: "Case Studies", href: "/case-studies" },
-      ],
-    },
-    {
-      id: "col-company",
-      heading: "Company",
-      links: [
-        { label: "About Us", href: "/about" },
-        { label: "Training", href: "/training" },
-        { label: "Careers", href: "/careers" },
-        { label: "Insights", href: "/insights" },
-        { label: "Contact", href: "/contact" },
-      ],
-    },
-  ],
-};
+export { DEFAULT_FOOTER_CONFIG, DEFAULT_NAV_CONFIG };
+export type { FooterConfig, NavItemConfig };
 
 function readCookie(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
@@ -139,58 +34,252 @@ async function requireStructureSession(permission: Permission) {
   const { verifySession } = await import("../db/repositories/auth.repository");
   const session = await verifySession(token);
   if (!session) throw new Error("Unauthorized");
-  if (!hasPermission(session.role, permission))
+  if (!hasPermission(session.role, permission)) {
     throw new Error(`Forbidden: requires ${permission}`);
+  }
   return session;
 }
 
-const NAV_SETTINGS_KEY = "site_navigation_config";
-const FOOTER_SETTINGS_KEY = "site_footer_config";
+function isDevLocal() {
+  return process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
+}
+
+function devEnvelope<T>(data: T, version = 1, status: "Draft" | "Published" = "Published") {
+  const now = new Date().toISOString();
+  return {
+    version,
+    status,
+    data,
+    updatedAt: now,
+    updatedBy: "dev-admin",
+    publishedAt: status === "Published" ? now : null,
+    publishedBy: status === "Published" ? "dev-admin" : null,
+  };
+}
+
+/** Public SSR loader — returns published navigation & footer ONLY (never drafts). */
+export const getPublicSiteStructureFn = createServerFn({ method: "GET" }).handler(async () => {
+  if (isDevLocal()) {
+    return { navigation: DEFAULT_NAV_CONFIG, footer: DEFAULT_FOOTER_CONFIG };
+  }
+  const { isDbTemporarilyUnreachable, markDbUnreachable } = await import("../db/client.server");
+  if (isDbTemporarilyUnreachable()) {
+    return { navigation: DEFAULT_NAV_CONFIG, footer: DEFAULT_FOOTER_CONFIG };
+  }
+  try {
+    const { footerEditorial, navigationEditorial } =
+      await import("../db/repositories/site-structure.repository");
+    const [navigation, footer] = await Promise.all([
+      navigationEditorial.getPublicPublished(),
+      footerEditorial.getPublicPublished(),
+    ]);
+    return { navigation, footer };
+  } catch (err) {
+    markDbUnreachable(err);
+    return { navigation: DEFAULT_NAV_CONFIG, footer: DEFAULT_FOOTER_CONFIG };
+  }
+});
+
+// ======================== NAVIGATION EDITORIAL LIFECYCLE ========================
+
+export const getNavigationEditorialFn = createServerFn({ method: "GET" }).handler(async () => {
+  await requireStructureSession("cms:read");
+  if (isDevLocal()) {
+    const env = devEnvelope(DEFAULT_NAV_CONFIG);
+    return { ok: true, draft: env, published: env, hasUnpublishedChanges: false, revisions: [] };
+  }
+  const { navigationEditorial } = await import("../db/repositories/site-structure.repository");
+  const state = await navigationEditorial.getState();
+  return { ok: true, ...state };
+});
+
+export const saveNavigationDraftFn = createServerFn({ method: "POST" })
+  .validator((data: { items: NavItemConfig[]; expectedVersion: number; note?: string }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:write");
+    if (isDevLocal()) {
+      return { ok: true, draft: devEnvelope(data.items, data.expectedVersion + 1, "Draft") };
+    }
+    const { navigationEditorial } = await import("../db/repositories/site-structure.repository");
+    const draft = await navigationEditorial.saveDraft({
+      data: data.items,
+      expectedVersion: data.expectedVersion,
+      actorUserId: session.userId,
+      ...(data.note ? { note: data.note } : {}),
+    });
+    return { ok: true, draft };
+  });
+
+export const discardNavigationDraftFn = createServerFn({ method: "POST" })
+  .validator((data: { expectedVersion: number }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:write");
+    if (isDevLocal()) {
+      return { ok: true, draft: devEnvelope(DEFAULT_NAV_CONFIG, data.expectedVersion + 1) };
+    }
+    const { navigationEditorial } = await import("../db/repositories/site-structure.repository");
+    const draft = await navigationEditorial.discardDraft({
+      expectedVersion: data.expectedVersion,
+      actorUserId: session.userId,
+    });
+    return { ok: true, draft };
+  });
+
+export const publishNavigationFn = createServerFn({ method: "POST" })
+  .validator((data: { expectedVersion?: number }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:publish");
+    if (isDevLocal()) {
+      return {
+        ok: true,
+        published: devEnvelope(DEFAULT_NAV_CONFIG, data.expectedVersion ?? 1, "Published"),
+      };
+    }
+    const { navigationEditorial } = await import("../db/repositories/site-structure.repository");
+    const published = await navigationEditorial.publish({
+      ...(typeof data.expectedVersion === "number"
+        ? { expectedVersion: data.expectedVersion }
+        : {}),
+      actorUserId: session.userId,
+    });
+    // Emit ONLY AFTER transaction commits
+    const { emitCmsUpdate } = await import("./cms-events.server");
+    emitCmsUpdate("content.published");
+    return { ok: true, published };
+  });
+
+export const restoreNavigationRevisionFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: { items: NavItemConfig[]; expectedVersion: number; revisionVersion: number }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:write");
+    if (isDevLocal()) {
+      return { ok: true, draft: devEnvelope(data.items, data.expectedVersion + 1, "Draft") };
+    }
+    const { navigationEditorial } = await import("../db/repositories/site-structure.repository");
+    const draft = await navigationEditorial.restoreRevisionAsDraft({
+      snapshot: data.items,
+      expectedVersion: data.expectedVersion,
+      revisionVersion: data.revisionVersion,
+      actorUserId: session.userId,
+    });
+    return { ok: true, draft };
+  });
+
+// ======================== FOOTER EDITORIAL LIFECYCLE ========================
+
+export const getFooterEditorialFn = createServerFn({ method: "GET" }).handler(async () => {
+  await requireStructureSession("cms:read");
+  if (isDevLocal()) {
+    const env = devEnvelope(DEFAULT_FOOTER_CONFIG);
+    return { ok: true, draft: env, published: env, hasUnpublishedChanges: false, revisions: [] };
+  }
+  const { footerEditorial } = await import("../db/repositories/site-structure.repository");
+  const state = await footerEditorial.getState();
+  return { ok: true, ...state };
+});
+
+export const saveFooterDraftFn = createServerFn({ method: "POST" })
+  .validator((data: { config: FooterConfig; expectedVersion: number; note?: string }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:write");
+    if (isDevLocal()) {
+      return { ok: true, draft: devEnvelope(data.config, data.expectedVersion + 1, "Draft") };
+    }
+    const { footerEditorial } = await import("../db/repositories/site-structure.repository");
+    const draft = await footerEditorial.saveDraft({
+      data: data.config,
+      expectedVersion: data.expectedVersion,
+      actorUserId: session.userId,
+      ...(data.note ? { note: data.note } : {}),
+    });
+    return { ok: true, draft };
+  });
+
+export const discardFooterDraftFn = createServerFn({ method: "POST" })
+  .validator((data: { expectedVersion: number }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:write");
+    if (isDevLocal()) {
+      return { ok: true, draft: devEnvelope(DEFAULT_FOOTER_CONFIG, data.expectedVersion + 1) };
+    }
+    const { footerEditorial } = await import("../db/repositories/site-structure.repository");
+    const draft = await footerEditorial.discardDraft({
+      expectedVersion: data.expectedVersion,
+      actorUserId: session.userId,
+    });
+    return { ok: true, draft };
+  });
+
+export const publishFooterFn = createServerFn({ method: "POST" })
+  .validator((data: { expectedVersion?: number }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:publish");
+    if (isDevLocal()) {
+      return {
+        ok: true,
+        published: devEnvelope(DEFAULT_FOOTER_CONFIG, data.expectedVersion ?? 1, "Published"),
+      };
+    }
+    const { footerEditorial } = await import("../db/repositories/site-structure.repository");
+    const published = await footerEditorial.publish({
+      ...(typeof data.expectedVersion === "number"
+        ? { expectedVersion: data.expectedVersion }
+        : {}),
+      actorUserId: session.userId,
+    });
+    // Emit ONLY AFTER transaction commits
+    const { emitCmsUpdate } = await import("./cms-events.server");
+    emitCmsUpdate("content.published");
+    return { ok: true, published };
+  });
+
+export const restoreFooterRevisionFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: { config: FooterConfig; expectedVersion: number; revisionVersion: number }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireStructureSession("cms:write");
+    if (isDevLocal()) {
+      return { ok: true, draft: devEnvelope(data.config, data.expectedVersion + 1, "Draft") };
+    }
+    const { footerEditorial } = await import("../db/repositories/site-structure.repository");
+    const draft = await footerEditorial.restoreRevisionAsDraft({
+      snapshot: data.config,
+      expectedVersion: data.expectedVersion,
+      revisionVersion: data.revisionVersion,
+      actorUserId: session.userId,
+    });
+    return { ok: true, draft };
+  });
+
+// ======================== BACKWARD-COMPATIBLE ALIASES ========================
 
 export const getNavigationConfigFn = createServerFn({ method: "GET" }).handler(async () => {
   await requireStructureSession("cms:read");
-  const isDevLocal =
-    process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
-  if (isDevLocal) return { ok: true, items: DEFAULT_NAV_CONFIG };
-  const { eq } = await import("drizzle-orm");
-  const { getDb } = await import("../db/client.server");
-  const { siteSettings } = await import("../db/schema");
-  const [row] = await getDb()
-    .select({ navItems: siteSettings.navItems })
-    .from(siteSettings)
-    .where(eq(siteSettings.id, NAV_SETTINGS_KEY))
-    .limit(1);
-  const items =
-    Array.isArray(row?.navItems) && row.navItems.length > 0
-      ? (row.navItems as unknown as NavItemConfig[])
-      : DEFAULT_NAV_CONFIG;
-  return { ok: true, items };
+  if (isDevLocal()) return { ok: true, items: DEFAULT_NAV_CONFIG };
+  const { navigationEditorial } = await import("../db/repositories/site-structure.repository");
+  const state = await navigationEditorial.getState();
+  return { ok: true, items: state.draft.data };
 });
 
 export const saveNavigationConfigFn = createServerFn({ method: "POST" })
   .validator((data: { items: NavItemConfig[] }) => data)
   .handler(async ({ data }) => {
-    await requireStructureSession("cms:publish");
-    const isDevLocal =
-      process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
-    if (!isDevLocal) {
-      const { getDb } = await import("../db/client.server");
-      const { siteSettings } = await import("../db/schema");
-      await getDb()
-        .insert(siteSettings)
-        .values({
-          id: NAV_SETTINGS_KEY,
-          navItems: data.items as unknown as { label: string; to: string }[],
-          updatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: siteSettings.id,
-          set: {
-            navItems: data.items as unknown as { label: string; to: string }[],
-            updatedAt: new Date(),
-          },
-        });
-    }
+    const session = await requireStructureSession("cms:publish");
+    if (isDevLocal()) return { ok: true, items: data.items };
+    const { navigationEditorial } = await import("../db/repositories/site-structure.repository");
+    const current = await navigationEditorial.getState();
+    const saved = await navigationEditorial.saveDraft({
+      data: data.items,
+      expectedVersion: current.draft.version,
+      actorUserId: session.userId,
+    });
+    await navigationEditorial.publish({
+      expectedVersion: saved.version,
+      actorUserId: session.userId,
+    });
     const { emitCmsUpdate } = await import("./cms-events.server");
     emitCmsUpdate("content.published");
     return { ok: true, items: data.items };
@@ -198,48 +287,28 @@ export const saveNavigationConfigFn = createServerFn({ method: "POST" })
 
 export const getFooterConfigFn = createServerFn({ method: "GET" }).handler(async () => {
   await requireStructureSession("cms:read");
-  const isDevLocal =
-    process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
-  if (isDevLocal) return { ok: true, config: DEFAULT_FOOTER_CONFIG };
-  const { eq } = await import("drizzle-orm");
-  const { getDb } = await import("../db/client.server");
-  const { siteSettings } = await import("../db/schema");
-  const [row] = await getDb()
-    .select({ navItems: siteSettings.navItems })
-    .from(siteSettings)
-    .where(eq(siteSettings.id, FOOTER_SETTINGS_KEY))
-    .limit(1);
-  const config =
-    row?.navItems && !Array.isArray(row.navItems)
-      ? (row.navItems as unknown as FooterConfig)
-      : DEFAULT_FOOTER_CONFIG;
-  return { ok: true, config };
+  if (isDevLocal()) return { ok: true, config: DEFAULT_FOOTER_CONFIG };
+  const { footerEditorial } = await import("../db/repositories/site-structure.repository");
+  const state = await footerEditorial.getState();
+  return { ok: true, config: state.draft.data };
 });
 
 export const saveFooterConfigFn = createServerFn({ method: "POST" })
   .validator((data: { config: FooterConfig }) => data)
   .handler(async ({ data }) => {
-    await requireStructureSession("cms:publish");
-    const isDevLocal =
-      process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
-    if (!isDevLocal) {
-      const { getDb } = await import("../db/client.server");
-      const { siteSettings } = await import("../db/schema");
-      await getDb()
-        .insert(siteSettings)
-        .values({
-          id: FOOTER_SETTINGS_KEY,
-          navItems: data.config as unknown as { label: string; to: string }[],
-          updatedAt: new Date(),
-        })
-        .onConflictDoUpdate({
-          target: siteSettings.id,
-          set: {
-            navItems: data.config as unknown as { label: string; to: string }[],
-            updatedAt: new Date(),
-          },
-        });
-    }
+    const session = await requireStructureSession("cms:publish");
+    if (isDevLocal()) return { ok: true, config: data.config };
+    const { footerEditorial } = await import("../db/repositories/site-structure.repository");
+    const current = await footerEditorial.getState();
+    const saved = await footerEditorial.saveDraft({
+      data: data.config,
+      expectedVersion: current.draft.version,
+      actorUserId: session.userId,
+    });
+    await footerEditorial.publish({
+      expectedVersion: saved.version,
+      actorUserId: session.userId,
+    });
     const { emitCmsUpdate } = await import("./cms-events.server");
     emitCmsUpdate("content.published");
     return { ok: true, config: data.config };

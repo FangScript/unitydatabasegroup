@@ -8,6 +8,7 @@ export const Route = createFileRoute("/admin/$section")({
     status: z.string().optional(),
     category: z.string().optional(),
     action: z.string().optional(),
+    tab: z.enum(["pages", "navigation", "footer"]).optional(),
   }),
   head: () =>
     pageHead("Content Management", "Unity CMS frontend content management demonstration."),
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/admin/$section")({
 });
 function Page() {
   const { section } = Route.useParams();
-  const { q, status, category, action } = Route.useSearch();
+  const { q, status, category, action, tab } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
     <ManagerPage
@@ -24,6 +25,7 @@ function Page() {
       status={status ?? "All"}
       category={category ?? "All"}
       action={action}
+      tab={tab}
       update={(q, status, category, action) =>
         navigate({
           to: ".",
@@ -32,6 +34,7 @@ function Page() {
             ...(status !== "All" ? { status } : {}),
             ...(category !== "All" ? { category } : {}),
             ...(action ? { action } : {}),
+            ...(tab ? { tab } : {}),
           },
         })
       }

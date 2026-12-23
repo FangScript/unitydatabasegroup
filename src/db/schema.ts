@@ -331,6 +331,19 @@ export const leads = pgTable(
     }),
     message: text("message").notNull().default(""),
     displayDate: text("display_date").notNull().default(""),
+    jobTitle: text("job_title").notNull().default(""),
+    country: text("country").notNull().default(""),
+    website: text("website").notNull().default(""),
+    serviceDivision: text("service_division").notNull().default(""),
+    estimatedBudgetCents: integer("estimated_budget_cents"),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }),
+    version: integer("version").notNull().default(1),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    convertedClientId: text("converted_client_id"),
+    receiptId: text("receipt_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1461,3 +1474,133 @@ export const personnel = pgTable("personnel_profiles", {
   tasks: jsonb("tasks").notNull().default([]),
   status: text("status").notNull().default("Onboarding"),
 });
+
+// ======================== ENTERPRISE CRM TABLES (0011) ========================
+
+export const crmOrganizations = pgTable(
+  "crm_organizations",
+  {
+    id: text("id").primaryKey(),
+    legalName: text("legal_name").notNull(),
+    website: text("website").notNull().default(""),
+    industry: text("industry").notNull().default(""),
+    companySize: varchar("company_size", { length: 64 }).notNull().default(""),
+    country: varchar("country", { length: 64 }).notNull().default(""),
+    address: text("address").notNull().default(""),
+    ownerUserId: text("owner_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    clientId: text("client_id").references(() => clients.id, { onDelete: "set null" }),
+    notes: text("notes").notNull().default(""),
+    version: integer("version").notNull().default(1),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("crm_orgs_name_idx").on(t.legalName),
+    index("crm_orgs_owner_idx").on(t.ownerUserId),
+  ],
+);
+
+export const crmContacts = pgTable(
+  "crm_contacts",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").references(() => crmOrganizations.id, {
+      onDelete: "set null",
+    }),
+    leadId: text("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    fullName: text("full_name").notNull(),
+    jobTitle: text("job_title").notNull().default(""),
+    email: text("email").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    preferredChannel: varchar("preferred_channel", { length: 32 }).notNull().default("Email"),
+    notes: text("notes").notNull().default(""),
+    version: integer("version").notNull().default(1),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("crm_contacts_org_idx").on(t.organizationId),
+    index("crm_contacts_email_idx").on(t.email),
+  ],
+);
+
+export const crmOpportunities = pgTable(
+  "crm_opportunities",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    leadId: text("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    organizationId: text("organization_id").references(() => crmOrganizations.id, {
+      onDelete: "set null",
+    }),
+    contactId: text("contact_id").references(() => crmContacts.id, { onDelete: "set null" }),
+    clientId: text("client_id").references(() => clients.id, { onDelete: "set null" }),
+    serviceDivision: text("service_division").notNull().default(""),
+    serviceIds: jsonb("service_ids").$type<string[]>().notNull().default([]),
+    stage: varchar("stage", { length: 48 }).notNull().default("New Inquiry"),
+    valueCents: integer("value_cents"),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    probability: integer("probability").notNull().default(10),
+    expectedCloseDate: varchar("expected_close_date", { length: 32 }).notNull().default(""),
+    ownerUserId: text("owner_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    lostReason: text("lost_reason").notNull().default(""),
+    stageEnteredAt: timestamp("stage_entered_at", { withTimezone: true }).notNull().defaultNow(),
+    version: integer("version").notNull().default(1),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("crm_opps_stage_idx").on(t.stage),
+    index("crm_opps_owner_idx").on(t.ownerUserId),
+    index("crm_opps_lead_idx").on(t.leadId),
+  ],
+);
+
+export const crmOpportunityStageHistory = pgTable(
+  "crm_opportunity_stage_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    opportunityId: text("opportunity_id")
+      .notNull()
+      .references(() => crmOpportunities.id, { onDelete: "cascade" }),
+    fromStage: varchar("from_stage", { length: 48 }).notNull(),
+    toStage: varchar("to_stage", { length: 48 }).notNull(),
+    actorUserId: text("actor_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    reason: text("reason").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("crm_opp_hist_opp_idx").on(t.opportunityId)],
+);
+
+export const crmTasks = pgTable(
+  "crm_tasks",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    taskType: varchar("task_type", { length: 32 }).notNull().default("Follow-up"),
+    description: text("description").notNull().default(""),
+    leadId: text("lead_id").references(() => leads.id, { onDelete: "set null" }),
+    opportunityId: text("opportunity_id").references(() => crmOpportunities.id, {
+      onDelete: "set null",
+    }),
+    organizationId: text("organization_id").references(() => crmOrganizations.id, {
+      onDelete: "set null",
+    }),
+    assignedUserId: text("assigned_user_id").references(() => adminUsers.id, {
+      onDelete: "set null",
+    }),
+    dueAt: timestamp("due_at", { withTimezone: true }),
+    timezone: varchar("timezone", { length: 64 }).notNull().default("America/New_York"),
+    priority: varchar("priority", { length: 16 }).notNull().default("Medium"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("crm_tasks_assigned_idx").on(t.assignedUserId),
+    index("crm_tasks_due_idx").on(t.dueAt),
+  ],
+);

@@ -14,6 +14,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { DemoProvider } from "@/components/unity/demo-context";
 import { PublicShell } from "@/components/unity/public-shell";
+import { getPublicSiteStructureFn } from "@/lib/site-structure-admin";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -74,6 +75,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: async () => getPublicSiteStructureFn(),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -152,13 +154,14 @@ function ScrollToTop() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const siteStructure = Route.useLoaderData();
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <DemoProvider>
         <ScrollToTop />
-        <PublicShell>
+        <PublicShell siteStructure={siteStructure}>
           <Outlet />
         </PublicShell>
         <Toaster position="bottom-center" richColors />

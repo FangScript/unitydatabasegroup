@@ -8670,3 +8670,18 @@ h4.builder-heading {
   border: 1px solid rgba(109, 40, 217, 0.14);
   background: #faf8fe;
 }
+
+/* Unified Homepage Visual Builder canvas outlines */
+.homepage-builder-section-frame .homepage-builder-section-badge {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.homepage-builder-section-frame:hover {
+  outline: 1.5px dashed rgba(107, 33, 168, 0.72) !important;
+}
+
+.homepage-builder-section-frame:hover .homepage-builder-section-badge,
+.homepage-builder-section-frame[data-builder-selected="true"] .homepage-builder-section-badge {
+  opacity: 1;
+}

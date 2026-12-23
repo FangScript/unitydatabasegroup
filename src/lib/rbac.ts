@@ -27,7 +27,13 @@ export type Permission =
   | "contracts:approve"
   | "contracts:sign"
   | "finance:read"
-  | "finance:approve";
+  | "finance:approve"
+  | "crm:read_all"
+  | "crm:assign"
+  | "crm:opportunities"
+  | "crm:view_values"
+  | "crm:convert_client"
+  | "crm:settings";
 
 const ALL_PERMISSIONS: Permission[] = [
   "recruitment:manage",
@@ -56,6 +62,12 @@ const ALL_PERMISSIONS: Permission[] = [
   "contracts:sign",
   "finance:read",
   "finance:approve",
+  "crm:read_all",
+  "crm:assign",
+  "crm:opportunities",
+  "crm:view_values",
+  "crm:convert_client",
+  "crm:settings",
 ];
 
 export type ContractSignatoryPermission = "contracts:approve" | "contracts:sign";
@@ -87,6 +99,11 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     "leads:read",
     "leads:write",
     "leads:export",
+    "crm:read_all",
+    "crm:assign",
+    "crm:opportunities",
+    "crm:view_values",
+    "crm:convert_client",
     "email:read",
     "email:write",
     "email:send",

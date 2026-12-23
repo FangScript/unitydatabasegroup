@@ -11,3 +11,16 @@
 - Never implement frontend-only mock features, duplicate sources of truth, or disconnected static arrays. PostgreSQL is the authoritative persistent source for managed business content.
 - Keep additive, backward-compatible migrations only; never modify historical applied migrations.
 - Preserve existing P0 fixes (role-scoped private data projections, responsive hero WebP rendering, awaited durable contact persistence, accurate legal copy, and atomic optimistic-concurrency draft saves).
+
+## Permanent Architecture Consolidation Rule
+
+- Before introducing any new administrative module, inspect whether an existing module already owns the corresponding business capability.
+- Extend existing functionality where appropriate.
+- Avoid duplicate administrative routes, competing editors, redundant database representations and fragmented workflows.
+- Every new capability must have a clearly defined owner and integrate with the existing application architecture.
+
+## Permanent Acceptance Rule
+
+- A CMS feature is considered fully integrated only when an authorized user can edit it, save it, preview it, publish it and verify the exact published result on the actual anonymous public website.
+- Database persistence, successful server-function responses, HTTP 200 responses, passing builds and visible admin controls alone do not establish complete frontend integration.
+- Public rendering must be verified independently.

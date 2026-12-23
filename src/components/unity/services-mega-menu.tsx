@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AI_SERVICES } from "@/lib/ai-services";
+import type { NavItemConfig } from "@/lib/site-structure-types";
 import { useDemo } from "./demo-context";
 import { ServiceIcon } from "./shared";
 
@@ -146,7 +147,23 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-export function ServicesMegaMenu({ onNavigate }: { onNavigate: () => void }) {
+const MEGA_GROUP_MAP: Record<string, string> = {
+  "mega-db": "database-cloud",
+  "mega-cloud": "database-cloud",
+  "mega-ai": "ai-automation",
+  "mega-software": "software-apps",
+  "mega-growth": "growth-creative",
+};
+
+export function ServicesMegaMenu({
+  onNavigate,
+  label = "Services",
+  navItems = [],
+}: {
+  onNavigate: () => void;
+  label?: string;
+  navItems?: NavItemConfig[];
+}) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { collections } = useDemo();
   const [open, setOpen] = useState(false);
@@ -162,11 +179,28 @@ export function ServicesMegaMenu({ onNavigate }: { onNavigate: () => void }) {
     const unpublishedIds = new Set(
       collections.services.filter((r) => r.status !== "Published").map((r) => r.id),
     );
+    const cmsExtras = new Map<string, NavItem[]>();
+    for (const ni of [...navItems].sort((a, b) => a.displayOrder - b.displayOrder)) {
+      if (!ni.visible) continue;
+      const targetGroup = MEGA_GROUP_MAP[ni.group];
+      if (!targetGroup || !ni.href.trim().startsWith("/")) continue;
+      const list = cmsExtras.get(targetGroup) ?? [];
+      list.push({
+        label: ni.label,
+        description: "CMS-managed destination",
+        to: ni.href.trim(),
+        cmsId: ni.id,
+      });
+      cmsExtras.set(targetGroup, list);
+    }
     return NAV_GROUPS.map((group) => ({
       ...group,
-      items: group.items.filter((item) => !item.cmsId || !unpublishedIds.has(item.cmsId)),
+      items: [
+        ...group.items.filter((item) => !item.cmsId || !unpublishedIds.has(item.cmsId)),
+        ...(cmsExtras.get(group.id) ?? []),
+      ],
     }));
-  }, [collections.services]);
+  }, [collections.services, navItems]);
 
   const cancelCloseTimer = () => {
     if (closeTimerRef.current !== null) {
@@ -233,7 +267,7 @@ export function ServicesMegaMenu({ onNavigate }: { onNavigate: () => void }) {
           className={`mega-nav-link${isActive ? " active" : ""}`}
           onClick={handleLinkClick}
         >
-          Services
+          {label}
         </Link>
         <button
           ref={triggerRef}

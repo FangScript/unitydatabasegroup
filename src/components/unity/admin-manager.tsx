@@ -65,6 +65,8 @@ import { DemoImage, images } from "./media";
 import { adminItems } from "./admin-shell";
 import { SOCIAL_ICON_OPTIONS, SocialIcon, inferSocialIcon } from "./social-icons";
 import { CertificateCard } from "./certificate-card";
+import { GlobalFooterEditor, GlobalNavigationEditor } from "./site-structure-editors";
+import { CrmWorkspace } from "./crm-workspace";
 const singular: Record<Collection, string> = {
   pages: "Page",
   services: "Service",
@@ -103,6 +105,7 @@ export function ManagerPage({
   status,
   category,
   action,
+  tab,
   update,
 }: {
   section: string;
@@ -110,6 +113,7 @@ export function ManagerPage({
   status: string;
   category: string;
   action?: string | undefined;
+  tab?: "pages" | "navigation" | "footer" | undefined;
   update: (q: string, status: string, category: string, action?: string) => void;
 }) {
   const isCollection = (v: string): v is Collection =>
@@ -158,37 +162,98 @@ export function ManagerPage({
         </Link>
       </div>
     );
+  const pagesTab = section === "pages" ? (tab ?? "pages") : "pages";
   return (
     <>
-      {section === "careers" && (
-        <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
-          <Link to="/admin/$section" params={{ section: "careers" }} className="active">
-            Open Positions
+      {section === "pages" && (
+        <div
+          className="filter-tabs"
+          role="tablist"
+          aria-label="Pages workspace tabs"
+          style={{ marginBottom: "1rem" }}
+        >
+          <Link
+            to="/admin/$section"
+            params={{ section: "pages" }}
+            className={pagesTab === "pages" ? "active" : ""}
+            role="tab"
+            aria-selected={pagesTab === "pages"}
+          >
+            All Pages
           </Link>
-          <Link to="/admin/$section" params={{ section: "applications" }}>
-            Applications &amp; Resumes
+          <Link
+            to="/admin/$section"
+            params={{ section: "pages" }}
+            search={{ tab: "navigation" }}
+            className={pagesTab === "navigation" ? "active" : ""}
+            role="tab"
+            aria-selected={pagesTab === "navigation"}
+          >
+            Global Header &amp; Navigation
+          </Link>
+          <Link
+            to="/admin/$section"
+            params={{ section: "pages" }}
+            search={{ tab: "footer" }}
+            className={pagesTab === "footer" ? "active" : ""}
+            role="tab"
+            aria-selected={pagesTab === "footer"}
+          >
+            Global Footer
           </Link>
         </div>
       )}
-      {section === "trainings" && (
-        <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
-          <Link to="/admin/$section" params={{ section: "trainings" }} className="active">
-            Training Courses
-          </Link>
-          <Link to="/admin/$section" params={{ section: "certificates" }}>
-            Certificates &amp; Template
-          </Link>
-        </div>
+      {section === "pages" && pagesTab === "navigation" ? (
+        <GlobalNavigationEditor embedded />
+      ) : section === "pages" && pagesTab === "footer" ? (
+        <GlobalFooterEditor embedded />
+      ) : section === "leads" ? (
+        <CrmWorkspace
+          inboxSlot={
+            <CollectionManager
+              key={section}
+              collection={section}
+              query={query}
+              status={status}
+              category={category}
+              action={action}
+              update={update}
+            />
+          }
+        />
+      ) : (
+        <>
+          {section === "careers" && (
+            <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
+              <Link to="/admin/$section" params={{ section: "careers" }} className="active">
+                Open Positions
+              </Link>
+              <Link to="/admin/$section" params={{ section: "applications" }}>
+                Applications &amp; Resumes
+              </Link>
+            </div>
+          )}
+          {section === "trainings" && (
+            <div className="filter-tabs" style={{ marginBottom: "1rem" }}>
+              <Link to="/admin/$section" params={{ section: "trainings" }} className="active">
+                Training Courses
+              </Link>
+              <Link to="/admin/$section" params={{ section: "certificates" }}>
+                Certificates &amp; Template
+              </Link>
+            </div>
+          )}
+          <CollectionManager
+            key={section}
+            collection={section}
+            query={query}
+            status={status}
+            category={category}
+            action={action}
+            update={update}
+          />
+        </>
       )}
-      <CollectionManager
-        key={section}
-        collection={section}
-        query={query}
-        status={status}
-        category={category}
-        action={action}
-        update={update}
-      />
     </>
   );
 }
