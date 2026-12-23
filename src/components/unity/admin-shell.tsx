@@ -95,7 +95,9 @@ export function AdminShell() {
   const [submitting, setSubmitting] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const hydrated = useHydrated();
-  const selected = path.split("/")[2] ?? "dashboard";
+  const selected = path.startsWith("/admin/website/")
+    ? path.replace(/^\/admin\//, "").replace(/\/$/, "")
+    : (path.split("/")[2] ?? "dashboard");
 
   useEffect(() => {
     if (!loggedIn) return;
@@ -213,20 +215,43 @@ export function AdminShell() {
         </Link>
         <span className="sidebar-label">CMS ADMINISTRATION</span>
         <nav aria-label="Admin navigation">
-          {adminItems.map((item) =>
-            item.section === "dashboard" ? (
-              <Link
-                key={item.section}
-                to="/admin"
-                activeOptions={{ exact: true }}
-                className={selected === "dashboard" ? "selected" : ""}
-                onClick={() => setMobile(false)}
-                title={item.title}
-              >
-                <item.Icon size={17} />
-                <span>{item.title}</span>
-              </Link>
-            ) : (
+          {adminItems.map((item) => {
+            if (item.section === "dashboard") {
+              return (
+                <Link
+                  key={item.section}
+                  to="/admin"
+                  activeOptions={{ exact: true }}
+                  className={selected === "dashboard" ? "selected" : ""}
+                  onClick={() => setMobile(false)}
+                  title={item.title}
+                >
+                  <item.Icon size={17} />
+                  <span>{item.title}</span>
+                </Link>
+              );
+            }
+            if (
+              item.section === "website/homepage" ||
+              item.section === "website/navigation" ||
+              item.section === "website/footer"
+            ) {
+              const target = `/admin/${item.section}` as
+                "/admin/website/homepage" | "/admin/website/navigation" | "/admin/website/footer";
+              return (
+                <Link
+                  key={item.section}
+                  to={target}
+                  className={selected === item.section ? "selected" : ""}
+                  onClick={() => setMobile(false)}
+                  title={item.title}
+                >
+                  <item.Icon size={17} />
+                  <span>{item.title}</span>
+                </Link>
+              );
+            }
+            return (
               <Link
                 key={item.section}
                 to="/admin/$section"
@@ -238,8 +263,8 @@ export function AdminShell() {
                 <item.Icon size={17} />
                 <span>{item.title}</span>
               </Link>
-            ),
-          )}
+            );
+          })}
           <Link
             to="/admin/chatbot/$tab"
             params={{ tab: "knowledge" }}
