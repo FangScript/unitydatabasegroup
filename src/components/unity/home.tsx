@@ -83,41 +83,50 @@ export function TechnologyGrid() {
 }
 export function ServiceCards({ all = false }: { all?: boolean }) {
   const { collections } = useDemo();
+  const published = (collections.services ?? []).filter((r) => r.status === "Published");
+  if (published.length === 0) {
+    return (
+      <div className="service-grid-empty" role="status">
+        <p>
+          No published services are currently available. Check back shortly or contact our team.
+        </p>
+        <Link to="/contact" className="text-link">
+          Talk to an Expert <ArrowRight size={16} />
+        </Link>
+      </div>
+    );
+  }
   return (
     <div className={`service-grid ${all ? "all-services" : ""}`}>
-      {collections.services
-        .filter((r) => r.status === "Published")
-        .slice(0, all ? 100 : 4)
-        .map((s, i) => {
-          const asset = serviceAssets[s.id];
-          return (
-            <Reveal key={s.id} delay={i * 0.08}>
-              <article className="service-card">
-                {asset ? (
-                  <div className="service-illustration-wrap">
-                    <img
-                      {...getResponsiveImageProps(asset.src)}
-                      alt={asset.alt}
-                      width={320}
-                      height={220}
-                      className="service-illustration"
-                    />
-                  </div>
-                ) : (
-                  <span className="service-icon">
-                    <ServiceIcon name={services.find((r) => r.slug === s.id)?.icon ?? "database"} />
-                  </span>
-                )}
-                <h3>{s.title}</h3>
-                <p>{stripHtml(s.content)}</p>
-                <Link to="/services/$slug" params={{ slug: s.id }} className="text-link">
-                  Learn More<span className="sr-only"> about {s.title}</span>{" "}
-                  <ArrowRight size={16} />
-                </Link>
-              </article>
-            </Reveal>
-          );
-        })}
+      {published.slice(0, all ? 100 : 4).map((s, i) => {
+        const asset = serviceAssets[s.id];
+        return (
+          <Reveal key={s.id} delay={i * 0.08}>
+            <article className="service-card">
+              {asset ? (
+                <div className="service-illustration-wrap">
+                  <img
+                    {...getResponsiveImageProps(asset.src)}
+                    alt={asset.alt}
+                    width={320}
+                    height={220}
+                    className="service-illustration"
+                  />
+                </div>
+              ) : (
+                <span className="service-icon">
+                  <ServiceIcon name={services.find((r) => r.slug === s.id)?.icon ?? "database"} />
+                </span>
+              )}
+              <h3>{s.title}</h3>
+              <p>{stripHtml(s.content ?? "")}</p>
+              <Link to="/services/$slug" params={{ slug: s.id }} className="text-link">
+                Learn More<span className="sr-only"> about {s.title}</span> <ArrowRight size={16} />
+              </Link>
+            </article>
+          </Reveal>
+        );
+      })}
     </div>
   );
 }

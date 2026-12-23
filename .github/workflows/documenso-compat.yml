@@ -2,7 +2,7 @@ name: Documenso CPU compatibility
 on:
   push:
     branches: [codex/documenso-compat]
-    paths: ['compat/**', '.github/workflows/documenso-compat.yml']
+    paths: ["compat/**", ".github/workflows/documenso-compat.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: "24"
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.15.1

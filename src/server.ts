@@ -207,7 +207,7 @@ async function handlePrivateResume(request: Request, pathname: string): Promise<
     return new Response("Unauthorized", { status: 401 });
   }
   const { hasPermission } = await import("./lib/rbac");
-  if (!hasPermission(session.role, "leads:read")) {
+  if (!hasPermission(session.role, "recruitment:manage")) {
     return new Response("Forbidden", { status: 403 });
   }
   const prefix = pathname.startsWith("/api/resumes/") ? "/api/resumes/" : "/api/media/";
@@ -370,16 +370,25 @@ export default {
             },
           );
         }
-        const [{ verifySession }, { readAllCollections }, { getSiteSettings }] = await Promise.all([
-          import("./db/repositories/auth.repository"),
-          import("./db/repositories/cms.repository"),
-          import("./db/repositories/settings.repository"),
-        ]);
+        const [{ verifySession }, { readAllCollections }, { getSiteSettings }, { hasPermission }] =
+          await Promise.all([
+            import("./db/repositories/auth.repository"),
+            import("./db/repositories/cms.repository"),
+            import("./db/repositories/settings.repository"),
+            import("./lib/rbac"),
+          ]);
         const token = readCookieFromHeader(request.headers.get("cookie"), "unity_admin_session");
         const session = await verifySession(token);
+        const role = session?.role ?? null;
         const isAdmin = Boolean(session);
         const [collections, siteSettings] = await Promise.all([
-          readAllCollections({ includeUnpublished: isAdmin, includePrivate: isAdmin }),
+          readAllCollections({
+            includeUnpublished: Boolean(role && hasPermission(role, "cms:write")),
+            includeLeads: Boolean(role && hasPermission(role, "leads:read")),
+            includeUsers: Boolean(role && hasPermission(role, "users:read")),
+            includeCertificates: Boolean(role && hasPermission(role, "cms:write")),
+            includeApplications: Boolean(role && hasPermission(role, "leads:write")),
+          }),
           getSiteSettings(),
         ]);
         return Response.json(
@@ -463,6 +472,64 @@ export default {
         }
         return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
       }
+      if (request.method === "POST" && url.pathname === "/api/webhooks/esign") {
+        const { getEsignConfig } = await import("./lib/env.server");
+        const cfg = getEsignConfig();
+        if (cfg.provider === "documenso" || !cfg.enabled || !cfg.webhookSecret) {
+          return Response.json(
+            {
+              ok: false,
+              error: "E-signature webhook handler is disabled pending provider approval.",
+            },
+            { status: 503, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        const rawBody = await request.text();
+        const { computeDocumentSha256, verifyEsignWebhookSignature } =
+          await import("./server/esign/adapter");
+        const sig =
+          request.headers.get("x-esign-signature") ||
+          request.headers.get("x-hellosign-signature") ||
+          request.headers.get("x-docusign-signature-1");
+        if (!verifyEsignWebhookSignature(rawBody, sig, cfg.webhookSecret)) {
+          return Response.json(
+            { ok: false, error: "Invalid webhook signature" },
+            { status: 401, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        let payload: { eventId?: string; contractId?: string; eventType?: string };
+        try {
+          payload = JSON.parse(rawBody) as {
+            eventId?: string;
+            contractId?: string;
+            eventType?: string;
+          };
+        } catch {
+          return Response.json(
+            { ok: false, error: "Malformed JSON payload" },
+            { status: 400, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        if (!payload.eventId || !payload.contractId || !payload.eventType) {
+          return Response.json(
+            { ok: false, error: "Missing required webhook fields" },
+            { status: 400, headers: { "Cache-Control": "no-store" } },
+          );
+        }
+        const { recordVerifiedSignatureEvent } =
+          await import("./db/repositories/contracts.repository");
+        const res = await recordVerifiedSignatureEvent({
+          contractId: payload.contractId,
+          provider: cfg.provider,
+          providerEventId: payload.eventId,
+          eventType: payload.eventType,
+          payloadHash: computeDocumentSha256(rawBody),
+        });
+        return Response.json(
+          { ok: true, duplicate: res.duplicate },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
       if (request.method === "GET" && url.pathname.startsWith("/api/public/certificates/")) {
         const code = safeDecodeURIComponent(url.pathname.slice("/api/public/certificates/".length));
         if (!code || !/^[A-Za-z0-9_-]{4,64}$/.test(code.trim())) {
@@ -512,6 +579,38 @@ export default {
           { headers: { "Cache-Control": "no-store" } },
         );
       }
+      const file = url.pathname.match(
+        /^\/api\/hiring-files\/([\w-]+)\/(original|signed|certificate)$/,
+      );
+      if (request.method === "GET" && file) {
+        const actor = await getAuthorizedSession(request);
+        const { hasPermission } = await import("./lib/rbac");
+        if (
+          !actor ||
+          !hasPermission(actor.role, "recruitment:manage") ||
+          !hasPermission(actor.role, "contracts:read")
+        )
+          return new Response(null, { status: 403 });
+        const { getPgPool } = await import("./db/client.server");
+        const { getContractsDir } = await import("./lib/env.server");
+        const key = (
+          await getPgPool().query(
+            "select details->>($2::text) as key from hiring_cases where application=$1",
+            [file[1], file[2]],
+          )
+        ).rows[0]?.key;
+        if (!key || !/^[a-f0-9]{64}$/.test(key)) return new Response(null, { status: 404 });
+        const bytes = await readFile(path.join(getContractsDir(), key + ".pdf"));
+        const { computeDocumentSha256 } = await import("./server/esign/adapter");
+        if (computeDocumentSha256(bytes) !== key) return new Response(null, { status: 409 });
+        return new Response(new Uint8Array(bytes), {
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": "attachment; filename=" + file[2] + ".pdf",
+            "Cache-Control": "private, no-store",
+          },
+        });
+      }
       if (request.method === "GET" && url.pathname.startsWith("/api/resumes/")) {
         return await handlePrivateResume(request, url.pathname);
       }
@@ -538,10 +637,17 @@ export default {
         !url.pathname.startsWith("/api/") &&
         process.env["DATABASE_URL"]
       ) {
-        const { findActiveRedirect } = await import("./db/repositories/seo.repository");
-        const redir = await findActiveRedirect(url.pathname).catch(() => null);
-        if (redir) {
-          return Response.redirect(new URL(redir.toPath, url.origin), redir.statusCode);
+        const { isDbTemporarilyUnreachable, markDbUnreachable } =
+          await import("./db/client.server");
+        if (!isDbTemporarilyUnreachable()) {
+          const { findActiveRedirect } = await import("./db/repositories/seo.repository");
+          const redir = await findActiveRedirect(url.pathname).catch((err) => {
+            markDbUnreachable(err);
+            return null;
+          });
+          if (redir) {
+            return Response.redirect(new URL(redir.toPath, url.origin), redir.statusCode);
+          }
         }
       }
 

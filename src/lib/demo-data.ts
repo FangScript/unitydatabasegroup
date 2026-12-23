@@ -486,6 +486,123 @@ export const caseStudyDetails: Record<string, CaseStudyBreakdown> = {
       { value: "99.95%", label: "Peak Availability" },
     ],
   },
+  "executive-reporting-analytics": {
+    problem:
+      "Leadership teams waited days for manually stitched spreadsheet exports across finance, operations, and regional sales databases.",
+    solution:
+      "Unity built a governed semantic layer with automated incremental SQL pipelines and interactive executive KPI dashboards backed by read replicas.",
+    result:
+      "Weekly reporting prep dropped by 85%, delivering near real-time margin and inventory visibility across all business units.",
+    metrics: [
+      { value: "85%", label: "Faster Reporting" },
+      { value: "Real-time", label: "KPI Visibility" },
+      { value: "100%", label: "Single Source" },
+    ],
+  },
+  "proactive-dba-reliability": {
+    problem:
+      "A B2B SaaS platform faced recurring weekend alerts, unverified backup restores, and rising on-call burnout across production PostgreSQL clusters.",
+    solution:
+      "Unity delivered ongoing DBA stewardship with proactive index maintenance, automated backup restore drills, capacity forecasting, and SLA monitoring.",
+    result:
+      "Unplanned downtime fell by 92% and mean time to recovery dropped below 10 minutes with verified monthly restore checks.",
+    metrics: [
+      { value: "92%", label: "Less Downtime" },
+      { value: "<10 min", label: "Mean Recovery" },
+      { value: "99.99%", label: "Cluster Uptime" },
+    ],
+  },
+  "ai-agentic-approvals": {
+    problem:
+      "Procurement and operations teams spent 30+ hours weekly routing multi-step vendor approvals manually across email, spreadsheets, and ERP screens.",
+    solution:
+      "Unity engineered tool-enabled agentic workflows with state persistence, retry logic, RBAC permissions, audit trails, and human-in-the-loop approval gates.",
+    result:
+      "Approval cycle times fell by 68% while maintaining complete compliance visibility and human sign-off on high-value decisions.",
+    metrics: [
+      { value: "68%", label: "Faster Approvals" },
+      { value: "100%", label: "Audit Trail" },
+      { value: "30 hrs/wk", label: "Saved Time" },
+    ],
+  },
+  "enterprise-rag-knowledge": {
+    problem:
+      "Engineers and support analysts wasted hours searching across scattered PDFs, wikis, tickets, and internal database documentation.",
+    solution:
+      "Unity delivered a permission-aware RAG knowledge platform with hybrid semantic search, automated sync pipelines, source citations, and retrieval evals.",
+    result:
+      "Teams answered internal policy and technical questions 4x faster with verifiable source citations and zero cross-team data leaks.",
+    metrics: [
+      { value: "4x", label: "Faster Answers" },
+      { value: "94%", label: "Citation Accuracy" },
+      { value: "0", label: "Access Leaks" },
+    ],
+  },
+  "automated-document-intelligence": {
+    problem:
+      "Accounts payable teams manually keyed thousands of invoices, purchase orders, and contracts each month with recurring data-entry errors.",
+    solution:
+      "Unity implemented an intelligent document processing pipeline combining OCR, structured JSON extraction, field validation, and ERP ingestion.",
+    result:
+      "Manual data entry fell by 80% and exception handling became instantaneous with confidence-scored human review queues.",
+    metrics: [
+      { value: "80%", label: "Less Data Entry" },
+      { value: "98.2%", label: "Field Accuracy" },
+      { value: "5x", label: "Throughput Gain" },
+    ],
+  },
+  "ai-customer-support-ops": {
+    problem:
+      "Growing inbound support volume overwhelmed frontline staff with repetitive status inquiries, delaying complex escalations.",
+    solution:
+      "Unity built AI-powered customer operations assistants with ticket classification, automated routing, RAG grounding, and seamless human handoff.",
+    result:
+      "First-response time dropped by 76% and 58% of routine inquiries were resolved automatically while complex issues reached specialists faster.",
+    metrics: [
+      { value: "76%", label: "Faster Response" },
+      { value: "58%", label: "Auto-Resolved" },
+      { value: "4.8/5", label: "CSAT Score" },
+    ],
+  },
+  "connected-business-orchestration": {
+    problem:
+      "Disconnected CRM, ERP, billing, and messaging tools forced staff to copy customer updates across five platforms daily.",
+    solution:
+      "Unity architected event-driven business process orchestration connecting APIs, webhooks, databases, and email with dead-letter retry monitoring.",
+    result:
+      "Cross-system sync delays vanished, eliminating duplicate entries and giving operations live visibility into every customer handoff.",
+    metrics: [
+      { value: "0", label: "Duplicate Records" },
+      { value: "99.9%", label: "Sync Reliability" },
+      { value: "25 hrs/wk", label: "Ops Saved" },
+    ],
+  },
+  "llm-evaluation-production": {
+    problem:
+      "An internal AI prototype produced inconsistent answers, unpredictable token spend, and occasional hallucinations blocking production launch.",
+    solution:
+      "Unity integrated structured LLM evaluation suites, prompt versioning, latency/cost routing, fallback guardrails, and regression testing pipelines.",
+    result:
+      "Response reliability rose from 71% to 96% while cutting monthly inference costs by 42% ahead of enterprise rollout.",
+    metrics: [
+      { value: "96%", label: "Eval Reliability" },
+      { value: "42%", label: "Lower AI Cost" },
+      { value: "2.1x", label: "Faster Latency" },
+    ],
+  },
+  "ai-governance-observability": {
+    problem:
+      "Multiple departments deployed AI tools without centralized usage visibility, cost attribution, error alerts, or PII safety controls.",
+    solution:
+      "Unity deployed AI observability and governance dashboards tracking token spend, error rates, latency SLOs, prompt audits, and policy controls.",
+    result:
+      "Leadership gained full department-level cost visibility and enforced practical compliance guardrails across every production AI workflow.",
+    metrics: [
+      { value: "100%", label: "Spend Visibility" },
+      { value: "38%", label: "Waste Reduced" },
+      { value: "<1 min", label: "Alert Response" },
+    ],
+  },
 };
 
 export const caseStudies = [
@@ -493,7 +610,7 @@ export const caseStudies = [
     category: "Healthcare",
     subtitle: "A healthier foundation for critical care.",
     content:
-      "A regional healthcare organization needed to modernize a fragmented data environment. Our engagement brought together a resilient database architecture, optimized queries, and a carefully planned migration.",
+      "Query latency dropped by 74%, overnight batch windows shrank from 4 hours to 22 minutes, and clinicians gained reliable real-time scheduling visibility.",
     image: "case-healthcare",
     role: "74% faster queries · 99.98% uptime",
   }),
@@ -501,7 +618,7 @@ export const caseStudies = [
     category: "Financial Services",
     subtitle: "Confidence built into every transaction.",
     content:
-      "A comprehensive database security assessment, least-privilege access governance, and end-to-end encryption roadmap designed to protect sensitive financial transactions.",
+      "The firm passed its security audit with zero critical database findings and cut manual access-review effort by 60%.",
     image: "case-finance",
     role: "Zero critical findings · 100% encrypted",
   }),
@@ -509,9 +626,89 @@ export const caseStudies = [
     category: "Retail",
     subtitle: "Built to scale with every new opportunity.",
     content:
-      "A growing multi-channel retailer transitioned from aging on-premises infrastructure to a flexible cloud environment with real-time reporting and reliable peak-season performance.",
+      "Peak checkout throughput scaled 3x with sub-50ms p95 query times, and executive inventory reporting moved from daily batch exports to near real-time.",
     image: "case-retail",
     role: "3x peak throughput · <50ms p95 latency",
+  }),
+  record("executive-reporting-analytics", "Real-Time Reporting & BI for Multi-Site Operations", {
+    category: "Reporting & Insights",
+    subtitle: "Unified KPIs without spreadsheet bottlenecks.",
+    content:
+      "Automated SQL pipelines and executive KPI dashboards reduced weekly reporting prep by 85% across finance and regional sales.",
+    image: "/assets/service-insights.webp",
+    role: "85% faster reporting · Single source of truth",
+  }),
+  record("proactive-dba-reliability", "Zero-Stress DBA Stewardship for a Scaling SaaS Platform", {
+    category: "Ongoing DBA Support",
+    subtitle: "Proactive reliability without on-call burnout.",
+    content:
+      "Unplanned downtime fell by 92% and mean recovery dropped below 10 minutes with verified monthly backup restore drills.",
+    image: "/assets/service-support.webp",
+    role: "92% less downtime · 99.99% uptime",
+  }),
+  record("ai-agentic-approvals", "Agentic Workflow Automation for Enterprise Procurement", {
+    category: "Agentic Workflow Engineering",
+    subtitle: "Intelligent approvals with full human oversight.",
+    content:
+      "Tool-enabled AI workflows cut approval cycle times by 68% with full RBAC permissions, state retries, and audit trails.",
+    image: "/assets/ai-agentic-workflows.webp",
+    role: "68% faster approvals · 30 hrs/wk saved",
+  }),
+  record(
+    "enterprise-rag-knowledge",
+    "Enterprise Knowledge Intelligence (RAG) for Technical Teams",
+    {
+      category: "Enterprise Knowledge (RAG)",
+      subtitle: "Grounded answers with verifiable citations.",
+      content:
+        "Permission-aware hybrid search helped teams answer internal technical questions 4x faster with 94% citation accuracy.",
+      image: "/assets/ai-rag-knowledge.webp",
+      role: "4x faster answers · 0 access leaks",
+    },
+  ),
+  record(
+    "automated-document-intelligence",
+    "Intelligent Document Processing for Accounts Payable",
+    {
+      category: "Document Processing",
+      subtitle: "Structured JSON extraction from thousands of files.",
+      content:
+        "Automated OCR, field validation, and ERP ingestion reduced manual invoice data entry by 80% at 98.2% field accuracy.",
+      image: "/assets/ai-document-processing.webp",
+      role: "80% less entry · 98.2% accuracy",
+    },
+  ),
+  record("ai-customer-support-ops", "AI-Powered Customer Operations for High-Volume Support", {
+    category: "AI Customer Operations",
+    subtitle: "Faster responses with seamless human handoff.",
+    content:
+      "Automated ticket triage and grounded support assistants lowered first-response times by 76% while resolving 58% of routine queries.",
+    image: "/assets/ai-customer-ops.webp",
+    role: "76% faster response · 4.8/5 CSAT",
+  }),
+  record("connected-business-orchestration", "Cross-System Business Process Orchestration", {
+    category: "Process Orchestration",
+    subtitle: "CRM, ERP, databases, and webhooks in sync.",
+    content:
+      "Event-driven orchestration eliminated duplicate customer records and saved 25 operations hours weekly with 99.9% sync reliability.",
+    image: "/assets/ai-process-orchestration.webp",
+    role: "0 duplicates · 99.9% reliability",
+  }),
+  record("llm-evaluation-production", "Production LLM Integration & Evaluation Pipeline", {
+    category: "LLM Integration & Evaluation",
+    subtitle: "Reliable AI responses at predictable cost.",
+    content:
+      "Structured evaluation suites and routing guardrails raised reliability from 71% to 96% while cutting inference spend by 42%.",
+    image: "/assets/ai-llm-evaluation.webp",
+    role: "96% reliability · 42% lower cost",
+  }),
+  record("ai-governance-observability", "Centralized AI Observability & Governance Controls", {
+    category: "AI Observability & Governance",
+    subtitle: "Cost, latency, and safety controls in one view.",
+    content:
+      "Unified monitoring gave leadership 100% department spend visibility and reduced wasted AI usage by 38% with sub-minute alerts.",
+    image: "/assets/ai-observability-governance.webp",
+    role: "100% visibility · 38% waste reduced",
   }),
 ];
 export const blogPosts = [
@@ -741,14 +938,23 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
           image: serviceImages[s.slug] ?? "servers",
         });
       }),
-      ...AI_SERVICES.map((svc) =>
-        record(svc.cmsId, svc.name, {
+      ...AI_SERVICES.map((svc) => {
+        const aiImages: Record<string, string> = {
+          "agentic-workflow-engineering": "/assets/ai-agentic-workflows.webp",
+          "enterprise-knowledge-intelligence": "/assets/ai-rag-knowledge.webp",
+          "intelligent-document-processing": "/assets/ai-document-processing.webp",
+          "ai-customer-operations": "/assets/ai-customer-ops.webp",
+          "business-process-orchestration": "/assets/ai-process-orchestration.webp",
+          "llm-integration-evaluation": "/assets/ai-llm-evaluation.webp",
+          "ai-observability-governance": "/assets/ai-observability-governance.webp",
+        };
+        return record(svc.cmsId, svc.name, {
           subtitle: svc.tagline,
           content: svc.description,
           category: "AI & Business Automation",
-          image: "/assets/hero-database-cloud.jpg",
-        }),
-      ),
+          image: aiImages[svc.slug] ?? "/assets/division-ai-automation.webp",
+        });
+      }),
     ],
     testimonials,
     partners: [
@@ -759,6 +965,11 @@ export function initialCollections(): Record<Collection, DemoRecord[]> {
       "Microsoft SQL Server",
       "PostgreSQL",
       "MySQL",
+      "Docker",
+      "Kubernetes",
+      "React",
+      "TypeScript",
+      "Python",
     ].map((s, i) =>
       record(String(i), s, {
         category: "Technology platform",

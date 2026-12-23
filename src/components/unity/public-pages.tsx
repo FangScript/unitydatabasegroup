@@ -723,6 +723,7 @@ export function ContactPage() {
   const { save, siteSettings } = useDemo();
   const page = usePageRecord("/contact");
   const [success, setSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   return (
     <>
@@ -783,8 +784,8 @@ export function ContactPage() {
               <CheckCircle2 size={48} />
               <h2>Thank you for reaching out.</h2>
               <p>
-                Your sample inquiry has been added to the demo’s Leads & Inquiries screen. No email
-                was sent.
+                Your inquiry has been recorded by Unity Database Group, LLC. Our team will follow up
+                using the contact details you provided.
               </p>
               <button className="button" onClick={() => setSuccess(false)}>
                 Send Another Inquiry
@@ -792,8 +793,9 @@ export function ContactPage() {
             </div>
           ) : (
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
+                if (submitting) return;
                 const form = new FormData(e.currentTarget);
                 const name = String(form.get("name") ?? "");
                 const email = String(form.get("email") ?? "");
@@ -801,21 +803,36 @@ export function ContactPage() {
                 const problem = validateInquiry(name, email, message);
                 setError(problem);
                 if (problem) return;
-                save(
-                  "leads",
-                  record(`inquiry-${Date.now()}`, name, {
-                    email,
-                    subtitle: String(form.get("company") ?? ""),
-                    category: String(form.get("service") ?? ""),
-                    content: message,
-                    status: "New",
-                    source: "Website Form",
-                    date: new Date().toLocaleDateString("en-US"),
-                    role: String(form.get("phone") ?? ""),
-                  }),
-                );
-                setSuccess(true);
-                toast.success("Demo inquiry received");
+                setSubmitting(true);
+                try {
+                  const ok = await save(
+                    "leads",
+                    record(`inquiry-${Date.now()}`, name, {
+                      email,
+                      subtitle: String(form.get("company") ?? ""),
+                      category: String(form.get("service") ?? ""),
+                      content: message,
+                      status: "New",
+                      source: "Website Form",
+                      date: new Date().toLocaleDateString("en-US"),
+                      role: String(form.get("phone") ?? ""),
+                    }),
+                  );
+                  if (!ok) {
+                    setError(
+                      "We could not save your inquiry right now. Your message has been kept — please try again.",
+                    );
+                    return;
+                  }
+                  setSuccess(true);
+                  toast.success("Inquiry received");
+                } catch {
+                  setError(
+                    "We could not save your inquiry right now. Your message has been kept — please try again.",
+                  );
+                } finally {
+                  setSubmitting(false);
+                }
               }}
               noValidate
             >
@@ -873,8 +890,8 @@ export function ContactPage() {
                   {error}
                 </p>
               )}
-              <button className="button" type="submit">
-                Submit Inquiry <ArrowUpRight size={17} />
+              <button className="button" type="submit" disabled={submitting}>
+                {submitting ? "Sending…" : "Submit Inquiry"} <ArrowUpRight size={17} />
               </button>
             </form>
           )}
@@ -888,31 +905,26 @@ export function LegalPage({ terms = false }: { terms?: boolean }) {
   return (
     <>
       <PageIntro
-        label="CLIENT PRESENTATION"
+        label="LEGAL INFORMATION"
         title={page?.title || (terms ? "Terms of Use" : "Privacy Policy")}
         description={
           page?.content
             ? stripHtml(page.content)
-            : "Demonstration information for the Unity Database Group frontend sample."
+            : `Approved ${terms ? "terms of use" : "privacy notice"} for Unity Database Group, LLC.`
         }
       />
       <section className="container legal-content page-section">
-        <h2>{terms ? "About this demonstration" : "Your information in this demo"}</h2>
+        <h2>{terms ? "Website Terms of Use" : "How We Handle Submitted Information"}</h2>
         <p>
-          This website is a frontend presentation only. It is not a production service and the
-          information on this page is not a final legal policy.
+          {terms
+            ? "Content on this website describes Unity Database Group, LLC services and training offerings. Engagement terms, pricing, and deliverables are governed exclusively by signed written agreements."
+            : "Information submitted through our contact, consultation, careers, or training forms is stored persistently in our application database so authorized Unity Database Group, LLC personnel can review and respond to your request."}
         </p>
-        <h3>{terms ? "Sample content and interactions" : "Inquiry and chat information"}</h3>
+        <h3>{terms ? "Acceptable Use" : "Data Access & Retention"}</h3>
         <p>
-          Company statistics, testimonials, case studies, contact details and dashboard figures are
-          illustrative. Form submissions and content changes are held in temporary session state and
-          reset when the page is refreshed. No real email, authentication, AI service or third-party
-          integration is connected.
-        </p>
-        <h3>Before production use</h3>
-        <p>
-          The final {terms ? "terms of use" : "privacy policy"} must be provided and approved by the
-          company and its legal advisers before this website is used as a live service.
+          {terms
+            ? "Please do not submit confidential credentials, production secrets, or sensitive personal data through public website inquiry forms."
+            : "Submitted records are accessible only to authorized team members based on role permissions. Please contact us to request updates or deletion of your submitted information. Final company retention schedules and formal legal terms are subject to legal counsel review."}
         </p>
         <Link to="/contact" className="text-link">
           Contact Unity <ChevronRight size={17} />
@@ -1001,6 +1013,7 @@ export function CareersPage() {
           coverNote: coverNote.trim(),
           resumeFilename: resumeFile.filename,
           resumeMimeType: resumeFile.mimeType,
+          consent: new FormData(e.currentTarget as HTMLFormElement).has("consent"),
           resumeBase64: resumeFile.base64,
         },
       });
@@ -1035,9 +1048,8 @@ export function CareersPage() {
             <CheckCircle2 size={34} />
             <h2>Application Received</h2>
             <p>
-              Thank you for applying for <strong>{submittedInfo.job}</strong>. A confirmation email
-              has been sent to <strong>{submittedInfo.email}</strong> — we will review your resume
-              and get back to you soon.
+              Thank you for applying for <strong>{submittedInfo.job}</strong>. We will use{" "}
+              <strong>{submittedInfo.email}</strong> for recruitment updates.
             </p>
           </div>
         )}
@@ -1179,6 +1191,10 @@ export function CareersPage() {
                     onChange={(e) => setCoverNote(e.target.value)}
                     placeholder="Tell us about your database, cloud, or engineering experience..."
                   />
+                </label>
+                <label>
+                  <input type="checkbox" required name="consent" /> I agree to Unity storing and
+                  reviewing my application and CV for recruitment.
                 </label>
               </div>
               <div className="modal-footer">

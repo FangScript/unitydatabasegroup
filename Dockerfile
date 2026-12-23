@@ -38,7 +38,7 @@ COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 COPY --from=builder /app/scripts/migrate-prod.mjs ./scripts/migrate-prod.mjs
 COPY --from=builder /app/src/db/migrations ./src/db/migrations
 
-RUN mkdir -p /var/lib/unity/uploads /var/lib/unity/private/resumes /var/lib/unity/private/email-attachments /app/.data \
+RUN mkdir -p /var/lib/unity/private/contracts /var/lib/unity/uploads /var/lib/unity/private/resumes /var/lib/unity/private/email-attachments /app/.data \
   && chown -R unity:unity /app /var/lib/unity
 
 USER unity

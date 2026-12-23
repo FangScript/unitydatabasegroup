@@ -32,6 +32,54 @@ export const serviceAssets: Record<string, { src: string; alt: string }> = {
     src: "/assets/service-support.jpg",
     alt: "3D server rack with monitoring laptop, support headset, and maintenance gear",
   },
+  "ai-agentic-workflow-engineering": {
+    src: "/assets/ai-agentic-workflows.webp",
+    alt: "3D isometric illustration of agentic AI workflow engineering and human-in-the-loop approvals",
+  },
+  "agentic-workflow-engineering": {
+    src: "/assets/ai-agentic-workflows.webp",
+    alt: "3D isometric illustration of agentic AI workflow engineering and human-in-the-loop approvals",
+  },
+  "ai-enterprise-knowledge-intelligence": {
+    src: "/assets/ai-rag-knowledge.webp",
+    alt: "3D isometric illustration of enterprise RAG knowledge intelligence and semantic retrieval",
+  },
+  "enterprise-knowledge-intelligence": {
+    src: "/assets/ai-rag-knowledge.webp",
+    alt: "3D isometric illustration of enterprise RAG knowledge intelligence and semantic retrieval",
+  },
+  "ai-intelligent-document-processing": {
+    src: "/assets/ai-document-processing.webp",
+    alt: "3D isometric illustration of intelligent document processing and OCR data extraction",
+  },
+  "intelligent-document-processing": {
+    src: "/assets/ai-document-processing.webp",
+    alt: "3D isometric illustration of intelligent document processing and OCR data extraction",
+  },
+  "ai-customer-operations": {
+    src: "/assets/ai-customer-ops.webp",
+    alt: "3D isometric illustration of AI-powered customer operations and ticket orchestration",
+  },
+  "ai-business-process-orchestration": {
+    src: "/assets/ai-process-orchestration.webp",
+    alt: "3D isometric illustration of business process orchestration connecting CRM, ERP, and APIs",
+  },
+  "business-process-orchestration": {
+    src: "/assets/ai-process-orchestration.webp",
+    alt: "3D isometric illustration of business process orchestration connecting CRM, ERP, and APIs",
+  },
+  "ai-llm-integration-evaluation": {
+    src: "/assets/ai-llm-evaluation.webp",
+    alt: "3D isometric illustration of LLM integration, evaluation pipelines, and quality controls",
+  },
+  "llm-integration-evaluation": {
+    src: "/assets/ai-llm-evaluation.webp",
+    alt: "3D isometric illustration of LLM integration, evaluation pipelines, and quality controls",
+  },
+  "ai-observability-governance": {
+    src: "/assets/ai-observability-governance.webp",
+    alt: "3D isometric illustration of AI observability, cost tracking, and governance dashboards",
+  },
 };
 
 export const solutionAssets: Record<string, { src: string; alt: string }> = {
@@ -81,10 +129,20 @@ export const processAssets: Record<string, { src: string; alt: string }> = {
 };
 
 const OPTIMIZED_ASSET_STEMS = new Set([
+  "ai-agentic-workflows",
+  "ai-customer-ops",
+  "ai-document-processing",
+  "ai-llm-evaluation",
+  "ai-observability-governance",
+  "ai-process-orchestration",
+  "ai-rag-knowledge",
   "case-finance",
   "case-healthcare",
   "case-retail",
   "dba-support-banner",
+  "division-ai-automation",
+  "division-growth-creative",
+  "division-software-apps",
   "enterprise-architecture",
   "enterprise-servers",
   "hero-database-cloud",

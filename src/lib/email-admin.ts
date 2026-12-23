@@ -208,7 +208,7 @@ export const sendBusinessEmailFn = createServerFn({ method: "POST" })
 export const convertEmailToLeadFn = createServerFn({ method: "POST" })
   .validator((data: { threadId: string }) => data)
   .handler(async ({ data }) => {
-    const session = await requireEmailAdmin("leads:write");
+    const session = await requireEmailAdmin("recruitment:manage");
     const { convertEmailThreadToLead } = await import("../server/email/email-repository");
     return await convertEmailThreadToLead(data.threadId, session.userId);
   });

@@ -42,6 +42,86 @@ export const pages = pgTable(
   ],
 );
 
+export type ServiceHeroConfig = {
+  headline?: string;
+  highlightedText?: string;
+  supportingDescription?: string;
+  heroImage?: string;
+  mobileImage?: string;
+  primaryCtaLabel?: string;
+  primaryCtaHref?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
+};
+
+export type ServiceContentConfig = {
+  overview?: string;
+  businessProblems?: string[];
+  proposedSolutions?: string[];
+  coreCapabilities?: string[];
+  benefits?: string[];
+  deliverables?: string[];
+  engagementModels?: string[];
+  faqs?: { question: string; answer: string }[];
+  useCases?: { title: string; description: string }[];
+};
+
+export type ServiceTechnicalConfig = {
+  architectureDiagram?: string;
+  workflowSteps?: { title: string; detail: string }[];
+  integrations?: string[];
+  technologyStack?: string[];
+  methodology?: string;
+  limitations?: string[];
+};
+
+export type ServiceMediaConfig = {
+  heroIllustration?: string;
+  cardIllustration?: string;
+  serviceIcon?: string;
+  supportingImages?: string[];
+  workflowDiagrams?: string[];
+  mobileVariant?: string;
+  socialImage?: string;
+  altText?: string;
+};
+
+export type ServiceRelationshipsConfig = {
+  relatedServiceIds?: string[];
+  relatedTechnologies?: string[];
+  relatedIndustries?: string[];
+  relatedSolutions?: string[];
+  relatedCaseStudyIds?: string[];
+  relatedInsightIds?: string[];
+};
+
+export const serviceCategories = pgTable(
+  "service_categories",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    headline: text("headline").notNull().default(""),
+    description: text("description").notNull().default(""),
+    icon: text("icon").notNull().default("layers"),
+    illustration: text("illustration").notNull().default(""),
+    heroImage: text("hero_image").notNull().default(""),
+    displayOrder: integer("display_order").notNull().default(0),
+    showInNav: boolean("show_in_nav").notNull().default(true),
+    showOnHomepage: boolean("show_on_homepage").notNull().default(true),
+    status: varchar("status", { length: 32 }).notNull().default("Published"),
+    seoTitle: text("seo_title").notNull().default(""),
+    seoDescription: text("seo_description").notNull().default(""),
+    canonicalUrl: text("canonical_url").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("service_categories_status_idx").on(table.status),
+    index("service_categories_order_idx").on(table.displayOrder),
+  ],
+);
+
 export const services = pgTable(
   "services",
   {
@@ -50,20 +130,41 @@ export const services = pgTable(
     title: text("title").notNull(),
     subtitle: text("subtitle").notNull().default(""),
     category: text("category").notNull().default(""),
+    categoryId: text("category_id").references(() => serviceCategories.id, {
+      onDelete: "set null",
+    }),
+    sourceKey: text("source_key").notNull().default(""),
     status: varchar("status", { length: 32 }).notNull().default("Published"),
     description: text("description").notNull().default(""),
     image: text("image").notNull().default(""),
     displayDate: text("display_date").notNull().default(""),
+    displayOrder: integer("display_order").notNull().default(0),
+    featured: boolean("featured").notNull().default(false),
+    showOnHomepage: boolean("show_on_homepage").notNull().default(true),
+    showInNav: boolean("show_in_nav").notNull().default(true),
+    heroConfig: jsonb("hero_config").$type<ServiceHeroConfig>(),
+    contentConfig: jsonb("content_config").$type<ServiceContentConfig>(),
+    technicalConfig: jsonb("technical_config").$type<ServiceTechnicalConfig>(),
+    mediaConfig: jsonb("media_config").$type<ServiceMediaConfig>(),
+    relationshipsConfig: jsonb("relationships_config").$type<ServiceRelationshipsConfig>(),
     seoTitle: text("seo_title").notNull().default(""),
     seoDescription: text("seo_description").notNull().default(""),
     canonicalUrl: text("canonical_url").notNull().default(""),
+    ogTitle: text("og_title").notNull().default(""),
+    ogDescription: text("og_description").notNull().default(""),
+    ogImage: text("og_image").notNull().default(""),
+    robots: varchar("robots", { length: 64 }).notNull().default("index, follow"),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     updatedBy: text("updated_by").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [index("services_status_idx").on(table.status)],
+  (table) => [
+    index("services_status_idx").on(table.status),
+    index("services_category_id_idx").on(table.categoryId),
+    index("services_order_idx").on(table.displayOrder),
+  ],
 );
 
 export const caseStudies = pgTable(
@@ -203,6 +304,7 @@ export const adminUsers = pgTable(
     role: varchar("role", { length: 64 }).notNull().default("Editor"),
     department: text("department").notNull().default(""),
     status: varchar("status", { length: 32 }).notNull().default("Active"),
+    isAuthorizedSignatory: boolean("is_authorized_signatory").notNull().default(false),
     passwordHash: text("password_hash"),
     displayDate: text("display_date").notNull().default(""),
     lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
@@ -1078,3 +1180,284 @@ export const jobApplications = pgTable(
     index("job_applications_job_idx").on(table.jobId),
   ],
 );
+
+// ============================================================================
+// Release 2: Clients, Contract Lifecycle Management & E-Sign Evidence
+// ============================================================================
+
+export const clients = pgTable(
+  "clients",
+  {
+    id: text("id").primaryKey(),
+    companyName: text("company_name").notNull(),
+    contactName: text("contact_name").notNull().default(""),
+    email: text("email").notNull(),
+    country: varchar("country", { length: 64 }).notNull().default("United States"),
+    address: text("address").notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("Active"),
+    linkedLeadId: text("linked_lead_id").references(() => leads.id, { onDelete: "set null" }),
+    notes: text("notes").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("clients_email_idx").on(table.email),
+    index("clients_status_idx").on(table.status),
+  ],
+);
+
+export const contractTemplates = pgTable(
+  "contract_templates",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    category: varchar("category", { length: 48 }).notNull(),
+    description: text("description").notNull().default(""),
+    version: integer("version").notNull().default(1),
+    bodyText: text("body_text").notNull(),
+    placeholdersJson: jsonb("placeholders_json").$type<string[]>().notNull().default([]),
+    approvalStatus: varchar("approval_status", { length: 32 }).notNull().default("Draft"),
+    createdBy: text("created_by").notNull().default(""),
+    updatedBy: text("updated_by").notNull().default(""),
+    lastApprovedBy: text("last_approved_by").notNull().default(""),
+    lastApprovedAt: timestamp("last_approved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("contract_templates_cat_idx").on(table.category),
+    index("contract_templates_status_idx").on(table.approvalStatus),
+  ],
+);
+
+export const contracts = pgTable(
+  "contracts",
+  {
+    id: text("id").primaryKey(),
+    templateId: text("template_id").references(() => contractTemplates.id, {
+      onDelete: "set null",
+    }),
+    clientId: text("client_id").references(() => clients.id, { onDelete: "set null" }),
+    linkedLeadId: text("linked_lead_id").references(() => leads.id, { onDelete: "set null" }),
+    category: varchar("category", { length: 48 }).notNull(),
+    title: text("title").notNull(),
+    status: varchar("status", { length: 32 }).notNull().default("Draft"),
+    currentVersion: integer("current_version").notNull().default(1),
+    contractAmountUsd: integer("contract_amount_usd"),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    paymentTerms: text("payment_terms").notNull().default(""),
+    startDate: text("start_date").notNull().default(""),
+    provider: varchar("provider", { length: 32 }).notNull().default("none"),
+    providerEnvelopeId: text("provider_envelope_id").notNull().default(""),
+    signedPdfStorageKey: text("signed_pdf_storage_key").notNull().default(""),
+    createdBy: text("created_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("contracts_status_idx").on(table.status),
+    index("contracts_category_idx").on(table.category),
+    index("contracts_client_idx").on(table.clientId),
+    index("contracts_lead_idx").on(table.linkedLeadId),
+  ],
+);
+
+export const contractVersions = pgTable(
+  "contract_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    versionNumber: integer("version_number").notNull(),
+    renderedText: text("rendered_text").notNull(),
+    placeholderValuesJson: jsonb("placeholder_values_json")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
+    sha256Hash: varchar("sha256_hash", { length: 64 }).notNull(),
+    status: varchar("status", { length: 32 }).notNull().default("Draft"),
+    isLocked: boolean("is_locked").notNull().default(false),
+    createdBy: text("created_by").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("contract_versions_contract_ver_idx").on(table.contractId, table.versionNumber),
+  ],
+);
+
+export const contractParties = pgTable(
+  "contract_parties",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 32 }).notNull().default("Client"),
+    fullName: text("full_name").notNull(),
+    email: text("email").notNull(),
+    organization: text("organization").notNull().default(""),
+    signingOrder: integer("signing_order").notNull().default(1),
+    verificationMethod: varchar("verification_method", { length: 32 })
+      .notNull()
+      .default("email_otp"),
+    status: varchar("status", { length: 32 }).notNull().default("Pending"),
+    consentedAt: timestamp("consented_at", { withTimezone: true }),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("contract_parties_contract_idx").on(table.contractId, table.signingOrder)],
+);
+
+export const contractApprovals = pgTable(
+  "contract_approvals",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    versionNumber: integer("version_number").notNull(),
+    decision: varchar("decision", { length: 24 }).notNull(),
+    actorUserId: text("actor_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    actorRole: varchar("actor_role", { length: 64 }).notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("contract_approvals_contract_idx").on(table.contractId)],
+);
+
+export const signingRequests = pgTable(
+  "signing_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    partyId: uuid("party_id")
+      .notNull()
+      .references(() => contractParties.id, { onDelete: "cascade" }),
+    tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+    provider: varchar("provider", { length: 32 }).notNull().default("none"),
+    providerTransactionId: text("provider_transaction_id").notNull().default(""),
+    verificationMethod: varchar("verification_method", { length: 32 })
+      .notNull()
+      .default("email_otp"),
+    status: varchar("status", { length: 32 }).notNull().default("Pending"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("signing_requests_contract_idx").on(table.contractId)],
+);
+
+export const signatureEvents = pgTable(
+  "signature_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    provider: varchar("provider", { length: 32 }).notNull(),
+    providerEventId: text("provider_event_id").notNull().unique(),
+    eventType: varchar("event_type", { length: 64 }).notNull(),
+    payloadHash: varchar("payload_hash", { length: 64 }).notNull().default(""),
+    verified: boolean("verified").notNull().default(false),
+    metadata: jsonb("metadata").$type<Record<string, string | number | boolean | null>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("signature_events_contract_idx").on(table.contractId)],
+);
+
+export const contractAuditLogs = pgTable(
+  "contract_audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    contractId: text("contract_id")
+      .notNull()
+      .references(() => contracts.id, { onDelete: "cascade" }),
+    actorUserId: text("actor_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    action: varchar("action", { length: 64 }).notNull(),
+    fromStatus: varchar("from_status", { length: 32 }).notNull().default(""),
+    toStatus: varchar("to_status", { length: 32 }).notNull().default(""),
+    details: text("details").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("contract_audit_logs_contract_idx").on(table.contractId, table.createdAt)],
+);
+
+export const candidates = pgTable("candidate_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+});
+export const hiringCases = pgTable(
+  "hiring_cases",
+  {
+    application: text("application")
+      .primaryKey()
+      .references(() => jobApplications.id),
+    candidate: uuid("candidate")
+      .notNull()
+      .references(() => candidates.id),
+    job: text("job")
+      .notNull()
+      .references(() => jobPostings.id),
+    recruiter: text("recruiter").references(() => adminUsers.id),
+    contract: text("contract")
+      .unique()
+      .references(() => contracts.id),
+    revision: integer("revision").notNull().default(0),
+    details: jsonb("details").notNull().default({}),
+  },
+  (t) => [uniqueIndex("candidate_job_once").on(t.candidate, t.job), index("hiring_job").on(t.job)],
+);
+export const hiringEvents = pgTable(
+  "hiring_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    application: text("application")
+      .notNull()
+      .references(() => hiringCases.application),
+    actor: text("actor").notNull(),
+    action: text("action").notNull(),
+    details: jsonb("details").notNull().default({}),
+    at: timestamp("at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("hiring_history").on(t.application, t.at)],
+);
+export const hiringMail = pgTable(
+  "hiring_mail",
+  {
+    id: text("id").primaryKey(),
+    application: text("application")
+      .notNull()
+      .references(() => hiringCases.application),
+    recipient: text("recipient").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    due: timestamp("due", { withTimezone: true }).notNull().defaultNow(),
+    state: text("state").notNull().default("Queued"),
+    receipt: text("receipt"),
+    attempts: integer("attempts").notNull().default(0),
+  },
+  (t) => [index("hiring_due").on(t.state, t.due)],
+);
+export const personnel = pgTable("personnel_profiles", {
+  application: text("application")
+    .primaryKey()
+    .references(() => hiringCases.application),
+  contract: text("contract")
+    .notNull()
+    .unique()
+    .references(() => contracts.id),
+  manager: text("manager").notNull(),
+  start: text("start_date").notNull(),
+  expiration: text("expiration"),
+  engagement: text("engagement").notNull(),
+  tasks: jsonb("tasks").notNull().default([]),
+  status: text("status").notNull().default("Onboarding"),
+});

@@ -41,11 +41,15 @@ services:
       UNITY_SESSION_SECRET: ${UNITY_SESSION_SECRET:-staging-only-random-secret-at-least-32-chars}
       COOKIE_SECURE: "false"
       UPLOAD_DIR: /var/lib/unity/uploads
+      CONTRACTS_DIR: /var/lib/unity/private/contracts
+      EMAIL_ATTACHMENT_DIR: /var/lib/unity/private/email-attachments
       RESUME_DIR: /var/lib/unity/private/resumes
     ports:
       - "127.0.0.1:18080:8080"
     volumes:
       - unity_staging_uploads:/var/lib/unity/uploads
+      - unity_staging_contracts:/var/lib/unity/private/contracts
+      - unity_staging_email_attachments:/var/lib/unity/private/email-attachments
       - unity_staging_resumes:/var/lib/unity/private/resumes
     networks:
       - unity_staging_net
@@ -59,6 +63,8 @@ services:
 volumes:
   unity_staging_pgdata:
   unity_staging_uploads:
+  unity_staging_contracts:
+  unity_staging_email_attachments:
   unity_staging_resumes:
 
 networks:

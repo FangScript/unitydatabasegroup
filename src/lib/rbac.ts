@@ -2,6 +2,7 @@ export type AdminRole =
   "Super Admin" | "Administrator" | "Content Editor" | "Lead Manager" | "Viewer";
 
 export type Permission =
+  | "recruitment:manage"
   | "cms:read"
   | "cms:write"
   | "cms:publish"
@@ -20,9 +21,16 @@ export type Permission =
   | "email:read"
   | "email:write"
   | "email:send"
-  | "email:settings";
+  | "email:settings"
+  | "contracts:read"
+  | "contracts:prepare"
+  | "contracts:approve"
+  | "contracts:sign"
+  | "finance:read"
+  | "finance:approve";
 
 const ALL_PERMISSIONS: Permission[] = [
+  "recruitment:manage",
   "cms:read",
   "cms:write",
   "cms:publish",
@@ -42,11 +50,29 @@ const ALL_PERMISSIONS: Permission[] = [
   "email:write",
   "email:send",
   "email:settings",
+  "contracts:read",
+  "contracts:prepare",
+  "contracts:approve",
+  "contracts:sign",
+  "finance:read",
+  "finance:approve",
 ];
+
+export type ContractSignatoryPermission = "contracts:approve" | "contracts:sign";
+
+const SIGNATORY_ONLY_PERMISSIONS = new Set<Permission>([
+  "users:manage",
+  "contracts:approve",
+  "contracts:sign",
+]);
+
+const FINANCE_ONLY_PERMISSIONS = new Set<Permission>(["finance:approve"]);
 
 const ROLE_PERMISSIONS: Record<string, Permission[]> = {
   "Super Admin": ALL_PERMISSIONS,
-  Administrator: ALL_PERMISSIONS.filter((p) => p !== "users:manage"),
+  Administrator: ALL_PERMISSIONS.filter(
+    (p) => !SIGNATORY_ONLY_PERMISSIONS.has(p) && !FINANCE_ONLY_PERMISSIONS.has(p),
+  ),
   "Content Editor": [
     "cms:read",
     "cms:write",
@@ -73,4 +99,18 @@ export function hasPermission(role: string | null | undefined, permission: Permi
   const perms = ROLE_PERMISSIONS[role];
   if (!perms) return false;
   return perms.includes(permission);
+}
+
+/**
+ * Dual-gate check for company-side contract approval and signing.
+ * Requires BOTH the RBAC role permission AND explicit account-level
+ * `is_authorized_signatory = true` — Super Admin alone is NOT sufficient.
+ * Financial approval (`finance:approve`) is intentionally kept separate.
+ */
+export function canApproveOrSignContracts(
+  role: string | null | undefined,
+  isAuthorizedSignatory: boolean | null | undefined,
+  permission: ContractSignatoryPermission,
+): boolean {
+  return isAuthorizedSignatory === true && hasPermission(role, permission);
 }

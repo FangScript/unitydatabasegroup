@@ -37,6 +37,41 @@ export function getResumeDir(): string {
   return custom ? path.resolve(custom) : path.resolve(process.cwd(), ".data", "private", "resumes");
 }
 
+export function getContractsDir(): string {
+  const custom = process.env["CONTRACTS_DIR"]?.trim();
+  return custom
+    ? path.resolve(custom)
+    : path.resolve(process.cwd(), ".data", "private", "contracts");
+}
+
+export type EsignProviderName =
+  "none" | "dropbox_sign" | "docusign" | "adobe_sign" | "docuseal" | "documenso";
+
+export function getEsignConfig(): {
+  enabled: boolean;
+  provider: EsignProviderName;
+  webhookSecret: string;
+} {
+  const rawProvider = (process.env["ESIGN_PROVIDER"]?.trim().toLowerCase() ??
+    "none") as EsignProviderName;
+  const allowed: EsignProviderName[] = [
+    "none",
+    "dropbox_sign",
+    "docusign",
+    "adobe_sign",
+    "docuseal",
+    "documenso",
+  ];
+  const provider: EsignProviderName = allowed.includes(rawProvider) ? rawProvider : "none";
+  const enabledFlag = process.env["ESIGN_ENABLED"]?.trim().toLowerCase() === "true";
+  const webhookSecret = process.env["ESIGN_WEBHOOK_SECRET"]?.trim() ?? "";
+  return {
+    enabled: enabledFlag && provider !== "none",
+    provider,
+    webhookSecret,
+  };
+}
+
 export function shouldUseSecureCookies(): boolean {
   const override = process.env["COOKIE_SECURE"]?.trim().toLowerCase();
   if (override === "true") return true;

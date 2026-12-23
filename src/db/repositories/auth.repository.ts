@@ -139,7 +139,12 @@ export async function authenticateAdmin(
 export async function verifySession(
   rawToken: string | undefined,
   db: UnityDb = getDb(),
-): Promise<{ userId: string; email: string; role: string } | null> {
+): Promise<{
+  userId: string;
+  email: string;
+  role: string;
+  isAuthorizedSignatory: boolean;
+} | null> {
   if (!rawToken) return null;
   const tokenHash = hashSessionToken(rawToken);
   const now = new Date();
@@ -150,6 +155,7 @@ export async function verifySession(
       email: adminUsers.email,
       role: adminUsers.role,
       status: adminUsers.status,
+      isAuthorizedSignatory: adminUsers.isAuthorizedSignatory,
     })
     .from(adminSessions)
     .innerJoin(adminUsers, eq(adminSessions.userId, adminUsers.id))
@@ -163,7 +169,12 @@ export async function verifySession(
     .limit(1);
 
   if (!row || row.status !== "Active") return null;
-  return { userId: row.userId, email: row.email, role: row.role };
+  return {
+    userId: row.userId,
+    email: row.email,
+    role: row.role,
+    isAuthorizedSignatory: row.isAuthorizedSignatory === true,
+  };
 }
 
 /** Revoke a server-side session token on logout. */

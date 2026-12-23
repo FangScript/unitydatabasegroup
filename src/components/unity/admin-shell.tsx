@@ -24,6 +24,8 @@ import {
   ShieldCheck,
   GraduationCap,
   Award,
+  FileSignature,
+  Home,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useDemo } from "./demo-context";
@@ -31,19 +33,24 @@ import { Logo } from "./shared";
 import { listNotificationsFn, markNotificationReadFn } from "@/lib/cms";
 export const adminItems = [
   { section: "dashboard", title: "Dashboard", Icon: LayoutDashboard },
+  { section: "website/homepage", title: "Homepage", Icon: Home },
+  { section: "website/navigation", title: "Navigation", Icon: Files },
+  { section: "website/footer", title: "Footer", Icon: FileText },
   { section: "pages", title: "Pages", Icon: Files },
   { section: "services", title: "Services", Icon: Database },
   { section: "testimonials", title: "Testimonials", Icon: MessageSquareQuote },
-  { section: "partners", title: "Partners", Icon: Handshake },
+  { section: "partners", title: "Tech Stack & Partners", Icon: Handshake },
   { section: "case-studies", title: "Case Studies", Icon: BriefcaseBusiness },
   { section: "blog-posts", title: "Blog Posts", Icon: FileText },
   { section: "careers", title: "Careers", Icon: BriefcaseBusiness },
-  { section: "applications", title: "Job Applications", Icon: ContactRound },
+  { section: "recruitment", title: "Recruitment", Icon: ContactRound },
+  { section: "people", title: "Personnel", Icon: UsersRound },
   { section: "trainings", title: "Training", Icon: GraduationCap },
   { section: "certificates", title: "Certificates", Icon: Award },
   { section: "media", title: "Media Library", Icon: Images },
   { section: "knowledge", title: "Chatbot Knowledge", Icon: Bot },
   { section: "email", title: "Email Management", Icon: Mail },
+  { section: "contracts", title: "Contracts", Icon: FileSignature },
   { section: "leads", title: "Leads & Inquiries", Icon: ContactRound },
   { section: "users", title: "Users & Roles", Icon: UsersRound },
   { section: "audit", title: "Audit Logs", Icon: ShieldCheck },

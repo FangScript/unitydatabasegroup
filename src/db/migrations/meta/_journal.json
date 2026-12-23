@@ -50,6 +50,34 @@
       "when": 1797876343042,
       "tag": "0006_lovely_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797878910238,
+      "tag": "0007_zippy_glorian",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797881143603,
+      "tag": "0008_rich_nightcrawler",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797884097236,
+      "tag": "0009_hiring",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798015335386,
+      "tag": "0010_plain_carmella_unuscione",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { memo, useState, type CSSProperties, type ReactNode } from "react";
+import { getResponsiveImageProps } from "./media";
 import type { BuilderDocument, BuilderNode, StyleBlock, ViewportMode } from "@/lib/builder/types";
 import { buildResponsiveTreeCss } from "@/lib/builder/responsive-css";
 import { ELEMENT_REGISTRY, sanitizeBuilderUrl, type SnapGuide } from "@/lib/builder/tree-ops";
@@ -738,11 +739,13 @@ function RenderNodeContent({
               </div>
               <aside className="hero-visual" aria-label="Database and cloud expertise">
                 <img
-                  src={heroSrc}
+                  {...getResponsiveImageProps(heroSrc, {
+                    priority: true,
+                    sizes: "(max-width: 900px) 100vw, 55vw",
+                  })}
                   alt={String(p["imageAlt"] ?? "Database clusters")}
                   width={1536}
                   height={1024}
-                  fetchPriority="high"
                   className="hero-image"
                 />
                 <div className="floating-features">
