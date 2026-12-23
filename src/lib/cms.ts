@@ -375,7 +375,7 @@ export const getDashboardMetricsFn = createServerFn({ method: "GET" })
   .validator((data: { days?: number }) => data)
   .handler(async ({ data }) => {
     await requireAdminSession("cms:read");
-    const days = data.days === 7 || data.days === 90 ? data.days : 30;
+    const days = data.days === 1 || data.days === 7 || data.days === 90 ? data.days : 30;
     if (isDevLocalMode()) {
       const { readDevDashboardMetrics } = await import("./dev-local-store.server");
       return readDevDashboardMetrics(days);

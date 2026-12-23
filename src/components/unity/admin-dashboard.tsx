@@ -23,6 +23,7 @@ export function DashboardPage() {
     publishedPagesCount: number;
     activeServicesCount: number;
     leadSources: { label: string; count: number; pct: number }[];
+    dailySeries?: { label: string; views: number; leads: number }[];
   } | null>(null);
 
   useEffect(() => {
@@ -144,13 +145,7 @@ export function DashboardPage() {
               </span>
             </div>
           </div>
-          <PerformanceChart
-            periodLabel={periodLabel}
-            pageViews={pageViews}
-            totalLeads={totalLeads}
-            publishedPages={publishedPages}
-            activeServices={activeServices}
-          />
+          <PerformanceChart periodLabel={periodLabel} dailySeries={metrics?.dailySeries ?? []} />
           <div className="chart-bottom">
             <span>
               <TrendingUp size={13} />
@@ -304,31 +299,21 @@ export function DashboardPage() {
 }
 function PerformanceChart({
   periodLabel,
-  pageViews,
-  totalLeads,
-  publishedPages,
-  activeServices,
+  dailySeries,
 }: {
   periodLabel: string;
-  pageViews: number;
-  totalLeads: number;
-  publishedPages: number;
-  activeServices: number;
+  dailySeries: { label: string; views: number; leads: number }[];
 }) {
-  const rows = [
-    { label: `Page Views (${periodLabel})`, value: pageViews, color: "#6d28d9" },
-    { label: "Total Leads (Current)", value: totalLeads, color: "#8b5cf6" },
-    { label: "Published Pages (Inventory)", value: publishedPages, color: "#a78bfa" },
-    { label: "Active Services (Inventory)", value: activeServices, color: "#c4b5fd" },
-  ];
-  const maxVal = Math.max(1, ...rows.map((r) => r.value));
+  const maxViews = Math.max(1, ...dailySeries.map((d) => d.views));
+  const maxLeads = Math.max(1, ...dailySeries.map((d) => d.leads));
+  const hasData = dailySeries.some((d) => d.views > 0 || d.leads > 0);
 
-  if (pageViews === 0 && totalLeads === 0 && publishedPages === 0 && activeServices === 0) {
+  if (dailySeries.length === 0 || !hasData) {
     return (
       <div className="admin-ui-empty">
-        <strong>No analytics recorded yet</strong>
+        <strong>No traffic recorded for {periodLabel.toLowerCase()}</strong>
         <p style={{ margin: 0, fontSize: "0.84rem" }}>
-          Traffic and lead bars will appear here as visitors interact with the live site.
+          Real PostgreSQL time-series bars appear here as public page views and leads arrive.
         </p>
       </div>
     );
@@ -338,48 +323,69 @@ function PerformanceChart({
     <div
       className="performance-chart"
       role="img"
-      aria-label={`Verified metrics: ${rows.map((r) => `${r.label} ${r.value}`).join(", ")}`}
-      style={{ display: "grid", gap: "0.95rem", padding: "0.75rem 0.25rem" }}
+      aria-label={`PostgreSQL activity for ${periodLabel}: ${dailySeries.map((d) => `${d.label} ${d.views} views ${d.leads} leads`).join(", ")}`}
+      style={{ display: "grid", gap: "0.85rem", padding: "0.75rem 0.25rem" }}
     >
-      {rows.map((row) => {
-        const pct = Math.max(row.value > 0 ? 4 : 0, Math.round((row.value / maxVal) * 100));
-        return (
-          <div key={row.label} style={{ display: "grid", gap: "0.35rem" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${dailySeries.length}, minmax(0, 1fr))`,
+          gap: "0.6rem",
+          alignItems: "end",
+          height: "155px",
+          borderBottom: "1px solid var(--admin-border)",
+          paddingBottom: "0.5rem",
+        }}
+      >
+        {dailySeries.map((bucket) => {
+          const viewH = Math.max(
+            bucket.views > 0 ? 6 : 0,
+            Math.round((bucket.views / maxViews) * 125),
+          );
+          const leadH = Math.max(
+            bucket.leads > 0 ? 6 : 0,
+            Math.round((bucket.leads / maxLeads) * 125),
+          );
+          return (
             <div
+              key={bucket.label}
+              title={`${bucket.label}: ${bucket.views} views, ${bucket.leads} leads`}
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                fontSize: "0.82rem",
-                color: "#3f2d56",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "0.35rem",
+                height: "100%",
+                justifyContent: "flex-end",
               }}
             >
-              <span style={{ fontWeight: 500 }}>{row.label}</span>
-              <strong style={{ color: "#2e1065" }}>{row.value.toLocaleString()}</strong>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: "4px", height: "130px" }}>
+                <div
+                  style={{
+                    width: "14px",
+                    height: `${viewH}px`,
+                    borderRadius: "4px 4px 0 0",
+                    background: "#6d28d9",
+                  }}
+                />
+                <div
+                  style={{
+                    width: "14px",
+                    height: `${leadH}px`,
+                    borderRadius: "4px 4px 0 0",
+                    background: "#c4b5fd",
+                  }}
+                />
+              </div>
+              <span style={{ fontSize: "0.7rem", color: "#6b5b7d", whiteSpace: "nowrap" }}>
+                {bucket.label}
+              </span>
             </div>
-            <div
-              style={{
-                height: "12px",
-                borderRadius: "999px",
-                background: "#f3ecff",
-                overflow: "hidden",
-              }}
-            >
-              <div
-                style={{
-                  width: `${pct}%`,
-                  height: "100%",
-                  borderRadius: "999px",
-                  background: row.color,
-                  transition: "width 0.35s ease",
-                }}
-              />
-            </div>
-          </div>
-        );
-      })}
-      <p style={{ margin: "0.25rem 0 0", fontSize: "0.75rem", color: "#6b5b7d" }}>
-        Daily time-series breakdown requires historical aggregation; showing verified database
-        counts above so totals never conflict.
+          );
+        })}
+      </div>
+      <p style={{ margin: 0, fontSize: "0.74rem", color: "#6b5b7d" }}>
+        Time-series buckets aggregated directly from PostgreSQL timestamps ({periodLabel}).
       </p>
     </div>
   );

@@ -61,7 +61,7 @@ export const adminGroups = [
   {
     id: "website",
     label: "Website",
-    sections: ["website/homepage", "website/navigation", "website/footer", "pages", "media"],
+    sections: ["pages", "media"],
   },
   {
     id: "content",

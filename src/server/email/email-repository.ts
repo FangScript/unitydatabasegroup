@@ -660,7 +660,7 @@ export async function createCandidateFromEmailThread(
       details: { threadId },
     });
     await tx.insert(emailAuditLogs).values({
-      adminUserId,
+      adminUserId: adminUserId || null,
       action: "email.link_candidate",
       messageRef: threadId,
       result: "success",

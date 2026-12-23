@@ -16,10 +16,15 @@ import {
 import { toast } from "sonner";
 import {
   getHomepageManagerFn,
+  getPublicHomepageSnapshotFn,
   publishHomepageFn,
   restoreHomepageRevisionFn,
   saveHomepageDraftFn,
+  type PublicHomepageSnapshotDto,
 } from "@/lib/homepage-admin";
+import { EnterpriseHome } from "./enterprise-home";
+import { DEFAULT_SERVICE_CATEGORIES } from "@/lib/service-catalog";
+import { AI_SERVICES } from "@/lib/ai-services";
 import {
   DEFAULT_HERO_CAROUSEL,
   DEFAULT_SUPPORT_BANNER_CAROUSEL,
@@ -40,6 +45,7 @@ type RevisionEntry = {
 
 export function HomepageManager() {
   const [config, setConfig] = useState<HomepageConfig | null>(null);
+  const [liveSnapshot, setLiveSnapshot] = useState<PublicHomepageSnapshotDto | null>(null);
   const [publishedVersion, setPublishedVersion] = useState<number>(1);
   const [revisions, setRevisions] = useState<RevisionEntry[]>([]);
   const [selectedId, setSelectedId] = useState<string>("sec-hero");
@@ -51,8 +57,12 @@ export function HomepageManager() {
   async function load() {
     setLoading(true);
     try {
-      const res = await getHomepageManagerFn();
+      const [res, snap] = await Promise.all([
+        getHomepageManagerFn(),
+        getPublicHomepageSnapshotFn().catch(() => null),
+      ]);
       setConfig(res.draft);
+      setLiveSnapshot(snap);
       setPublishedVersion(res.published.version);
       setRevisions(res.revisions);
     } catch (err) {
@@ -359,58 +369,63 @@ export function HomepageManager() {
               width: previewWidth,
               maxWidth: "100%",
               margin: "0 auto",
-              display: "grid",
-              gap: "0.55rem",
-              border: "1px solid var(--border)",
+              border: "1px solid var(--admin-border)",
               borderRadius: "10px",
-              padding: "0.75rem",
+              overflow: "hidden",
               background: "#fcfaf6",
+              maxHeight: "720px",
+              overflowY: "auto",
             }}
           >
-            {ordered
-              .filter((s) => s.visible)
-              .map((sec) => (
-                <div
-                  key={sec.id}
-                  onClick={() => setSelectedId(sec.id)}
-                  style={{
-                    padding: "0.85rem",
-                    borderRadius: "8px",
-                    cursor: "pointer",
-                    border: `2px solid ${selected.id === sec.id ? "#7c3aed" : "transparent"}`,
-                    background:
-                      sec.background === "plum"
-                        ? "#3b0764"
-                        : sec.background === "lavender"
-                          ? "#f3ecff"
-                          : sec.background === "beige"
-                            ? "#f6f0e6"
-                            : "#ffffff",
-                    color: sec.background === "plum" ? "#ffffff" : "#2e1065",
-                  }}
-                >
-                  {sec.eyebrow && (
-                    <div
-                      style={{
-                        fontSize: "0.65rem",
-                        fontWeight: 700,
-                        letterSpacing: "0.08em",
-                        opacity: 0.8,
-                      }}
-                    >
-                      {sec.eyebrow}
-                    </div>
-                  )}
-                  <div style={{ fontWeight: 700, fontSize: "0.95rem", whiteSpace: "pre-line" }}>
-                    {sec.heading}
-                  </div>
-                  {sec.description && (
-                    <div style={{ fontSize: "0.75rem", opacity: 0.82, marginTop: "0.2rem" }}>
-                      {sec.description}
-                    </div>
-                  )}
-                </div>
-              ))}
+            <div
+              style={{
+                width:
+                  viewport === "desktop" ? "1280px" : viewport === "tablet" ? "820px" : "390px",
+                transform:
+                  viewport === "desktop"
+                    ? "scale(0.56)"
+                    : viewport === "tablet"
+                      ? "scale(0.85)"
+                      : "none",
+                transformOrigin: "top left",
+              }}
+            >
+              <EnterpriseHome
+                snapshot={{
+                  config,
+                  categories:
+                    liveSnapshot?.categories ??
+                    DEFAULT_SERVICE_CATEGORIES.map((c) => ({
+                      id: c.id,
+                      slug: c.slug,
+                      name: c.name,
+                      headline: c.headline,
+                      description: c.description,
+                      icon: c.icon,
+                      illustration: "",
+                      displayOrder: c.displayOrder,
+                    })),
+                  aiServices:
+                    liveSnapshot?.aiServices ??
+                    AI_SERVICES.filter((a) => a.visible).map((a) => ({
+                      id: a.cmsId,
+                      slug: a.slug,
+                      title: a.name,
+                      subtitle: a.tagline,
+                      description: a.description,
+                      ctaLabel: a.ctaLabel,
+                      capabilities: a.capabilities,
+                      overview: a.explanation,
+                      icon: a.icon,
+                    })),
+                  featuredServices: liveSnapshot?.featuredServices ?? [],
+                  caseStudies: liveSnapshot?.caseStudies ?? [],
+                  insights: liveSnapshot?.insights ?? [],
+                  trainings: liveSnapshot?.trainings ?? [],
+                  careers: liveSnapshot?.careers ?? [],
+                }}
+              />
+            </div>
           </div>
         </div>
 
