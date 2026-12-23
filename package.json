@@ -82,6 +82,7 @@
     "mailparser": "^3.15.5",
     "motion": "^15.0.2",
     "nodemailer": "^10.6.7",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
@@ -99,6 +100,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite-socket": "^0.3.4",
     "@eslint/js": "^9.32.0",
     "@playwright/test": "^1.66.0",
     "@testing-library/jest-dom": "^6.6.0",

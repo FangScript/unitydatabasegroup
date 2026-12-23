@@ -92,7 +92,7 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
   >([]);
   const [sending, setSending] = useState(false);
 
-  const jobs = collections.careers ?? [];
+  const jobs = collections.careers.filter((j) => j.status === "Published");
 
   const loadInbox = useCallback(async () => {
     setLoading(true);
@@ -736,7 +736,7 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                         value={selectedJobId}
                         onChange={(e) => setSelectedJobId(e.target.value)}
                       >
-                        <option value="">General Application</option>
+                        <option value="">Select an open position</option>
                         {jobs.map((j) => (
                           <option key={j.id} value={j.id}>
                             {j.title}
@@ -747,26 +747,34 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                     <button
                       type="button"
                       className="button"
+                      disabled={!selectedJobId || !!detail.thread.linkedApplicationId}
                       onClick={async () => {
-                        const jobTitle =
-                          jobs.find((j) => j.id === selectedJobId)?.title || "General Application";
-                        const res = await createCandidateFromEmailFn({
-                          data: {
-                            threadId: detail.thread.id,
-                            jobId: selectedJobId,
-                            jobTitle,
-                          },
-                        });
-                        toast.success(
-                          res.created
-                            ? "Candidate created in Careers module."
-                            : "Candidate already linked.",
-                        );
-                        await openThread(detail.thread.id);
+                        try {
+                          const jobTitle =
+                            jobs.find((j) => j.id === selectedJobId)?.title ||
+                            "General Application";
+                          const res = await createCandidateFromEmailFn({
+                            data: {
+                              threadId: detail.thread.id,
+                              jobId: selectedJobId,
+                              jobTitle,
+                            },
+                          });
+                          toast.success(
+                            res.created
+                              ? "Candidate created in Careers module."
+                              : "Candidate linked.",
+                          );
+                          await openThread(detail.thread.id);
+                        } catch (e) {
+                          toast.error(String(e));
+                        }
                       }}
                     >
                       <UserCheck size={14} />{" "}
-                      {detail.thread.linkedApplicationId ? "Candidate Linked" : "Create Candidate"}
+                      {detail.thread.linkedApplicationId
+                        ? "Candidate Linked"
+                        : "Link or create candidate"}
                     </button>
                   </div>
                 )}

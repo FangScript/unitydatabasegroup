@@ -12,7 +12,7 @@ import {
   siteSettings,
 } from "@/db/schema";
 import { upsertRecord } from "@/db/repositories/cms.repository";
-import { createNotification } from "@/db/repositories/notifications.repository";
+import { jobApplications, hiringEvents } from "@/db/schema";
 import { getEmailServerConfig, type MailboxKey } from "./config";
 import { storeEmailAttachment } from "./attachment-service";
 import { findMatchingThreadId, normalizeSubject } from "./threading-service";
@@ -612,54 +612,62 @@ export async function createCandidateFromEmailThread(
     return { created: false, applicationId: detail.thread.linkedApplicationId };
   }
 
-  const firstIncoming =
-    detail.messages.find((m) => m.direction === "incoming") ?? detail.messages[0];
-  const senderEmail = firstIncoming?.senderEmail?.trim().toLowerCase() ?? "";
-  if (!senderEmail) throw new Error("Applicant email address is missing.");
-
-  const firstAttachment = firstIncoming?.attachments?.[0];
-  const appId = `app-email-${Date.now()}`;
-  await upsertRecord(
-    "applications",
-    {
-      id: appId,
-      title: firstIncoming?.senderName || senderEmail,
-      subtitle: jobTitle || "General Application",
-      category: firstAttachment?.originalFilename || "Email Resume",
-      status: "Under Review",
-      content: firstIncoming?.textBody || firstIncoming?.snippet || detail.thread.subject,
-      date: new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }),
-      image: firstAttachment ? `/api/email-attachments/${firstAttachment.id}` : "",
-      email: senderEmail,
-      role: jobId,
-      source: "Career Email (career@)",
-    },
-    adminUserId,
-    db,
-  );
-
-  await updateEmailThreadMeta(threadId, { linkedJobId: jobId, linkedApplicationId: appId }, db);
-  await createNotification({
-    category: "career",
-    title: "Candidate created from email",
-    message: `${firstIncoming?.senderName || senderEmail} added to ${jobTitle || "Careers"}`,
-    linkUrl: "/admin/applications",
-  });
-  await recordEmailAudit(
-    {
+  const incoming = detail.messages.find((m) => m.direction === "incoming");
+  const sender = incoming?.senderEmail.trim().toLowerCase();
+  if (!incoming || !sender || !jobId || detail.thread.mailboxKey !== "career")
+    throw Error("Select an incoming career message and vacancy");
+  const attachment = incoming.attachments?.find((a) => /\.(docx?|pdf)$/i.test(a.originalFilename));
+  return db.transaction(async (tx) => {
+    const [thread] = await tx
+      .select()
+      .from(emailThreads)
+      .where(eq(emailThreads.id, threadId))
+      .for("update");
+    if (!thread) throw Error("Thread unavailable");
+    if (thread.linkedApplicationId)
+      return { created: false, applicationId: thread.linkedApplicationId };
+    const existing = await tx
+      .select({ id: jobApplications.id })
+      .from(jobApplications)
+      .where(
+        and(
+          eq(jobApplications.jobId, jobId),
+          sql`lower(trim(${jobApplications.candidateEmail}))=${sender}`,
+        ),
+      );
+    if (existing.length > 1) throw Error("Ambiguous candidate. Reconcile applications first.");
+    const appId = existing[0]?.id ?? crypto.randomUUID();
+    if (!existing.length)
+      await tx.insert(jobApplications).values({
+        id: appId,
+        jobId,
+        jobTitle,
+        candidateName: incoming.senderName || sender,
+        candidateEmail: sender,
+        status: "Under Review",
+        resumeFilename: attachment?.originalFilename || "",
+        resumeUrl: attachment ? "/api/email-attachments/" + attachment.id : "",
+        coverNote: incoming.textBody || incoming.snippet || thread.subject,
+      });
+    await tx
+      .update(emailThreads)
+      .set({ linkedJobId: jobId, linkedApplicationId: appId })
+      .where(eq(emailThreads.id, threadId));
+    await tx.insert(hiringEvents).values({
+      application: appId,
+      actor: adminUserId,
+      action: "Link email",
+      details: { threadId },
+    });
+    await tx.insert(emailAuditLogs).values({
       adminUserId,
-      action: "email.create_candidate",
+      action: "email.link_candidate",
       messageRef: threadId,
       result: "success",
-      details: `Created candidate ${appId}`,
-    },
-    db,
-  );
-  return { created: true, applicationId: appId };
+      details: appId,
+    });
+    return { created: !existing.length, applicationId: appId };
+  });
 }
 
 export async function recordEmailAudit(

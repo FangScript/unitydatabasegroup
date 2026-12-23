@@ -57,7 +57,9 @@ export const getCmsStateFn = createServerFn({ method: "GET" }).handler(async () 
       readDevSiteSettings(),
     ]);
     return {
-      collections,
+      collections: adminEmail
+        ? collections
+        : { ...collections, applications: [], users: [], leads: [] },
       siteSettings,
       loggedIn: Boolean(adminEmail),
       adminEmail,
@@ -77,7 +79,10 @@ export const getCmsStateFn = createServerFn({ method: "GET" }).handler(async () 
   const session = await verifySession(getCookie(SESSION_COOKIE));
   const isAdmin = Boolean(session);
   const [collections, siteSettings] = await Promise.all([
-    readAllCollections({ includeUnpublished: isAdmin, includePrivate: isAdmin }),
+    readAllCollections({
+      includeUnpublished: isAdmin,
+      includePrivate: hasPermission(session?.role, "leads:read"),
+    }),
     getSiteSettings(),
   ]);
   return {
@@ -145,6 +150,7 @@ export const saveCmsRecordFn = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data }) => {
+    if (data.collection === "applications" && !isDevLocalMode()) throw Error("Use Recruitment");
     const session = await requireAdminSession(resolveRequiredPermission(data.collection, "write"));
     const { sanitizeRichHtml } = await import("./sanitize.server");
     const cleanItem = {
@@ -227,7 +233,7 @@ export const saveCmsRecordFn = createServerFn({ method: "POST" })
     await emitUpdate(eventType);
     const collections = await readAllCollections({
       includeUnpublished: true,
-      includePrivate: true,
+      includePrivate: hasPermission(session.role, "leads:read"),
     });
     return { collections };
   });
@@ -235,6 +241,7 @@ export const saveCmsRecordFn = createServerFn({ method: "POST" })
 export const removeCmsRecordFn = createServerFn({ method: "POST" })
   .validator((data: { collection: Collection; id: string }) => data)
   .handler(async ({ data }) => {
+    if (data.collection === "applications" && !isDevLocalMode()) throw Error("Use Recruitment");
     const session = await requireAdminSession(resolveRequiredPermission(data.collection, "delete"));
     if (isDevLocalMode()) {
       const { appendDevAuditLog, deleteDevRecord } = await import("./dev-local-store.server");
@@ -287,7 +294,7 @@ export const removeCmsRecordFn = createServerFn({ method: "POST" })
     );
     const collections = await readAllCollections({
       includeUnpublished: true,
-      includePrivate: true,
+      includePrivate: hasPermission(session.role, "leads:read"),
     });
     return { collections };
   });
@@ -696,43 +703,9 @@ export const uploadMediaFn = createServerFn({ method: "POST" })
     await emitUpdate("media.uploaded");
     const collections = await readAllCollections({
       includeUnpublished: true,
-      includePrivate: true,
+      includePrivate: hasPermission(session.role, "leads:read"),
     });
     return { collections, uploadedId: id, url };
-  });
-
-export const uploadCareerResumeFn = createServerFn({ method: "POST" })
-  .validator((data: { filename: string; mimeType: string; base64Data: string }) => data)
-  .handler(async ({ data }) => {
-    const { mkdir, writeFile } = await import("node:fs/promises");
-    const path = await import("node:path");
-
-    const allowed = new Set([
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "text/plain",
-      "text/markdown",
-    ]);
-    if (!allowed.has(data.mimeType)) {
-      throw new Error("Please upload a PDF, DOC, DOCX, TXT, or Markdown resume.");
-    }
-
-    const buffer = Buffer.from(data.base64Data, "base64");
-    if (buffer.byteLength === 0 || buffer.byteLength > 5 * 1024 * 1024) {
-      throw new Error("Resume file must be between 1 byte and 5 MB.");
-    }
-
-    const id = `resume-${Date.now()}`;
-    const safeName = path.basename(data.filename).replace(/[^a-zA-Z0-9._-]/g, "_");
-    const storedFilename = `${id}-${safeName}`;
-    const { getUploadDir } = await import("./env.server");
-    const uploadsDir = getUploadDir();
-    await mkdir(uploadsDir, { recursive: true });
-    await writeFile(path.join(uploadsDir, storedFilename), buffer);
-
-    const url = `/api/media/${encodeURIComponent(storedFilename)}`;
-    return { url, filename: safeName, sizeBytes: buffer.byteLength };
   });
 
 export const getPublicChatbotConfigFn = createServerFn({ method: "GET" }).handler(async () => {
@@ -856,13 +829,15 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
       coverNote: string;
       resumeFilename: string;
       resumeMimeType: string;
+      consent: boolean;
       resumeBase64: string;
     }) => data,
   )
   .handler(async ({ data }) => {
     const err = validateInquiry(data.name, data.email, data.coverNote);
     if (err) throw new Error(err);
-    if (!data.jobTitle.trim()) throw new Error("Please select a position.");
+    if (data.consent !== true || !data.jobId.trim() || !data.jobTitle.trim())
+      throw new Error("Please select a position.");
 
     const allowedExt = /\.(pdf|doc|docx)$/i;
     const allowedMime = new Set([
@@ -875,50 +850,45 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
       throw new Error("Resume must be a PDF, DOC, or DOCX file.");
     }
 
+    if (
+      data.resumeBase64.length > 13981016 ||
+      data.resumeFilename.length > 160 ||
+      data.coverNote.length > 20000
+    )
+      throw Error("Application too large");
     const buffer = Buffer.from(data.resumeBase64, "base64");
-    if (buffer.byteLength === 0 || buffer.byteLength > 10 * 1024 * 1024) {
+    if (buffer.byteLength < 8 || buffer.byteLength > 10 * 1024 * 1024) {
       throw new Error("Resume file must be between 1 byte and 10 MB.");
     }
 
     const { mkdir, writeFile } = await import("node:fs/promises");
     const path = await import("node:path");
-    const appId = `app-${Date.now()}`;
+    const ext = data.resumeFilename.split(".").pop()?.toLowerCase();
+    if (
+      !(ext === "pdf"
+        ? buffer.subarray(0, 5).toString() === "%PDF-" && buffer.includes("%%EOF")
+        : ext === "docx"
+          ? buffer.readUInt32BE(0) === 0x504b0304 && buffer.includes("word/document.xml")
+          : buffer.subarray(0, 8).toString("hex") === "d0cf11e0a1b11ae1")
+    )
+      throw Error("Invalid document content");
+    const appId = "app-" + crypto.randomUUID();
     const safeName = data.resumeFilename.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storedFilename = `resume-${appId}-${safeName}`;
     const { getResumeDir } = await import("./env.server");
     const resumesDir = getResumeDir();
     await mkdir(resumesDir, { recursive: true });
-    await writeFile(path.join(resumesDir, storedFilename), buffer);
-    const resumeUrl = `/api/resumes/${encodeURIComponent(storedFilename)}`;
-
-    const { extractReadableResumeText, screenCandidateApplication } =
-      await import("./candidate-screening.server");
-    const { readDevCollections, upsertDevRecord } = await import("./dev-local-store.server");
-    const devCollections = await readDevCollections();
-    const matchedJob = devCollections.careers.find(
-      (j) => j.id === data.jobId.trim() || j.title === data.jobTitle.trim(),
-    );
-    const screening = await screenCandidateApplication({
-      jobTitle: data.jobTitle.trim(),
-      jobCategory: matchedJob?.category ?? "",
-      jobDescription: matchedJob?.content ?? "",
-      candidateName: data.name.trim(),
-      coverNote: data.coverNote.trim(),
-      resumeFilename: data.resumeFilename.trim(),
-      resumeText: extractReadableResumeText(buffer),
-    });
-
+    const resumeUrl = "/api/resumes/" + storedFilename;
+    await writeFile(path.join(resumesDir, storedFilename), buffer, { flag: "wx", mode: 0o600 });
     const applicationRecord = record(appId, data.name.trim(), {
       email: data.email.trim(),
       subtitle: data.jobTitle.trim(),
       role: data.jobId.trim(),
       category: data.resumeFilename.trim(),
       source: data.phone?.trim() || "Careers Page",
-      status: screening.shortlisted ? "Shortlisted" : "New",
+      status: "New",
       content: data.coverNote.trim(),
       image: resumeUrl,
-      aiScore: screening.score,
-      aiReason: screening.reason,
       date: new Date().toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
@@ -926,43 +896,35 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
       }),
     });
 
-    if (isDevLocalMode()) {
-      await upsertDevRecord("applications", applicationRecord);
-    } else {
-      const { upsertRecord } = await import("../db/repositories/cms.repository");
-      const { saveChatbotLead } = await import("../db/repositories/chatbot.repository");
-      await upsertRecord("applications", applicationRecord);
-      await saveChatbotLead({
-        name: data.name.trim(),
-        email: data.email.trim(),
-        phone: data.phone?.trim() ?? "",
-        company: `Resume: ${resumeUrl}`,
-        serviceInterest: `Career Application: ${data.jobTitle.trim()}`,
-        message: `${data.coverNote.trim()}\n\nAI Match: ${screening.score}% — ${screening.reason}\nResume URL: ${resumeUrl}`,
-        consentGiven: true,
-      });
-      const { notifyGmailWebsiteCareer } = await import("../server/email/notification-service");
-      void notifyGmailWebsiteCareer({
-        candidateName: data.name.trim(),
-        candidateEmail: data.email.trim(),
-        jobTitle: data.jobTitle.trim(),
-      }).catch(() => {});
+    try {
+      if (isDevLocalMode()) {
+        const { upsertDevRecord } = await import("./dev-local-store.server");
+        await upsertDevRecord("applications", applicationRecord);
+      } else {
+        const { getPgPool } = await import("../db/client.server");
+        await getPgPool().query(
+          "insert into job_applications(id,job_id,candidate_name,candidate_email,phone_or_role,resume_filename,resume_url,cover_note,display_date) values($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+          [
+            appId,
+            data.jobId,
+            applicationRecord.title,
+            applicationRecord.email,
+            data.phone || "",
+            data.resumeFilename,
+            resumeUrl,
+            data.coverNote,
+            applicationRecord.date,
+          ],
+        );
+      }
+    } catch (error) {
+      if (["23505", "P0001"].includes((error as { code: string }).code)) {
+        await (await import("node:fs/promises")).unlink(path.join(resumesDir, storedFilename));
+        throw Error("Position unavailable or application already received.");
+      }
+      throw error;
     }
-
-    const { sendCandidateConfirmationEmail } = await import("./email.server");
-    const emailRecord = await sendCandidateConfirmationEmail({
-      candidateName: data.name.trim(),
-      candidateEmail: data.email.trim(),
-      jobTitle: data.jobTitle.trim(),
-    });
-
-    await emitUpdate("lead.created");
-    return {
-      ok: true,
-      application: applicationRecord,
-      emailStatus: emailRecord.status,
-      screening,
-    };
+    return { ok: true };
   });
 
 export const submitTrainingCertificateFn = createServerFn({ method: "POST" })
@@ -1017,61 +979,6 @@ export const submitTrainingCertificateFn = createServerFn({ method: "POST" })
     await emitUpdate("lead.created");
     return { ok: true, certificate: certRecord };
   });
-
-export const aiShortlistApplicationsFn = createServerFn({ method: "POST" }).handler(async () => {
-  await requireAdminSession("leads:write");
-  const { readFile } = await import("node:fs/promises");
-  const path = await import("node:path");
-  const { extractReadableResumeText, screenCandidateApplication } =
-    await import("./candidate-screening.server");
-  const { readDevCollections, upsertDevRecord } = await import("./dev-local-store.server");
-
-  const collections = await readDevCollections();
-  let shortlistedCount = 0;
-  let screenedCount = 0;
-
-  for (const app of collections.applications) {
-    const job = collections.careers.find((j) => j.id === app.role || j.title === app.subtitle);
-    let resumeText = "";
-    if (app.image?.startsWith("/api/media/")) {
-      const filename = path.basename(app.image);
-      try {
-        const buf = await readFile(path.resolve(process.cwd(), ".data", "uploads", filename));
-        resumeText = extractReadableResumeText(buf);
-      } catch {
-        resumeText = "";
-      }
-    }
-    const screening = await screenCandidateApplication({
-      jobTitle: app.subtitle || "Open Position",
-      jobCategory: job?.category ?? "",
-      jobDescription: job?.content ?? "",
-      candidateName: app.title,
-      coverNote: app.content,
-      resumeFilename: app.category || "",
-      resumeText,
-    });
-    screenedCount++;
-    const nextStatus =
-      app.status === "Rejected"
-        ? "Rejected"
-        : screening.shortlisted
-          ? "Shortlisted"
-          : app.status === "Shortlisted"
-            ? "Shortlisted"
-            : "New";
-    if (nextStatus === "Shortlisted") shortlistedCount++;
-    await upsertDevRecord("applications", {
-      ...app,
-      status: nextStatus,
-      aiScore: screening.score,
-      aiReason: screening.reason,
-    });
-  }
-
-  await emitUpdate("lead.updated");
-  return { screenedCount, shortlistedCount };
-});
 
 export const ragPlaygroundFn = createServerFn({ method: "POST" })
   .validator((data: { query: string }) => data)
@@ -1875,27 +1782,40 @@ export const getPublishedPageTreeFn = createServerFn({ method: "GET" })
       const { getDevPublishedPageTree } = await import("./dev-local-store.server");
       return getDevPublishedPageTree(data.slug);
     }
-    const { getPublishedPageDocumentBySlug, listAllReusableBlocks } =
-      await import("../db/repositories/builder.repository");
-    const [res, reusableBlocks] = await Promise.all([
-      getPublishedPageDocumentBySlug(data.slug),
-      listAllReusableBlocks(),
-    ]);
-    if (!res) return null;
-    return {
-      page: {
-        id: res.page.id,
-        slug: res.page.slug,
-        title: res.page.title,
-        seoTitle: res.page.seoTitle,
-        seoDescription: res.page.seoDescription,
-        canonicalUrl: res.page.canonicalUrl,
-        ogImage: res.page.ogImage,
-        robots: res.page.robots,
-      },
-      tree: res.tree,
-      reusableBlocks: reusableBlocks.map((b) => ({ id: b.id, name: b.name, tree: b.tree })),
-    };
+    const { isDbTemporarilyUnreachable, markDbUnreachable } = await import("../db/client.server");
+    if (isDbTemporarilyUnreachable()) return null;
+    try {
+      const { getPublishedPageDocumentBySlug, listAllReusableBlocks } =
+        await import("../db/repositories/builder.repository");
+      const [res, reusableBlocks] = await Promise.all([
+        getPublishedPageDocumentBySlug(data.slug),
+        listAllReusableBlocks(),
+      ]);
+      if (!res) return null;
+      return {
+        page: {
+          id: res.page.id,
+          slug: res.page.slug,
+          title: res.page.title,
+          seoTitle: res.page.seoTitle,
+          seoDescription: res.page.seoDescription,
+          canonicalUrl: res.page.canonicalUrl,
+          ogImage: res.page.ogImage,
+          robots: res.page.robots,
+        },
+        tree: res.tree,
+        reusableBlocks: reusableBlocks.map((b) => ({ id: b.id, name: b.name, tree: b.tree })),
+      };
+    } catch (err) {
+      markDbUnreachable(err);
+      if (process.env["NODE_ENV"] !== "production") {
+        const message = err instanceof Error ? err.message : String(err);
+        console.warn(
+          `[getPublishedPageTreeFn] Falling back to static page for "${data.slug}": ${message}`,
+        );
+      }
+      return null;
+    }
   });
 
 export const getDraftPreviewTreeFn = createServerFn({ method: "GET" })

@@ -1,0 +1,47 @@
+name: Documenso CPU compatibility
+on:
+  push:
+    branches: [codex/documenso-compat]
+    paths: ["compat/**", ".github/workflows/documenso-compat.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  candidate:
+    if: github.repository == 'FangScript/unitydatabasegroup' && github.ref == 'refs/heads/codex/documenso-compat'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      IMAGE: ghcr.io/fangscript/documenso-compat
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.15.1
+      - name: Install build and emulation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nasm ninja-build qemu-user-static
+          cargo install cargo-zigbuild --version 0.21.2 --locked
+      - name: Build pinned Skia and canvas
+        run: bash compat/build.sh
+      - name: Test final image on host and emulated Westmere
+        run: |
+          docker build --platform linux/amd64 -t "$IMAGE:$GITHUB_SHA" compat
+          docker run --rm --network none --entrypoint node "$IMAGE:$GITHUB_SHA" /opt/compat.cjs
+          docker run --rm --network none -v /usr/bin/qemu-x86_64-static:/qemu:ro --entrypoint /qemu "$IMAGE:$GITHUB_SHA" -cpu Westmere /usr/local/bin/node /opt/compat.cjs
+      - name: Publish tested candidate and record digest
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+          [[ "$ref" =~ ^ghcr.io/fangscript/documenso-compat@sha256:[0-9a-f]{64}$ ]]
+          echo "Candidate $ref requires physical VPS validation" >> "$GITHUB_STEP_SUMMARY"

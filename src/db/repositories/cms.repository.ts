@@ -74,10 +74,21 @@ function emptyCollections(): Record<Collection, DemoRecord[]> {
  * Public callers only receive Published content and never receive leads or admin users.
  */
 export async function readAllCollections(
-  options: { includeUnpublished?: boolean; includePrivate?: boolean } = {},
+  options: {
+    includeUnpublished?: boolean;
+    includePrivate?: boolean;
+    includeLeads?: boolean;
+    includeUsers?: boolean;
+    includeCertificates?: boolean;
+    includeApplications?: boolean;
+  } = {},
   db: UnityDb = getDb(),
 ): Promise<Record<Collection, DemoRecord[]>> {
   const { includeUnpublished = false, includePrivate = false } = options;
+  const wantLeads = options.includeLeads ?? includePrivate;
+  const wantUsers = options.includeUsers ?? includePrivate;
+  const wantCerts = options.includeCertificates ?? includePrivate;
+  const wantApps = options.includeApplications ?? false;
   const result = emptyCollections();
 
   const [
@@ -306,13 +317,19 @@ export async function readAllCollections(
     source: "",
   }));
 
-  if (includePrivate) {
+  if (wantLeads || wantUsers || wantCerts || wantApps) {
     const [leadRows, userRows, certRows, dbAppRows, legacyAppRows] = await Promise.all([
-      db.select().from(leads).orderBy(desc(leads.createdAt)),
-      db.select().from(adminUsers).orderBy(asc(adminUsers.createdAt)),
-      db.select().from(certificates).orderBy(desc(certificates.createdAt)),
-      db.select().from(jobApplications).orderBy(desc(jobApplications.createdAt)),
-      readSettingsCollection(APPLICATIONS_SETTINGS_KEY, [], db),
+      wantLeads ? db.select().from(leads).orderBy(desc(leads.createdAt)) : Promise.resolve([]),
+      wantUsers
+        ? db.select().from(adminUsers).orderBy(asc(adminUsers.createdAt))
+        : Promise.resolve([]),
+      wantCerts
+        ? db.select().from(certificates).orderBy(desc(certificates.createdAt))
+        : Promise.resolve([]),
+      wantApps
+        ? db.select().from(jobApplications).orderBy(desc(jobApplications.createdAt))
+        : Promise.resolve([]),
+      wantApps ? readSettingsCollection(APPLICATIONS_SETTINGS_KEY, [], db) : Promise.resolve([]),
     ]);
 
     result.certificates = certRows.map((r) => ({
@@ -346,7 +363,7 @@ export async function readAllCollections(
         ...(r.aiReason ? { aiReason: r.aiReason } : {}),
       }));
     } else {
-      result.applications = legacyAppRows;
+      result.applications = options.includeApplications ? legacyAppRows : [];
     }
 
     result.leads = leadRows.map((r) => ({

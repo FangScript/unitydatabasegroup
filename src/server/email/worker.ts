@@ -20,6 +20,29 @@ process.once("SIGINT", () => void shutdown("SIGINT"));
 
 async function runLoop() {
   const cfg = getEmailServerConfig();
+  if (process.env["HIRING_SMTP_ENABLED"] === "true" && cfg.mailboxes.career.configured) {
+    try {
+      const { getPgPool } = await import("../../db/client.server");
+      const { deliver } = await import("./hiring-mail");
+      const { sendSmtpEmail } = await import("./smtp-client");
+      await deliver(
+        getPgPool(),
+        async (m) =>
+          (
+            await sendSmtpEmail({
+              adminUserId: "recruitment-worker",
+              fromAddress: cfg.mailboxes.career.address,
+              to: [m.recipient],
+              subject: m.subject,
+              text: m.body,
+              html: "",
+            })
+          ).internetMessageId,
+      );
+    } catch {
+      logStructured("error", "hiring.mail_unavailable", {});
+    }
+  }
   if (!cfg.syncEnabled) {
     logStructured("info", "email_worker.disabled", {
       message: "EMAIL_SYNC_ENABLED is not true; worker idling safely.",

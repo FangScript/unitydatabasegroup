@@ -251,8 +251,19 @@ export async function savePageDraftDocument(params: {
         lastEditedBy: params.userId,
         updatedAt: new Date(),
       })
-      .where(eq(pageDocuments.pageId, params.pageId))
+      .where(
+        and(
+          eq(pageDocuments.pageId, params.pageId),
+          eq(pageDocuments.draftVersion, params.expectedVersion),
+        ),
+      )
       .returning();
+
+    if (!updated) {
+      throw new Error(
+        `Concurrent edit conflict: expected draft v${params.expectedVersion}, but another editor saved first. Reload before saving.`,
+      );
+    }
 
     if (params.createRevision) {
       await tx.insert(pageBuilderRevisions).values({

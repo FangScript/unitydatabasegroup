@@ -26,7 +26,9 @@ import { Route as TrainingRouteImport } from './routes/training'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSectionRouteImport } from './routes/admin.$section'
 import { Route as AdminChatbotRouteImport } from './routes/admin.chatbot'
+import { Route as AdminContractsRouteImport } from './routes/admin.contracts'
 import { Route as AdminEmailRouteImport } from './routes/admin.email'
+import { Route as AdminServicesRouteImport } from './routes/admin.services'
 import { Route as CaseStudiesIndexRouteImport } from './routes/case-studies.index'
 import { Route as CaseStudiesSlugRouteImport } from './routes/case-studies.$slug'
 import { Route as InsightsIndexRouteImport } from './routes/insights.index'
@@ -39,6 +41,9 @@ import { Route as SolutionsSlugRouteImport } from './routes/solutions.$slug'
 import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
 import { Route as AdminChatbotTabRouteImport } from './routes/admin.chatbot.$tab'
 import { Route as AdminPagesNewRouteImport } from './routes/admin.pages.new'
+import { Route as AdminWebsiteFooterRouteImport } from './routes/admin.website.footer'
+import { Route as AdminWebsiteHomepageRouteImport } from './routes/admin.website.homepage'
+import { Route as AdminWebsiteNavigationRouteImport } from './routes/admin.website.navigation'
 import { Route as ServicesAiBusinessAutomationIndexRouteImport } from './routes/services.ai-business-automation.index'
 import { Route as ServicesAiBusinessAutomationAiSlugRouteImport } from './routes/services.ai-business-automation.$aiSlug'
 import { Route as AdminPagesPageIdBuilderRouteImport } from './routes/admin.pages.$pageId.builder'
@@ -128,9 +133,19 @@ const AdminChatbotRoute = AdminChatbotRouteImport.update({
   path: '/chatbot',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminContractsRoute = AdminContractsRouteImport.update({
+  id: '/contracts',
+  path: '/contracts',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminEmailRoute = AdminEmailRouteImport.update({
   id: '/email',
   path: '/email',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminServicesRoute = AdminServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => AdminRoute,
 } as any)
 const CaseStudiesIndexRoute = CaseStudiesIndexRouteImport.update({
@@ -194,6 +209,21 @@ const AdminPagesNewRoute = AdminPagesNewRouteImport.update({
   path: '/pages/new',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminWebsiteFooterRoute = AdminWebsiteFooterRouteImport.update({
+  id: '/website/footer',
+  path: '/website/footer',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminWebsiteHomepageRoute = AdminWebsiteHomepageRouteImport.update({
+  id: '/website/homepage',
+  path: '/website/homepage',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminWebsiteNavigationRoute = AdminWebsiteNavigationRouteImport.update({
+  id: '/website/navigation',
+  path: '/website/navigation',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ServicesAiBusinessAutomationIndexRoute =
   ServicesAiBusinessAutomationIndexRouteImport.update({
     id: '/',
@@ -229,7 +259,9 @@ export interface FileRoutesByFullPath {
   '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
+  '/admin/contracts': typeof AdminContractsRoute
   '/admin/email': typeof AdminEmailRoute
+  '/admin/services': typeof AdminServicesRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -243,6 +275,9 @@ export interface FileRoutesByFullPath {
   '/solutions/': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
   '/admin/pages/new': typeof AdminPagesNewRoute
+  '/admin/website/footer': typeof AdminWebsiteFooterRoute
+  '/admin/website/homepage': typeof AdminWebsiteHomepageRoute
+  '/admin/website/navigation': typeof AdminWebsiteNavigationRoute
   '/services/ai-business-automation/$aiSlug': typeof ServicesAiBusinessAutomationAiSlugRoute
   '/services/ai-business-automation/': typeof ServicesAiBusinessAutomationIndexRoute
   '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
@@ -259,7 +294,9 @@ export interface FileRoutesByTo {
   '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
+  '/admin/contracts': typeof AdminContractsRoute
   '/admin/email': typeof AdminEmailRoute
+  '/admin/services': typeof AdminServicesRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -272,6 +309,9 @@ export interface FileRoutesByTo {
   '/solutions': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
   '/admin/pages/new': typeof AdminPagesNewRoute
+  '/admin/website/footer': typeof AdminWebsiteFooterRoute
+  '/admin/website/homepage': typeof AdminWebsiteHomepageRoute
+  '/admin/website/navigation': typeof AdminWebsiteNavigationRoute
   '/services/ai-business-automation/$aiSlug': typeof ServicesAiBusinessAutomationAiSlugRoute
   '/services/ai-business-automation': typeof ServicesAiBusinessAutomationIndexRoute
   '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
@@ -294,7 +334,9 @@ export interface FileRoutesById {
   '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
+  '/admin/contracts': typeof AdminContractsRoute
   '/admin/email': typeof AdminEmailRoute
+  '/admin/services': typeof AdminServicesRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -308,6 +350,9 @@ export interface FileRoutesById {
   '/solutions/': typeof SolutionsIndexRoute
   '/admin/chatbot/$tab': typeof AdminChatbotTabRoute
   '/admin/pages/new': typeof AdminPagesNewRoute
+  '/admin/website/footer': typeof AdminWebsiteFooterRoute
+  '/admin/website/homepage': typeof AdminWebsiteHomepageRoute
+  '/admin/website/navigation': typeof AdminWebsiteNavigationRoute
   '/services/ai-business-automation/$aiSlug': typeof ServicesAiBusinessAutomationAiSlugRoute
   '/services/ai-business-automation/': typeof ServicesAiBusinessAutomationIndexRoute
   '/admin/pages/$pageId/builder': typeof AdminPagesPageIdBuilderRoute
@@ -331,7 +376,9 @@ export interface FileRouteTypes {
     | '/training'
     | '/admin/$section'
     | '/admin/chatbot'
+    | '/admin/contracts'
     | '/admin/email'
+    | '/admin/services'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -345,6 +392,9 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/admin/chatbot/$tab'
     | '/admin/pages/new'
+    | '/admin/website/footer'
+    | '/admin/website/homepage'
+    | '/admin/website/navigation'
     | '/services/ai-business-automation/$aiSlug'
     | '/services/ai-business-automation/'
     | '/admin/pages/$pageId/builder'
@@ -361,7 +411,9 @@ export interface FileRouteTypes {
     | '/training'
     | '/admin/$section'
     | '/admin/chatbot'
+    | '/admin/contracts'
     | '/admin/email'
+    | '/admin/services'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -374,6 +426,9 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/admin/chatbot/$tab'
     | '/admin/pages/new'
+    | '/admin/website/footer'
+    | '/admin/website/homepage'
+    | '/admin/website/navigation'
     | '/services/ai-business-automation/$aiSlug'
     | '/services/ai-business-automation'
     | '/admin/pages/$pageId/builder'
@@ -395,7 +450,9 @@ export interface FileRouteTypes {
     | '/training'
     | '/admin/$section'
     | '/admin/chatbot'
+    | '/admin/contracts'
     | '/admin/email'
+    | '/admin/services'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -409,6 +466,9 @@ export interface FileRouteTypes {
     | '/solutions/'
     | '/admin/chatbot/$tab'
     | '/admin/pages/new'
+    | '/admin/website/footer'
+    | '/admin/website/homepage'
+    | '/admin/website/navigation'
     | '/services/ai-business-automation/$aiSlug'
     | '/services/ai-business-automation/'
     | '/admin/pages/$pageId/builder'
@@ -553,11 +613,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminChatbotRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/contracts': {
+      id: '/admin/contracts'
+      path: '/contracts'
+      fullPath: '/admin/contracts'
+      preLoaderRoute: typeof AdminContractsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/email': {
       id: '/admin/email'
       path: '/email'
       fullPath: '/admin/email'
       preLoaderRoute: typeof AdminEmailRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/services': {
+      id: '/admin/services'
+      path: '/services'
+      fullPath: '/admin/services'
+      preLoaderRoute: typeof AdminServicesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/case-studies/': {
@@ -644,6 +718,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPagesNewRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/website/footer': {
+      id: '/admin/website/footer'
+      path: '/website/footer'
+      fullPath: '/admin/website/footer'
+      preLoaderRoute: typeof AdminWebsiteFooterRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/website/homepage': {
+      id: '/admin/website/homepage'
+      path: '/website/homepage'
+      fullPath: '/admin/website/homepage'
+      preLoaderRoute: typeof AdminWebsiteHomepageRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/website/navigation': {
+      id: '/admin/website/navigation'
+      path: '/website/navigation'
+      fullPath: '/admin/website/navigation'
+      preLoaderRoute: typeof AdminWebsiteNavigationRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/services/ai-business-automation/': {
       id: '/services/ai-business-automation/'
       path: '/'
@@ -683,18 +778,28 @@ const AdminChatbotRouteWithChildren = AdminChatbotRoute._addFileChildren(
 interface AdminRouteChildren {
   AdminSectionRoute: typeof AdminSectionRoute
   AdminChatbotRoute: typeof AdminChatbotRouteWithChildren
+  AdminContractsRoute: typeof AdminContractsRoute
   AdminEmailRoute: typeof AdminEmailRoute
+  AdminServicesRoute: typeof AdminServicesRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminPagesNewRoute: typeof AdminPagesNewRoute
+  AdminWebsiteFooterRoute: typeof AdminWebsiteFooterRoute
+  AdminWebsiteHomepageRoute: typeof AdminWebsiteHomepageRoute
+  AdminWebsiteNavigationRoute: typeof AdminWebsiteNavigationRoute
   AdminPagesPageIdBuilderRoute: typeof AdminPagesPageIdBuilderRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminSectionRoute: AdminSectionRoute,
   AdminChatbotRoute: AdminChatbotRouteWithChildren,
+  AdminContractsRoute: AdminContractsRoute,
   AdminEmailRoute: AdminEmailRoute,
+  AdminServicesRoute: AdminServicesRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminPagesNewRoute: AdminPagesNewRoute,
+  AdminWebsiteFooterRoute: AdminWebsiteFooterRoute,
+  AdminWebsiteHomepageRoute: AdminWebsiteHomepageRoute,
+  AdminWebsiteNavigationRoute: AdminWebsiteNavigationRoute,
   AdminPagesPageIdBuilderRoute: AdminPagesPageIdBuilderRoute,
 }
 

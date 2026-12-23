@@ -1,0 +1,1 @@
+ALTER TABLE "admin_users" ADD COLUMN "is_authorized_signatory" boolean DEFAULT false NOT NULL;

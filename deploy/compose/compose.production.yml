@@ -47,10 +47,12 @@ services:
       PORT: 8080
       NITRO_PORT: 8080
       UPLOAD_DIR: /var/lib/unity/uploads
+      CONTRACTS_DIR: /var/lib/unity/private/contracts
       RESUME_DIR: /var/lib/unity/private/resumes
       EMAIL_ATTACHMENT_DIR: /var/lib/unity/private/email-attachments
     volumes:
       - unity_uploads:/var/lib/unity/uploads
+      - unity_contracts:/var/lib/unity/private/contracts
       - unity_resumes:/var/lib/unity/private/resumes
       - unity_email_attachments:/var/lib/unity/private/email-attachments
     networks:
@@ -121,6 +123,7 @@ services:
 volumes:
   unity_pgdata:
   unity_uploads:
+  unity_contracts:
   unity_resumes:
   unity_email_attachments:
 
