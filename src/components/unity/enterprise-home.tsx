@@ -477,7 +477,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                 </div>
 
                 {/* Balanced 3 + 2 bento grid — ZERO orphan card! */}
-                <div className="division-bento-grid">
+                <SectionStagger selector=".division-card" className="division-bento-grid">
                   {divisions.map((cat, idx) => {
                     const isWide = divisions.length === 5 && idx >= 3;
                     const art = divisionArtwork(cat.slug, cat.name);
@@ -515,7 +515,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                       </article>
                     );
                   })}
-                </div>
+                </SectionStagger>
 
                 <div style={{ marginTop: "1.75rem" }}>
                   <Link to="/services" className="button button-outline">
@@ -539,7 +539,10 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                   </div>
                   <p>{sec.description}</p>
                 </div>
-                <div className="ai-explorer-grid">
+                <SectionStagger
+                  selector=".ai-explorer-tab, .ai-explorer-panel"
+                  className="ai-explorer-grid"
+                >
                   <div
                     role="tablist"
                     aria-label="Seven AI Engineering Services"
@@ -626,7 +629,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                       </div>
                     </div>
                   )}
-                </div>
+                </SectionStagger>
               </div>
             </section>
           );
@@ -634,6 +637,8 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
 
         if (sec.type === "featured-services") {
           if (snapshot.featuredServices.length === 0) return null;
+          const items = snapshot.featuredServices.slice(0, sec.displayLimit || 6);
+          const isSingle = items.length === 1;
           return (
             <section key={sec.id} className="enterprise-section" style={{ background: bg }}>
               <div className="container">
@@ -644,8 +649,11 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                   </div>
                   <p>{sec.description}</p>
                 </div>
-                <div className="service-card-grid">
-                  {snapshot.featuredServices.slice(0, sec.displayLimit || 6).map((svc) => (
+                <SectionStagger
+                  selector=".division-card"
+                  className={`service-card-grid${isSingle ? " service-card-grid-single" : ""}`}
+                >
+                  {items.map((svc) => (
                     <article key={svc.id} className="division-card">
                       {svc.image && (
                         <div className="division-card-media">
@@ -670,7 +678,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                       </div>
                     </article>
                   ))}
-                </div>
+                </SectionStagger>
               </div>
             </section>
           );
@@ -687,7 +695,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                   </div>
                   <p>{sec.description}</p>
                 </div>
-                <div className="process-grid">
+                <SectionStagger selector=".challenge-tile" className="process-grid">
                   {CHALLENGES.map((c) => (
                     <Link key={c.title} to={c.to} className="challenge-tile">
                       <img
@@ -701,7 +709,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                       <p>{c.detail}</p>
                     </Link>
                   ))}
-                </div>
+                </SectionStagger>
               </div>
             </section>
           );
@@ -740,7 +748,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                   </div>
                   <p>{sec.description}</p>
                 </div>
-                <div className="process-grid">
+                <SectionStagger selector=".process-card-premium" className="process-grid">
                   {PROCESS_STEPS.map((st) => (
                     <article key={st.step} className="process-card-premium">
                       <img
@@ -755,7 +763,7 @@ export function EnterpriseHome({ snapshot }: { snapshot: PublicHomepageSnapshotD
                       <p>{st.detail}</p>
                     </article>
                   ))}
-                </div>
+                </SectionStagger>
               </div>
             </section>
           );

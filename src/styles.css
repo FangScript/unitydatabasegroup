@@ -7141,6 +7141,52 @@ h4.builder-heading {
   flex: 1;
 }
 
+.division-card-body .case-tag {
+  align-self: flex-start;
+  width: fit-content;
+}
+
+.service-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1.5rem;
+}
+
+.service-card-grid > .division-card {
+  grid-column: auto;
+}
+
+.service-card-grid-single {
+  grid-template-columns: minmax(0, 780px);
+}
+
+.service-card-grid-single > .division-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.75rem;
+}
+
+.service-card-grid-single .division-card-media {
+  flex: 0 0 240px;
+  min-height: 200px;
+}
+
+.service-card-grid-single .division-card-media img {
+  width: 190px;
+  height: 190px;
+}
+
+@media (max-width: 768px) {
+  .service-card-grid-single > .division-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .service-card-grid-single .division-card-media {
+    flex: none;
+  }
+}
+
 .division-card-body h3 {
   margin: 0;
   font-size: 1.2rem;
