@@ -10,9 +10,11 @@
   4. On `cms-update` SSE events (emitted **only after** PostgreSQL transaction commit), `PublicShell` invokes `router.invalidate()` so open anonymous tabs pick up published updates immediately.
 
 ## Editorial Lifecycle
+
 `Edit → Save Draft (cms:write, expectedVersion) → Preview Draft → Confirm Publish (cms:publish, transaction + revision + audit log) → Commit → emitCmsUpdate("content.published") → SSR + Client Invalidation`
 
 Restoring a revision (`restoreNavigationRevisionFn` / `restoreFooterRevisionFn` / `restoreHomepageRevisionFn`) always creates a **new Draft** and never auto-publishes.
 
 ## Multi-Instance Note
+
 SSE (`cms-events.server.ts`) is in-process. Multi-replica deployments require a shared pub/sub fan-out (e.g., PostgreSQL `LISTEN/NOTIFY` or Redis) for cross-instance real-time invalidation; fresh requests and hard refreshes already read the authoritative PostgreSQL published snapshot directly.

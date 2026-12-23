@@ -143,7 +143,9 @@ export function HomepageVisualBuilder({ pageId }: { pageId: string }) {
         if (typeof parsed.showRightPanel === "boolean") setShowRightPanel(parsed.showRightPanel);
         if (typeof parsed.fitMode === "boolean") setFitMode(parsed.fitMode);
       }
-    } catch {}
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
   }, []);
 
   useEffect(() => {
@@ -152,7 +154,9 @@ export function HomepageVisualBuilder({ pageId }: { pageId: string }) {
         "unity_builder_prefs",
         JSON.stringify({ showLeftPanel, showRightPanel, fitMode }),
       );
-    } catch {}
+    } catch {
+      // Ignore storage access errors in restricted browsers.
+    }
   }, [showLeftPanel, showRightPanel, fitMode]);
 
   useEffect(() => {
