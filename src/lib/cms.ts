@@ -1566,6 +1566,19 @@ export const publishBuilderPageFn = createServerFn({ method: "POST" })
     }
     const { listBuilderRevisions, publishPageDocument } =
       await import("../db/repositories/builder.repository");
+    const { getDb } = await import("../db/client.server");
+    const { pages } = await import("../db/schema");
+    const { eq } = await import("drizzle-orm");
+    const [targetPage] = await getDb()
+      .select({ slug: pages.slug })
+      .from(pages)
+      .where(eq(pages.id, data.pageId))
+      .limit(1);
+    if (targetPage?.slug === "/") {
+      throw new Error(
+        "The live homepage (/) is owned and published by Homepage Manager (/admin/website/homepage). Legacy builder content is preserved read-only.",
+      );
+    }
     const updated = await publishPageDocument({
       pageId: data.pageId,
       ...(data.tree ? { tree: data.tree } : {}),

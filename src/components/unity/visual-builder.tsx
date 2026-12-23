@@ -1048,8 +1048,20 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
           <button
             type="button"
             className="button"
+            disabled={serverState?.page.slug === "/"}
+            title={
+              serverState?.page.slug === "/"
+                ? "Live homepage (/) is published from Homepage Manager (/admin/website/homepage)."
+                : "Publish page to live website"
+            }
             style={{ minHeight: "34px", padding: "6px 14px", fontSize: "11px" }}
             onClick={async () => {
+              if (serverState?.page.slug === "/") {
+                toast.error(
+                  "The live homepage (/) is published from Homepage Manager (/admin/website/homepage).",
+                );
+                return;
+              }
               if (doc.children.length === 0) {
                 toast.error("Cannot publish an empty page. Add at least one section first.");
                 return;
