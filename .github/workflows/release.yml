@@ -168,7 +168,7 @@ jobs:
 
       - name: Deploy to Staging VPS (when STAGING_HOST is configured)
         if: ${{ vars.STAGING_HOST != '' }}
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ vars.STAGING_HOST }}
           username: ${{ vars.STAGING_USER }}
@@ -237,7 +237,7 @@ jobs:
 
       - name: Deploy to Production VPS with Pre-Backup & Safe Rollback
         if: ${{ vars.PROD_HOST != '' && vars.PROD_USER != '' && vars.ALLOW_PRODUCTION_DEPLOY == 'true' }}
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.2.5
         with:
           host: ${{ vars.PROD_HOST }}
           username: ${{ vars.PROD_USER }}
