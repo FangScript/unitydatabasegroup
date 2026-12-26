@@ -246,3 +246,111 @@ export function findMediaReferences(
   if (!target) return [];
   return references.filter((r) => (r.url ?? "").trim() === target).map((r) => r.location);
 }
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.byteLength; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export type PreparedMediaUpload = {
+  filename: string;
+  mimeType: string;
+  base64Data: string;
+  webpBase64Data?: string | undefined;
+  mobileWebpBase64Data?: string | undefined;
+  width?: number | undefined;
+  height?: number | undefined;
+  mobileWidth?: number | undefined;
+  mobileHeight?: number | undefined;
+};
+
+const RASTER_CANVAS_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
+async function canvasToWebpBytes(
+  img: HTMLImageElement,
+  targetW: number,
+  targetH: number,
+  quality: number,
+): Promise<Uint8Array | null> {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(targetW));
+  canvas.height = Math.max(1, Math.round(targetH));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob((b) => resolve(b), "image/webp", quality),
+  );
+  if (!blob || blob.type !== "image/webp") return null;
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/**
+ * Client-side `<canvas>` WebP + 640px mobile variant generator for raster uploads.
+ * Avoids any native server dependency (e.g. sharp) and falls back cleanly in non-DOM runtimes.
+ */
+export async function generateResponsiveWebpVariants(file: File): Promise<PreparedMediaUpload> {
+  const buffer = await file.arrayBuffer();
+  const base64Data = bytesToBase64(new Uint8Array(buffer));
+  const mimeType = file.type || "application/octet-stream";
+
+  if (
+    typeof window === "undefined" ||
+    typeof document === "undefined" ||
+    typeof URL === "undefined" ||
+    typeof URL.createObjectURL !== "function" ||
+    !RASTER_CANVAS_MIMES.has(mimeType)
+  ) {
+    return { filename: file.name, mimeType, base64Data };
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("Image decode failed"));
+      el.src = objectUrl;
+    });
+
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (!width || !height) {
+      return { filename: file.name, mimeType, base64Data };
+    }
+
+    const mobileWidth = Math.min(640, width);
+    const mobileHeight = Math.max(1, Math.round((height * mobileWidth) / width));
+
+    const [webpBytes, mobileBytes] = await Promise.all([
+      mimeType === "image/webp"
+        ? Promise.resolve(null)
+        : canvasToWebpBytes(img, width, height, 0.85),
+      canvasToWebpBytes(img, mobileWidth, mobileHeight, 0.82),
+    ]);
+
+    return {
+      filename: file.name,
+      mimeType,
+      base64Data,
+      width,
+      height,
+      ...(webpBytes ? { webpBase64Data: bytesToBase64(webpBytes) } : {}),
+      ...(mobileBytes
+        ? {
+            mobileWebpBase64Data: bytesToBase64(mobileBytes),
+            mobileWidth,
+            mobileHeight,
+          }
+        : {}),
+    };
+  } catch {
+    return { filename: file.name, mimeType, base64Data };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}

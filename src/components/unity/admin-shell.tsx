@@ -92,6 +92,9 @@ export function AdminShell() {
   const [search, setSearch] = useState("");
   const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>({});
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+  const notifWrapRef = useRef<HTMLDivElement>(null);
+  const profileWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -119,14 +122,36 @@ export function AdminShell() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === "Escape" && document.activeElement === searchRef.current) {
+      } else if (e.key === "Escape") {
+        if (document.activeElement === searchRef.current || search) {
+          setSearch("");
+          searchRef.current?.blur();
+        }
+        setMobile(false);
+        setNotifications(false);
+        setProfile(false);
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node | null;
+      if (!target) return;
+      if (notifWrapRef.current && !notifWrapRef.current.contains(target)) {
+        setNotifications(false);
+      }
+      if (profileWrapRef.current && !profileWrapRef.current.contains(target)) {
+        setProfile(false);
+      }
+      if (searchWrapRef.current && !searchWrapRef.current.contains(target)) {
         setSearch("");
-        searchRef.current?.blur();
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [search]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
@@ -358,13 +383,15 @@ export function AdminShell() {
             {collapsed ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
           </button>
           <button
+            type="button"
             className="icon-button mobile-sidebar-toggle"
-            aria-label="Open sidebar"
+            aria-label={mobile ? "Close sidebar" : "Open sidebar"}
+            aria-expanded={mobile}
             onClick={() => setMobile(!mobile)}
           >
             <PanelLeftOpen size={20} />
           </button>
-          <div className="admin-global-search">
+          <div className="admin-global-search" ref={searchWrapRef}>
             <Search size={15} />
             <input
               ref={searchRef}
@@ -401,11 +428,17 @@ export function AdminShell() {
             )}
           </div>
           <div className="topbar-actions">
-            <div className="notification-wrap">
+            <div className="notification-wrap" ref={notifWrapRef}>
               <button
+                type="button"
                 className="icon-button notification-button"
                 aria-label="View notifications"
-                onClick={() => setNotifications(!notifications)}
+                aria-expanded={notifications}
+                aria-haspopup="true"
+                onClick={() => {
+                  setNotifications((v) => !v);
+                  setProfile(false);
+                }}
               >
                 <Bell size={19} />
                 {unreadCount > 0 && <i />}
@@ -483,11 +516,17 @@ export function AdminShell() {
                 </div>
               )}
             </div>
-            <div className="profile-wrap">
+            <div className="profile-wrap" ref={profileWrapRef}>
               <button
+                type="button"
                 className="admin-profile"
-                onClick={() => setProfile(!profile)}
+                onClick={() => {
+                  setProfile((v) => !v);
+                  setNotifications(false);
+                }}
                 aria-label="Admin account menu"
+                aria-expanded={profile}
+                aria-haspopup="true"
               >
                 <span
                   aria-hidden="true"

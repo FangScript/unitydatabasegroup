@@ -58,6 +58,8 @@ import {
   saveRedirectFn,
   testRagQueryFn,
 } from "@/lib/cms";
+import { safeDeleteMediaAssetFn, scanMediaUsageFn } from "@/lib/media-admin";
+import { MEDIA_FOLDERS } from "@/lib/media-library";
 import { RichTextEditor } from "./rich-text-editor";
 import { PageBlockEditor, type PageBlock } from "./page-blocks";
 import { ServiceIcon } from "./shared";
@@ -67,6 +69,7 @@ import { SOCIAL_ICON_OPTIONS, SocialIcon, inferSocialIcon } from "./social-icons
 import { CertificateCard } from "./certificate-card";
 import { GlobalFooterEditor, GlobalNavigationEditor } from "./site-structure-editors";
 import { CrmWorkspace } from "./crm-workspace";
+import type { AdminSectionTab } from "@/routes/admin.$section";
 const singular: Record<Collection, string> = {
   pages: "Page",
   services: "Service",
@@ -106,6 +109,8 @@ export function ManagerPage({
   category,
   action,
   tab,
+  opportunityId,
+  clientId,
   update,
 }: {
   section: string;
@@ -113,7 +118,9 @@ export function ManagerPage({
   status: string;
   category: string;
   action?: string | undefined;
-  tab?: "pages" | "navigation" | "footer" | undefined;
+  tab?: AdminSectionTab | undefined;
+  opportunityId?: string | undefined;
+  clientId?: string | undefined;
   update: (q: string, status: string, category: string, action?: string) => void;
 }) {
   const isCollection = (v: string): v is Collection =>
@@ -209,6 +216,9 @@ export function ManagerPage({
         <GlobalFooterEditor embedded />
       ) : section === "leads" ? (
         <CrmWorkspace
+          initialTab={tab}
+          initialOpportunityId={opportunityId}
+          initialClientId={clientId}
           inboxSlot={
             <CollectionManager
               key={section}
@@ -272,18 +282,49 @@ function CollectionManager({
   action?: string | undefined;
   update: (q: string, status: string, category: string, action?: string) => void;
 }) {
-  const { collections, save, remove, uploadMedia } = useDemo();
+  const { collections, save, remove, uploadMedia, replaceMedia, refreshCmsState } = useDemo();
   const rows = collections[collection];
   const [editing, setEditing] = useState<DemoRecord | null>(null);
   const [preview, setPreview] = useState<DemoRecord | null>(null);
   const [deleting, setDeleting] = useState<DemoRecord | null>(null);
+  const [deleteRefs, setDeleteRefs] = useState<
+    Array<{ table: string; recordId: string; label: string; field: string }>
+  >([]);
+  const [loadingDeleteRefs, setLoadingDeleteRefs] = useState(false);
+  const [unlinkBeforeDelete, setUnlinkBeforeDelete] = useState(false);
+  const [replacingTarget, setReplacingTarget] = useState<DemoRecord | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [sortOrder, setSortOrder] = useState<"default" | "asc" | "desc">("default");
   const fileRef = useRef<HTMLInputElement>(null);
+  const replaceFileRef = useRef<HTMLInputElement>(null);
   const title = adminItems.find((i) => i.section === collection)?.title ?? collection;
   useEffect(() => {
     if (action === "new") setNewOpen(true);
   }, [action]);
+  useEffect(() => {
+    if (!deleting || collection !== "media") {
+      setDeleteRefs([]);
+      setLoadingDeleteRefs(false);
+      setUnlinkBeforeDelete(false);
+      return;
+    }
+    let active = true;
+    setLoadingDeleteRefs(true);
+    setUnlinkBeforeDelete(false);
+    scanMediaUsageFn({ data: { id: deleting.id, url: deleting.image } })
+      .then((res) => {
+        if (active) setDeleteRefs(res.references);
+      })
+      .catch(() => {
+        if (active) setDeleteRefs([]);
+      })
+      .finally(() => {
+        if (active) setLoadingDeleteRefs(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [deleting, collection]);
   const tabs =
     collection === "leads"
       ? ["All", "New", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"]
@@ -439,24 +480,48 @@ function CollectionManager({
         </div>
       </div>
       {collection === "media" && (
-        <input
-          ref={fileRef}
-          className="hidden-file-input"
-          type="file"
-          aria-label="Upload media file"
-          accept="image/*,video/*,.pdf"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            if (file.size > 10 * 1024 * 1024) {
-              toast.error("Please use a file smaller than 10 MB.");
-              return;
-            }
-            const ok = await uploadMedia(file);
-            if (ok) toast.success("Media uploaded to server storage");
-          }}
-        />
+        <>
+          <input
+            ref={fileRef}
+            className="hidden-file-input"
+            type="file"
+            aria-label="Upload media file"
+            accept="image/*,video/*,.pdf"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              if (file.size > 10 * 1024 * 1024) {
+                toast.error("Please use a file smaller than 10 MB.");
+                return;
+              }
+              const ok = await uploadMedia(file);
+              if (ok) toast.success("Media uploaded with responsive WebP variants");
+            }}
+          />
+          <input
+            ref={replaceFileRef}
+            className="hidden-file-input"
+            type="file"
+            aria-label="Replace media file in place"
+            accept="image/*,video/*,.pdf"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              const target = replacingTarget;
+              setReplacingTarget(null);
+              e.target.value = "";
+              if (!file || !target) return;
+              if (file.size > 10 * 1024 * 1024) {
+                toast.error("Please use a file smaller than 10 MB.");
+                return;
+              }
+              const url = await replaceMedia(target.id, file);
+              if (url) {
+                toast.success(`Replaced "${target.title}" in place (URL preserved: ${url})`);
+              }
+            }}
+          />
+        </>
       )}
       {["services", "testimonials", "partners", "media"].includes(collection) ? (
         <div className={`manager-card-grid ${collection}`}>
@@ -526,6 +591,7 @@ function CollectionManager({
               ) : collection === "media" ? (
                 <p>
                   {item.category} · {item.role || "Server storage"}
+                  {item.mediaVariants ? " · WebP + 640w" : ""}
                 </p>
               ) : null}
               <div className="card-manager-actions">
@@ -546,6 +612,20 @@ function CollectionManager({
                   <i />
                 </button>
                 <div>
+                  {collection === "media" && item.image.startsWith("/api/media/") && (
+                    <button
+                      type="button"
+                      className="table-action"
+                      title="Replace file in place (preserves ID & URL)"
+                      aria-label={`Replace file for ${item.title}`}
+                      onClick={() => {
+                        setReplacingTarget(item);
+                        replaceFileRef.current?.click();
+                      }}
+                    >
+                      <Upload size={14} />
+                    </button>
+                  )}
                   <button
                     className="table-action"
                     aria-label={`Edit ${item.title}`}
@@ -797,40 +877,100 @@ function CollectionManager({
             <Dialog.Title>Delete {singular[collection]}?</Dialog.Title>
             <Dialog.Description>
               Remove “{deleting?.title}” from the database? This action cannot be undone.
+              {collection === "media" && loadingDeleteRefs && " Scanning references across CMS..."}
               {collection === "media" &&
-                deleting &&
-                (() => {
-                  const refs = (
-                    ["pages", "services", "case-studies", "blog-posts", "testimonials"] as const
-                  ).reduce(
-                    (acc, col) =>
-                      acc +
-                      collections[col].filter(
-                        (r) => r.image === deleting.image || r.image === deleting.id,
-                      ).length,
-                    0,
-                  );
-                  return refs > 0
-                    ? ` Warning: ${refs} content record(s) currently reference this media asset.`
-                    : "";
-                })()}
+                !loadingDeleteRefs &&
+                deleteRefs.length > 0 &&
+                ` Warning: ${deleteRefs.length} reference(s) currently use this media asset.`}
             </Dialog.Description>
+            {collection === "media" && deleteRefs.length > 0 && (
+              <div
+                style={{
+                  margin: "0.75rem 0",
+                  padding: "0.75rem",
+                  borderRadius: "8px",
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  fontSize: "0.8rem",
+                  display: "grid",
+                  gap: "0.45rem",
+                }}
+              >
+                <strong style={{ color: "#991b1b" }}>
+                  Active Media References ({deleteRefs.length})
+                </strong>
+                <ul
+                  style={{
+                    margin: 0,
+                    paddingLeft: "1.1rem",
+                    maxHeight: "130px",
+                    overflowY: "auto",
+                  }}
+                >
+                  {deleteRefs.map((ref, idx) => (
+                    <li key={`${ref.table}-${ref.recordId}-${ref.field}-${idx}`}>
+                      <strong>{ref.label}</strong> ({ref.field})
+                    </li>
+                  ))}
+                </ul>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.45rem",
+                    fontWeight: 600,
+                    color: "#7f1d1d",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={unlinkBeforeDelete}
+                    onChange={(e) => setUnlinkBeforeDelete(e.target.checked)}
+                  />
+                  Unlink all references across pages, services, and builder trees before deleting
+                </label>
+              </div>
+            )}
             <div className="modal-footer">
               <button className="button button-outline" onClick={() => setDeleting(null)}>
                 Cancel
               </button>
               <button
                 className="button danger-button"
+                disabled={
+                  collection === "media" &&
+                  (loadingDeleteRefs || (deleteRefs.length > 0 && !unlinkBeforeDelete))
+                }
                 onClick={async () => {
                   const target = deleting;
-                  setDeleting(null);
-                  if (target) {
-                    const ok = await remove(collection, target.id);
-                    if (ok) toast.success("Item deleted from database");
+                  const unlink = unlinkBeforeDelete;
+                  if (!target) return;
+                  if (collection === "media") {
+                    const res = await safeDeleteMediaAssetFn({
+                      data: { id: target.id, unlinkReferences: unlink },
+                    });
+                    if (res.blocked) {
+                      setDeleteRefs(res.references);
+                      toast.error(
+                        `Cannot delete: ${res.references.length} active reference(s) found.`,
+                      );
+                      return;
+                    }
+                    setDeleting(null);
+                    await refreshCmsState();
+                    toast.success(
+                      unlink && res.references.length > 0
+                        ? `Unlinked ${res.references.length} reference(s) and deleted asset`
+                        : "Media asset deleted from database",
+                    );
+                    return;
                   }
+                  setDeleting(null);
+                  const ok = await remove(collection, target.id);
+                  if (ok) toast.success("Item deleted from database");
                 }}
               >
-                Delete
+                {collection === "media" && deleteRefs.length > 0 ? "Unlink & Delete" : "Delete"}
               </button>
             </div>
           </Dialog.Content>
@@ -853,8 +993,9 @@ function EditorModal({
   onClose: () => void;
   onSave: (item: DemoRecordWithPassword) => void | Promise<void>;
 }) {
-  const { collections, uploadMedia, remove } = useDemo();
+  const { collections, uploadMedia, replaceMedia, refreshCmsState } = useDemo();
   const deviceFileRef = useRef<HTMLInputElement>(null);
+  const replaceModalFileRef = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [draft, setDraft] = useState<DemoRecord>(record("", ""));
   const [password, setPassword] = useState("");
@@ -1103,6 +1244,88 @@ function EditorModal({
                   />
                 </label>
               )}
+              {collection === "media" && (
+                <>
+                  <label>
+                    Media Folder
+                    <select
+                      value={draft.source || "General"}
+                      onChange={(e) => set("source", e.target.value)}
+                    >
+                      <option value="General">General</option>
+                      {MEDIA_FOLDERS.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="span-full">
+                    Alt Text / Accessibility Description
+                    <input
+                      value={draft.content}
+                      onChange={(e) => set("content", e.target.value)}
+                      placeholder="Describe the image for screen readers and SEO"
+                    />
+                  </label>
+                  {item?.id && draft.image.startsWith("/api/media/") && (
+                    <div
+                      className="span-full"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        border: "1px solid var(--border)",
+                        background: "var(--background)",
+                      }}
+                    >
+                      <input
+                        ref={replaceModalFileRef}
+                        type="file"
+                        accept="image/*,video/*,.pdf"
+                        className="hidden-file-input"
+                        aria-label="Replace asset file in place"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          if (file.size > 10 * 1024 * 1024) {
+                            toast.error("Please choose a file smaller than 10 MB.");
+                            return;
+                          }
+                          setUploadingImage(true);
+                          const nextUrl = await replaceMedia(item.id, file, {
+                            title: draft.title,
+                            altText: draft.content,
+                            folder: draft.source,
+                          });
+                          setUploadingImage(false);
+                          if (nextUrl) {
+                            set("image", nextUrl);
+                            set("subtitle", file.name);
+                            toast.success("Media file replaced in place (URL preserved)");
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="button button-outline"
+                        disabled={uploadingImage}
+                        onClick={() => replaceModalFileRef.current?.click()}
+                      >
+                        <Upload size={15} />
+                        {uploadingImage ? "Replacing..." : "Replace File In-Place"}
+                      </button>
+                      <span style={{ fontSize: "12px", opacity: 0.78 }}>
+                        Stable URL: <code>{draft.image}</code>
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
               {collection !== "users" && collection !== "media" && (
                 <label className="span-full">
                   {collection === "knowledge"
@@ -1257,12 +1480,29 @@ function EditorModal({
                           aria-label={`Delete ${m.title} from gallery`}
                           title="Delete from gallery"
                           onClick={async () => {
-                            const ok = await remove("media", m.id);
-                            if (ok) {
-                              if (draft.image === m.image || draft.image === m.id) {
-                                set("image", "");
+                            try {
+                              const res = await safeDeleteMediaAssetFn({
+                                data: { id: m.id, unlinkReferences: false },
+                              });
+                              if (res.blocked) {
+                                toast.error(
+                                  `Cannot delete "${m.title}": referenced in ${res.references.length} place(s). Unlink via Media Library first.`,
+                                );
+                                return;
                               }
-                              toast.success("Image deleted from gallery");
+                              if (res.ok) {
+                                if (draft.image === m.image || draft.image === m.id) {
+                                  set("image", "");
+                                }
+                                await refreshCmsState();
+                                toast.success("Image deleted from gallery");
+                              }
+                            } catch (err) {
+                              toast.error(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Failed to delete media asset.",
+                              );
                             }
                           }}
                         >
@@ -1498,17 +1738,39 @@ function PreviewModal({
               )}
               <small className="demo-note">PostgreSQL record · {item.date}</small>
               {collection === "media" && item.image && (
-                <div style={{ marginTop: "10px" }}>
-                  <button
-                    type="button"
-                    className="button button-outline"
-                    onClick={async () => {
-                      await navigator.clipboard?.writeText(item.image);
-                      toast.success("Copied media URL to clipboard");
-                    }}
-                  >
-                    Copy Media URL
-                  </button>
+                <div style={{ marginTop: "10px", display: "grid", gap: "8px" }}>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="button button-outline"
+                      onClick={async () => {
+                        await navigator.clipboard?.writeText(item.image);
+                        toast.success("Copied media URL to clipboard");
+                      }}
+                    >
+                      Copy Media URL
+                    </button>
+                  </div>
+                  {item.mediaVariants && (
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        padding: "8px 10px",
+                        borderRadius: "8px",
+                        background: "var(--background)",
+                        border: "1px solid var(--border)",
+                      }}
+                    >
+                      <strong>Responsive WebP Variants Registered:</strong>
+                      <div>
+                        WebP: <code>{item.mediaVariants.webpUrl}</code>
+                      </div>
+                      <div>
+                        Mobile ({item.mediaVariants.mobileWidth ?? 640}px):{" "}
+                        <code>{item.mediaVariants.mobileUrl}</code>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1524,7 +1786,12 @@ function PreviewModal({
                     Activity &amp; Internal Notes
                   </strong>
                   <form
-                    style={{ display: "flex", gap: "8px", marginBottom: "10px" }}
+                    style={{
+                      display: "flex",
+                      gap: "8px",
+                      flexWrap: "wrap",
+                      marginBottom: "10px",
+                    }}
                     onSubmit={async (e) => {
                       e.preventDefault();
                       if (!note.trim() || savingNote) return;
@@ -1894,7 +2161,7 @@ function SettingsPage() {
                             setSocialLinks(next);
                             setSaved(false);
                           }}
-                          style={{ width: "145px", flexShrink: 0 }}
+                          style={{ flex: "1 1 130px", minWidth: 0 }}
                         >
                           {SOCIAL_ICON_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -1911,7 +2178,7 @@ function SettingsPage() {
                             setSaved(false);
                           }}
                           placeholder="Label (e.g. Instagram)"
-                          style={{ width: "140px", flexShrink: 0 }}
+                          style={{ flex: "1 1 130px", minWidth: 0 }}
                           aria-label="Social platform name"
                         />
                         <input
@@ -1924,7 +2191,7 @@ function SettingsPage() {
                             setSaved(false);
                           }}
                           placeholder="https://..."
-                          style={{ flex: 1, minWidth: "180px" }}
+                          style={{ flex: "2 1 180px", minWidth: 0 }}
                           aria-label="Social account URL"
                         />
                         <button
@@ -2108,7 +2375,7 @@ function RagPlaygroundPanel() {
         </p>
       </div>
       <form
-        style={{ display: "flex", gap: "8px" }}
+        style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}
         onSubmit={async (e) => {
           e.preventDefault();
           if (!query.trim() || testing) return;
@@ -2317,13 +2584,13 @@ function RedirectsPanel() {
           value={fromPath}
           onChange={(e) => setFromPath(e.target.value)}
           placeholder="/old-path"
-          style={{ padding: "8px 10px", fontSize: "12px", minWidth: "160px" }}
+          style={{ padding: "8px 10px", fontSize: "12px", flex: "1 1 140px", minWidth: 0 }}
         />
         <input
           value={toPath}
           onChange={(e) => setToPath(e.target.value)}
           placeholder="/new-path"
-          style={{ padding: "8px 10px", fontSize: "12px", minWidth: "160px", flex: 1 }}
+          style={{ padding: "8px 10px", fontSize: "12px", flex: "1 1 140px", minWidth: 0 }}
         />
         <select
           value={statusCode}

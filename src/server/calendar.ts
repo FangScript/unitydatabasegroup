@@ -57,9 +57,15 @@ export async function calendar(
   }
   let r = await api(url);
   if ((action === "Schedule" && r.status === 404) || (action === "Reschedule" && r.ok)) {
-    const start = new Date(fields["Start UTC"] + "Z"),
-      end = new Date(+start + Number(fields["Minutes"]) * 60000);
-    if (!(start.getTime() > Date.now() && end > start && +end - +start <= 14400000))
+    const rawStart = fields["Start UTC"]!.trim();
+    const start = new Date(/([zZ]|[+-]\d{2}:?\d{2})$/.test(rawStart) ? rawStart : rawStart + "Z");
+    const minutes = Number(fields["Minutes"]);
+    const end = new Date(+start + minutes * 60000);
+    if (
+      Number.isNaN(start.getTime()) ||
+      !Number.isFinite(minutes) ||
+      !(start.getTime() > Date.now() && end > start && +end - +start <= 14400000)
+    )
       throw Error("Choose a future slot of up to four hours");
     const timeMin = start.toISOString(),
       timeMax = end.toISOString();

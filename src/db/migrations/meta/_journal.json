@@ -85,6 +85,13 @@
       "when": 1798062000000,
       "tag": "0011_enterprise_crm",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798187075532,
+      "tag": "0012_proposals_and_crm_extensions",
+      "breakpoints": true
     }
   ]
 }

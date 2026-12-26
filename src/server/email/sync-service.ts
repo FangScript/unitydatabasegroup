@@ -50,8 +50,14 @@ export async function syncSingleMailbox(
     };
   }
 
+  let checkpointUidValidity = "0";
+  let checkpointLastUid = 0;
   try {
     const checkpoint = await getSyncCheckpoint(mailbox.id, "INBOX", db);
+    if (checkpoint) {
+      checkpointUidValidity = checkpoint.uidValidity;
+      checkpointLastUid = checkpoint.lastProcessedUid;
+    }
     const result = await fetchNewImapMessages(
       {
         mailbox,
@@ -147,8 +153,8 @@ export async function syncSingleMailbox(
       {
         accountId: mailbox.id,
         folder: "INBOX",
-        uidValidity: "0",
-        lastProcessedUid: 0,
+        uidValidity: checkpointUidValidity,
+        lastProcessedUid: checkpointLastUid,
         markSuccess: false,
         errorStatus: errorMsg,
       },

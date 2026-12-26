@@ -223,7 +223,17 @@ describe("Mock SMTP Sending, Reply Threading & Database Integration", () => {
         process.env["DATABASE_URL"] = process.env["TEST_DATABASE_URL"];
       }
       const { getDb } = await import("@/db/client.server");
-      const { adminUsers, emailSyncState, emailThreads } = await import("@/db/schema");
+      const {
+        adminUsers,
+        candidates,
+        emailSyncState,
+        emailThreads,
+        hiringCases,
+        hiringEvents,
+        hiringMail,
+        jobApplications,
+        jobPostings,
+      } = await import("@/db/schema");
       const { eq } = await import("drizzle-orm");
       const { syncSingleMailbox } = await import("@/server/email/sync-service");
       const {
@@ -306,17 +316,220 @@ describe("Mock SMTP Sending, Reply Threading & Database Integration", () => {
       const leadRes = await convertEmailThreadToLead(threadId, actorId, db);
       expect(leadRes.created).toBe(true);
 
-      const candRes = await createCandidateFromEmailThread(
-        threadId,
-        "senior-postgres-dba",
-        "Senior PostgreSQL Database Administrator",
-        actorId,
-        db,
-      );
-      expect(candRes.created).toBe(true);
+      const pubJobId = `synth-job-pub-${uid}`;
+      const draftJobId = `synth-job-draft-${uid}`;
+      const [publishedJob] = await db
+        .insert(jobPostings)
+        .values({
+          id: pubJobId,
+          title: `Senior PostgreSQL DBA ${uid}`,
+          subtitle: "Full-time synthetic test vacancy",
+          category: "Engineering",
+          status: "Published",
+          content: "Isolated integration test vacancy.",
+          image: "",
+          displayDate: "Dec 2026",
+          roleType: "Full-time",
+          location: "Remote",
+        })
+        .returning({ id: jobPostings.id, title: jobPostings.title });
+      const [draftJob] = await db
+        .insert(jobPostings)
+        .values({
+          id: draftJobId,
+          title: `Unpublished Draft Vacancy ${uid}`,
+          subtitle: "Draft synthetic test vacancy",
+          category: "Engineering",
+          status: "Draft",
+          content: "Isolated unpublished test vacancy.",
+          image: "",
+          displayDate: "Dec 2026",
+          roleType: "Full-time",
+          location: "Remote",
+        })
+        .returning({ id: jobPostings.id, title: jobPostings.title });
+      expect(publishedJob?.id).toBe(pubJobId);
+      expect(draftJob?.id).toBe(draftJobId);
 
-      // Clean up test thread
-      await db.delete(emailThreads).where(eq(emailThreads.id, threadId));
+      const expectRejectionMatching = async (promise: Promise<unknown>, pattern: RegExp) => {
+        let caught: unknown;
+        try {
+          await promise;
+        } catch (err) {
+          caught = err;
+        }
+        expect(caught).toBeDefined();
+        const messages: string[] = [];
+        let cursor: unknown = caught;
+        for (let depth = 0; depth < 5 && cursor && typeof cursor === "object"; depth++) {
+          const rec = cursor as { message?: unknown; cause?: unknown };
+          if (typeof rec.message === "string") {
+            messages.push(rec.message);
+          }
+          cursor = rec.cause;
+        }
+        expect(
+          messages.some((msg) => pattern.test(msg)),
+          `Expected error or cause matching ${pattern}, got: ${messages.join(" | ")}`,
+        ).toBe(true);
+      };
+
+      try {
+        // Invalid/nonexistent vacancy must be rejected by unity_intake() trigger
+        await expectRejectionMatching(
+          createCandidateFromEmailThread(
+            threadId,
+            `missing-job-${uid}`,
+            "Missing Vacancy",
+            actorId,
+            db,
+          ),
+          /Select a published job/,
+        );
+
+        // Unpublished (Draft) vacancy must be rejected by unity_intake() trigger
+        await expectRejectionMatching(
+          createCandidateFromEmailThread(threadId, draftJob!.id, draftJob!.title, actorId, db),
+          /Select a published job/,
+        );
+
+        // Published persisted vacancy must succeed
+        const candRes = await createCandidateFromEmailThread(
+          threadId,
+          publishedJob!.id,
+          publishedJob!.title,
+          actorId,
+          db,
+        );
+        expect(candRes.created).toBe(true);
+      } finally {
+        // Clean up synthetic test records safely in FK order (never disabling triggers)
+        const apps = await db
+          .select({ id: jobApplications.id })
+          .from(jobApplications)
+          .where(eq(jobApplications.jobId, pubJobId));
+        for (const a of apps) {
+          await db.delete(hiringEvents).where(eq(hiringEvents.application, a.id));
+          await db.delete(hiringMail).where(eq(hiringMail.application, a.id));
+          await db.delete(hiringCases).where(eq(hiringCases.application, a.id));
+          await db.delete(jobApplications).where(eq(jobApplications.id, a.id));
+        }
+        await db.delete(candidates).where(eq(candidates.email, `bob-${uid}@example.com`));
+        await db.delete(jobPostings).where(eq(jobPostings.id, pubJobId));
+        await db.delete(jobPostings).where(eq(jobPostings.id, draftJobId));
+        await db.delete(emailThreads).where(eq(emailThreads.id, threadId));
+      }
+    },
+  );
+
+  it.skipIf(!HAS_TEST_DB)(
+    "handles concurrent ensureDefaultEmailAccounts and getEmailAccounts without 23505 unique constraint errors",
+    async () => {
+      if (!process.env["DATABASE_URL"] && process.env["TEST_DATABASE_URL"]) {
+        process.env["DATABASE_URL"] = process.env["TEST_DATABASE_URL"];
+      }
+      const { getDb } = await import("@/db/client.server");
+      const { emailAccounts, emailMessages, emailSyncState, emailThreads } =
+        await import("@/db/schema");
+      const { eq, inArray, or, sql } = await import("drizzle-orm");
+      const { ensureDefaultEmailAccounts, getEmailAccounts } =
+        await import("@/server/email/email-repository");
+
+      const db = getDb();
+      const cfg = getEmailServerConfig();
+      const defaultIds = [cfg.mailboxes.info.id, cfg.mailboxes.career.id];
+      const defaultAddresses = [cfg.mailboxes.info.address, cfg.mailboxes.career.address];
+
+      const matchingAccounts = await db
+        .select({ id: emailAccounts.id })
+        .from(emailAccounts)
+        .where(
+          or(
+            inArray(emailAccounts.id, defaultIds),
+            inArray(emailAccounts.emailAddress, defaultAddresses),
+          ),
+        );
+      const matchingIds = matchingAccounts.map((a) => a.id);
+
+      const [{ count: threadCount }] =
+        matchingIds.length > 0
+          ? await db
+              .select({ count: sql<number>`count(*)::int` })
+              .from(emailThreads)
+              .where(inArray(emailThreads.accountId, matchingIds))
+          : [{ count: 0 }];
+      const [{ count: msgCount }] =
+        matchingIds.length > 0
+          ? await db
+              .select({ count: sql<number>`count(*)::int` })
+              .from(emailMessages)
+              .where(inArray(emailMessages.accountId, matchingIds))
+          : [{ count: 0 }];
+
+      if (threadCount === 0 && msgCount === 0) {
+        const savedSyncStates =
+          matchingIds.length > 0
+            ? await db
+                .select()
+                .from(emailSyncState)
+                .where(inArray(emailSyncState.accountId, matchingIds))
+            : [];
+
+        try {
+          if (matchingIds.length > 0) {
+            await db.delete(emailAccounts).where(inArray(emailAccounts.id, matchingIds));
+          }
+
+          const [, , , accounts] = await Promise.all([
+            ensureDefaultEmailAccounts(db),
+            ensureDefaultEmailAccounts(db),
+            ensureDefaultEmailAccounts(db),
+            getEmailAccounts(db),
+          ]);
+
+          expect(accounts.some((a) => a.id === cfg.mailboxes.info.id)).toBe(true);
+          expect(accounts.some((a) => a.id === cfg.mailboxes.career.id)).toBe(true);
+
+          // Also verify no 23505 when an existing row holds the same email_address under another id
+          const legacyId = "legacy-mailbox-info-conflict-test";
+          await db.delete(emailAccounts).where(eq(emailAccounts.id, cfg.mailboxes.info.id));
+          await db.insert(emailAccounts).values({
+            id: legacyId,
+            emailAddress: cfg.mailboxes.info.address,
+            displayName: "Legacy Info Mailbox",
+            provider: cfg.provider,
+            accountType: "business",
+            status: "Configured",
+          });
+
+          const [, , legacyAccounts] = await Promise.all([
+            ensureDefaultEmailAccounts(db),
+            ensureDefaultEmailAccounts(db),
+            getEmailAccounts(db),
+          ]);
+          expect(legacyAccounts.some((a) => a.emailAddress === cfg.mailboxes.info.address)).toBe(
+            true,
+          );
+          expect(legacyAccounts.some((a) => a.id === cfg.mailboxes.career.id)).toBe(true);
+        } finally {
+          await db
+            .delete(emailAccounts)
+            .where(eq(emailAccounts.id, "legacy-mailbox-info-conflict-test"));
+          await ensureDefaultEmailAccounts(db);
+          for (const row of savedSyncStates) {
+            await db.insert(emailSyncState).values(row).onConflictDoNothing();
+          }
+        }
+      } else {
+        const [, , , accounts] = await Promise.all([
+          ensureDefaultEmailAccounts(db),
+          ensureDefaultEmailAccounts(db),
+          ensureDefaultEmailAccounts(db),
+          getEmailAccounts(db),
+        ]);
+        expect(accounts.some((a) => a.emailAddress === cfg.mailboxes.info.address)).toBe(true);
+        expect(accounts.some((a) => a.emailAddress === cfg.mailboxes.career.address)).toBe(true);
+      }
     },
   );
 });

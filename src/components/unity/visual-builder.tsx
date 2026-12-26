@@ -12,7 +12,7 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Link } from "@tanstack/react-router";
+import { Link, useBlocker } from "@tanstack/react-router";
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -107,7 +107,8 @@ import type {
 import { BuilderContentInspector, BuilderLayersPanel } from "./builder-inspector";
 import { PageTreeRenderer, type ReusableBlockMap } from "./builder-renderer";
 import { useDemo } from "./demo-context";
-import { BuilderScopeSelector, type BuilderScope } from "./builder-chrome";
+import { BuilderConflictDialog, BuilderScopeSelector, type BuilderScope } from "./builder-chrome";
+import { MediaPicker } from "./media-picker";
 import { GlobalFooterEditor, GlobalNavigationEditor } from "./site-structure-editors";
 
 type BuilderState = Awaited<ReturnType<typeof getBuilderPageStateFn>>;
@@ -264,6 +265,7 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
   const [search, setSearch] = useState("");
   const [draftVersion, setDraftVersion] = useState(1);
   const [saveStatus, setSaveStatus] = useState<"saved" | "unsaved" | "saving" | "error">("saved");
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const [seoOpen, setSeoOpen] = useState(false);
   const [tplName, setTplName] = useState("");
   const [blockName, setBlockName] = useState("");
@@ -291,6 +293,7 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
       setDoc(res.draftTree);
       setDraftVersion(res.draftVersion);
       setSaveStatus("saved");
+      setConflictMessage(null);
       setSeoForm({
         title: res.page.title,
         slug: res.page.slug,
@@ -308,6 +311,29 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
   useEffect(() => {
     void load();
   }, [pageId]);
+
+  const hasUnsavedChanges = saveStatus === "unsaved" || headerDirty || footerDirty;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !hasUnsavedChanges) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  useBlocker({
+    shouldBlockFn: () => {
+      if (!hasUnsavedChanges) return false;
+      if (typeof window === "undefined") return false;
+      return !window.confirm(
+        "You have unsaved changes in the Visual Builder. Leave this page and discard unsaved edits?",
+      );
+    },
+    enableBeforeUnload: false,
+  });
 
   useEffect(() => {
     const stageEl = stageRef.current;
@@ -401,6 +427,7 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
 
   const saveDraft = async (createRevision = false, revisionLabel?: string) => {
     setSaveStatus("saving");
+    setConflictMessage(null);
     try {
       const res = await saveBuilderDraftFn({
         data: {
@@ -418,8 +445,12 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
       setSaveStatus("saved");
       if (createRevision) toast.success("Draft & revision snapshot saved");
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to save draft";
       setSaveStatus("error");
-      toast.error(err instanceof Error ? err.message : "Failed to save draft");
+      if (/conflict|version|stale/i.test(msg)) {
+        setConflictMessage(msg);
+      }
+      toast.error(msg);
     }
   };
 
@@ -641,6 +672,13 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
         setSelectedIds([]);
         return;
       }
+      if (mod && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (editScope === "page") {
+          void saveDraft(false);
+        }
+        return;
+      }
       if (mod && e.key.toLowerCase() === "g") {
         e.preventDefault();
         if (e.shiftKey) handleUngroup();
@@ -660,6 +698,11 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
         return;
       }
       if (mod && e.key.toLowerCase() === "a") {
@@ -707,12 +750,6 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
         const res = duplicateNodes(doc, selectedIds);
         applyDoc(res.doc);
         setSelectedIds(res.newIds);
-        return;
-      }
-      if (mod && e.key.toLowerCase() === "g") {
-        e.preventDefault();
-        if (e.shiftKey) handleUngroup();
-        else handleGroup();
         return;
       }
       if ((e.key === "Delete" || e.key === "Backspace") && selectedIds.length > 0) {
@@ -940,12 +977,22 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
           <BuilderScopeSelector
             scope={editScope}
             onChange={(next) => {
+              if (next === editScope) return;
+              const currentDirty =
+                (editScope === "page" && saveStatus === "unsaved") ||
+                (editScope === "header" && headerDirty) ||
+                (editScope === "footer" && footerDirty);
+              if (currentDirty) {
+                toast.info(
+                  `Unsaved edits in ${editScope === "page" ? "Page Content" : editScope === "header" ? "Global Header" : "Global Footer"} are preserved while switching scopes.`,
+                );
+              }
               setEditScope(next);
               if (next === "header") setVisitedScopes((p) => ({ ...p, header: true }));
               if (next === "footer") setVisitedScopes((p) => ({ ...p, footer: true }));
             }}
             dirtyScopes={{
-              page: saveStatus === "saving",
+              page: saveStatus === "unsaved",
               header: headerDirty,
               footer: footerDirty,
             }}
@@ -1104,7 +1151,11 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
                 setSaveStatus("saved");
                 toast.success("Page published to live website!");
               } catch (err) {
-                toast.error(err instanceof Error ? err.message : "Publish failed");
+                const msg = err instanceof Error ? err.message : "Publish failed";
+                if (/conflict|version|stale/i.test(msg)) {
+                  setConflictMessage(msg);
+                }
+                toast.error(msg);
               }
             }}
           >
@@ -1112,6 +1163,10 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
           </button>
         </div>
       </header>
+
+      {conflictMessage && (
+        <BuilderConflictDialog message={conflictMessage} onReload={() => void load()} />
+      )}
 
       {serverState?.page.slug === "/" && (
         <div
@@ -2456,6 +2511,53 @@ export function VisualBuilderStudio({ pageId }: { pageId: string }) {
         </DndContext>
       </div>
 
+      {/* CONFLICT RECOVERY MODAL */}
+      <Dialog.Root
+        open={Boolean(conflictMessage)}
+        onOpenChange={(open) => {
+          if (!open) setConflictMessage(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="modal-overlay" />
+          <Dialog.Content className="modal-content confirm-modal">
+            <div className="modal-heading">
+              <div>
+                <Dialog.Title>Version Conflict Detected</Dialog.Title>
+                <Dialog.Description>
+                  Another editor saved a newer draft version while you were editing.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close className="icon-button" aria-label="Dismiss conflict modal">
+                <X size={18} />
+              </Dialog.Close>
+            </div>
+            <p style={{ fontSize: "0.9rem", color: "#991b1b", margin: "0.5rem 0 1rem" }}>
+              {conflictMessage}
+            </p>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => setConflictMessage(null)}
+              >
+                Keep Editing Local Draft
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  setConflictMessage(null);
+                  void load();
+                }}
+              >
+                Reload Latest Draft
+              </button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
       {/* PAGE & SEO SETTINGS DIALOG */}
       <Dialog.Root open={seoOpen} onOpenChange={setSeoOpen}>
         <Dialog.Portal>
@@ -2687,6 +2789,29 @@ function StyleInspector({
           onChange={(e) => onChange({ fontSize: e.target.value })}
         />
       </label>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px" }}>
+        <label>
+          Font Weight
+          <select
+            value={style.fontWeight ?? ""}
+            onChange={(e) => onChange({ fontWeight: e.target.value })}
+          >
+            <option value="">Default</option>
+            <option value="400">400 Regular</option>
+            <option value="500">500 Medium</option>
+            <option value="600">600 Semibold</option>
+            <option value="700">700 Bold</option>
+          </select>
+        </label>
+        <label>
+          Line Height
+          <input
+            placeholder="e.g. 1.5"
+            value={style.lineHeight ?? ""}
+            onChange={(e) => onChange({ lineHeight: e.target.value })}
+          />
+        </label>
+      </div>
       <label>
         Text Align
         <select
@@ -2715,6 +2840,19 @@ function StyleInspector({
           onChange={(e) => onChange({ backgroundColor: e.target.value })}
         />
       </label>
+      <label>
+        Background Gradient
+        <input
+          placeholder="e.g. linear-gradient(135deg, #f5efff, #faf6f0)"
+          value={style.backgroundGradient ?? ""}
+          onChange={(e) => onChange({ backgroundGradient: e.target.value })}
+        />
+      </label>
+      <MediaPicker
+        label="Background Image"
+        value={style.backgroundImage ?? ""}
+        onChange={(url) => onChange({ backgroundImage: url })}
+      />
       <label>
         Border Radius
         <input

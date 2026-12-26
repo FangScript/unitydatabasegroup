@@ -38,12 +38,42 @@ export const CONTRACT_STATUSES: ContractStatus[] = [
   "Superseded",
 ];
 
+export type ContractPartyRole =
+  "Client" | "Company" | "Contractor" | "Candidate" | "Representative" | "Witness";
+
+export const CONTRACT_PARTY_ROLES: ContractPartyRole[] = [
+  "Client",
+  "Company",
+  "Contractor",
+  "Candidate",
+  "Representative",
+  "Witness",
+];
+
+export type VerificationMethod = "email_otp" | "email" | "sms_otp" | "access_code";
+
+export const VERIFICATION_METHODS: VerificationMethod[] = [
+  "email_otp",
+  "email",
+  "sms_otp",
+  "access_code",
+];
+
+export type ContractPartyInput = {
+  role: string;
+  fullName: string;
+  email: string;
+  organization?: string;
+  signingOrder?: number;
+  verificationMethod?: string;
+};
+
 /** Validated contract lifecycle state machine — prevents invalid/backdoor transitions. */
 const ALLOWED_TRANSITIONS: Record<ContractStatus, ContractStatus[]> = {
   Draft: ["Pending Approval", "Canceled"],
   "Pending Approval": ["Draft", "Approved", "Canceled"],
   Approved: ["Draft", "Sent", "Canceled"],
-  Sent: ["Viewed", "Awaiting Signature", "Declined", "Expired", "Canceled"],
+  Sent: ["Viewed", "Awaiting Signature", "Signed", "Declined", "Expired", "Canceled"],
   Viewed: ["Awaiting Signature", "Signed", "Declined", "Expired", "Canceled"],
   "Awaiting Signature": ["Signed", "Declined", "Expired", "Canceled"],
   Signed: ["Superseded"],
@@ -66,6 +96,73 @@ export function isImmutableContractStatus(status: ContractStatus): boolean {
     status === "Signed" ||
     status === "Superseded"
   );
+}
+
+export function isAmendmentEligibleStatus(status: ContractStatus): boolean {
+  return status !== "Canceled" && status !== "Superseded";
+}
+
+export function sanitizeContractPlainText(value: string): string {
+  return value.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\0/g, "");
+}
+
+export type VersionDiffLine = {
+  kind: "same" | "added" | "removed";
+  line: string;
+};
+
+/** Compute a deterministic line-by-line diff between two contract version texts. */
+export function computeVersionLineDiff(beforeText: string, afterText: string): VersionDiffLine[] {
+  const a = beforeText.split(/\r?\n/);
+  const b = afterText.split(/\r?\n/);
+  const m = a.length;
+  const n = b.length;
+
+  // Guard against extreme pathological line counts by falling back to simple comparison
+  if (m * n > 250_000) {
+    const out: VersionDiffLine[] = [];
+    const max = Math.max(m, n);
+    for (let i = 0; i < max; i++) {
+      if (i < m && i < n && a[i] === b[i]) {
+        out.push({ kind: "same", line: a[i]! });
+      } else {
+        if (i < m) out.push({ kind: "removed", line: a[i]! });
+        if (i < n) out.push({ kind: "added", line: b[i]! });
+      }
+    }
+    return out;
+  }
+
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      dp[i]![j] = a[i] === b[j] ? 1 + dp[i + 1]![j + 1]! : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+    }
+  }
+
+  const diff: VersionDiffLine[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) {
+      diff.push({ kind: "same", line: a[i]! });
+      i++;
+      j++;
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
+      diff.push({ kind: "removed", line: a[i]! });
+      i++;
+    } else {
+      diff.push({ kind: "added", line: b[j]! });
+      j++;
+    }
+  }
+  while (i < m) {
+    diff.push({ kind: "removed", line: a[i++]! });
+  }
+  while (j < n) {
+    diff.push({ kind: "added", line: b[j++]! });
+  }
+  return diff;
 }
 
 /** Extract unique {{placeholder_name}} tokens safely (alphanumeric + underscore only). */

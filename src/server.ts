@@ -387,7 +387,7 @@ export default {
             includeLeads: Boolean(role && hasPermission(role, "leads:read")),
             includeUsers: Boolean(role && hasPermission(role, "users:read")),
             includeCertificates: Boolean(role && hasPermission(role, "cms:write")),
-            includeApplications: Boolean(role && hasPermission(role, "leads:write")),
+            includeApplications: Boolean(role && hasPermission(role, "recruitment:manage")),
           }),
           getSiteSettings(),
         ]);
@@ -610,6 +610,89 @@ export default {
             "Cache-Control": "private, no-store",
           },
         });
+      }
+      const proposalPdfMatch = url.pathname.match(/^\/api\/proposals\/([^/]+)\/pdf$/);
+      if (request.method === "GET" && proposalPdfMatch) {
+        const session = await getAuthorizedSession(request);
+        if (!session) {
+          return new Response("Unauthorized", {
+            status: 401,
+            headers: {
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        const { hasPermission } = await import("./lib/rbac");
+        if (
+          !hasPermission(session.role, "proposals:read") ||
+          !hasPermission(session.role, "crm:view_values")
+        ) {
+          return new Response("Forbidden", {
+            status: 403,
+            headers: {
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        const proposalId = safeDecodeURIComponent(proposalPdfMatch[1]!);
+        if (
+          !proposalId ||
+          proposalId === "." ||
+          proposalId === ".." ||
+          !/^[A-Za-z0-9._-]{1,128}$/.test(proposalId)
+        ) {
+          return new Response("Bad Request", {
+            status: 400,
+            headers: {
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        const { handleProposalPdfRequest } = await import("./server/proposals/http");
+        return await handleProposalPdfRequest(request, proposalId);
+      }
+      const contractPreviewMatch = url.pathname.match(/^\/api\/contracts\/([^/]+)\/preview$/);
+      if (request.method === "GET" && contractPreviewMatch) {
+        const session = await getAuthorizedSession(request);
+        if (!session) {
+          return new Response("Unauthorized", {
+            status: 401,
+            headers: {
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        const { hasPermission } = await import("./lib/rbac");
+        if (!hasPermission(session.role, "contracts:read")) {
+          return new Response("Forbidden", {
+            status: 403,
+            headers: {
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        const contractId = safeDecodeURIComponent(contractPreviewMatch[1]!);
+        if (
+          !contractId ||
+          contractId === "." ||
+          contractId === ".." ||
+          !/^[A-Za-z0-9._-]{1,128}$/.test(contractId)
+        ) {
+          return new Response("Bad Request", {
+            status: 400,
+            headers: {
+              "Cache-Control": "private, no-store",
+              "X-Content-Type-Options": "nosniff",
+            },
+          });
+        }
+        const { handleContractPreviewRequest } = await import("./server/contracts/http");
+        return await handleContractPreviewRequest(request, contractId);
       }
       if (request.method === "GET" && url.pathname.startsWith("/api/resumes/")) {
         return await handlePrivateResume(request, url.pathname);

@@ -20,6 +20,7 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useDemo } from "./demo-context";
@@ -60,6 +61,8 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [convertingLead, setConvertingLead] = useState(false);
+  const [convertingCandidate, setConvertingCandidate] = useState(false);
 
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -126,9 +129,26 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
   }, []);
 
   useEffect(() => {
+    setFolder(initialFolder);
+    setPage(1);
+  }, [initialFolder]);
+
+  useEffect(() => {
     if (viewMode === "inbox") void loadInbox();
     else void loadSettings();
   }, [viewMode, loadInbox, loadSettings]);
+
+  useEffect(() => {
+    if (!composerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setComposerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [composerOpen]);
 
   const openThread = async (threadId: string) => {
     setSelectedThreadId(threadId);
@@ -440,11 +460,19 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                           type="checkbox"
                           checked={Boolean(settings.prefs[key])}
                           onChange={async (e) => {
-                            const updated = await saveEmailNotificationPrefsFn({
-                              data: { [key]: e.target.checked },
-                            });
-                            setSettings((prev) => (prev ? { ...prev, prefs: updated } : prev));
-                            toast.success("Notification preference saved.");
+                            try {
+                              const updated = await saveEmailNotificationPrefsFn({
+                                data: { [key]: e.target.checked },
+                              });
+                              setSettings((prev) => (prev ? { ...prev, prefs: updated } : prev));
+                              toast.success("Notification preference saved.");
+                            } catch (err) {
+                              toast.error(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Failed to save notification preference.",
+                              );
+                            }
                           }}
                         />
                         {label}
@@ -461,32 +489,36 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                     No IMAP synchronization checkpoints recorded yet.
                   </p>
                 ) : (
-                  <table className="admin-table">
-                    <thead>
-                      <tr>
-                        <th>Account</th>
-                        <th>Folder</th>
-                        <th>UIDVALIDITY</th>
-                        <th>Last UID</th>
-                        <th>Last Success</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {settings.history.map((h) => (
-                        <tr key={h.id}>
-                          <td>{h.accountId}</td>
-                          <td>{h.folder}</td>
-                          <td>{h.uidValidity}</td>
-                          <td>{h.lastProcessedUid}</td>
-                          <td>
-                            {h.lastSuccessAt ? new Date(h.lastSuccessAt).toLocaleString() : "Never"}
-                          </td>
-                          <td>{h.errorStatus || "Healthy"}</td>
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Account</th>
+                          <th>Folder</th>
+                          <th>UIDVALIDITY</th>
+                          <th>Last UID</th>
+                          <th>Last Success</th>
+                          <th>Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {settings.history.map((h) => (
+                          <tr key={h.id}>
+                            <td>{h.accountId}</td>
+                            <td>{h.folder}</td>
+                            <td>{h.uidValidity}</td>
+                            <td>{h.lastProcessedUid}</td>
+                            <td>
+                              {h.lastSuccessAt
+                                ? new Date(h.lastSuccessAt).toLocaleString()
+                                : "Never"}
+                            </td>
+                            <td>{h.errorStatus || "Healthy"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
             </>
@@ -713,30 +745,60 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                   <button
                     type="button"
                     className="button button-outline"
+                    disabled={convertingLead || !!detail.thread.linkedLeadId}
                     onClick={async () => {
-                      const res = await convertEmailToLeadFn({
-                        data: { threadId: detail.thread.id },
-                      });
-                      toast.success(
-                        res.created ? "Lead created in Contact module." : "Linked existing Lead.",
-                      );
-                      await openThread(detail.thread.id);
+                      setConvertingLead(true);
+                      try {
+                        const res = await convertEmailToLeadFn({
+                          data: { threadId: detail.thread.id },
+                        });
+                        toast.success(
+                          res.created
+                            ? `Lead created (${res.leadId}) in CRM Leads.`
+                            : `Linked existing Lead (${res.leadId}).`,
+                        );
+                        await openThread(detail.thread.id);
+                      } catch (err) {
+                        toast.error(
+                          err instanceof Error ? err.message : "Failed to convert email to lead.",
+                        );
+                      } finally {
+                        setConvertingLead(false);
+                      }
                     }}
                   >
                     <UserPlus size={14} />{" "}
-                    {detail.thread.linkedLeadId ? "Lead Linked" : "Convert to Lead"}
+                    {detail.thread.linkedLeadId
+                      ? "Lead Linked"
+                      : convertingLead
+                        ? "Converting..."
+                        : "Convert to Lead"}
                   </button>
+                  {detail.thread.linkedLeadId && (
+                    <Link
+                      to="/admin/$section"
+                      params={{ section: "leads" }}
+                      className="button button-outline"
+                    >
+                      Open Lead
+                    </Link>
+                  )}
                 </div>
 
-                {detail.thread.mailboxKey === "career" && (
+                {detail.thread.mailboxKey === "career" ? (
                   <div className="email-crm-bar">
                     <label style={{ flex: 1 }}>
-                      Associate Job Opening
+                      Associate Published Job Opening
                       <select
                         value={selectedJobId}
+                        disabled={!!detail.thread.linkedApplicationId || jobs.length === 0}
                         onChange={(e) => setSelectedJobId(e.target.value)}
                       >
-                        <option value="">Select an open position</option>
+                        <option value="">
+                          {jobs.length === 0
+                            ? "No published jobs available"
+                            : "Select an open position"}
+                        </option>
                         {jobs.map((j) => (
                           <option key={j.id} value={j.id}>
                             {j.title}
@@ -747,8 +809,11 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                     <button
                       type="button"
                       className="button"
-                      disabled={!selectedJobId || !!detail.thread.linkedApplicationId}
+                      disabled={
+                        convertingCandidate || !selectedJobId || !!detail.thread.linkedApplicationId
+                      }
                       onClick={async () => {
+                        setConvertingCandidate(true);
                         try {
                           const jobTitle =
                             jobs.find((j) => j.id === selectedJobId)?.title ||
@@ -762,21 +827,41 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                           });
                           toast.success(
                             res.created
-                              ? "Candidate created in Careers module."
-                              : "Candidate linked.",
+                              ? `Candidate application created (${res.applicationId}) in Recruitment.`
+                              : `Linked to existing application (${res.applicationId}) — duplicate prevented.`,
                           );
                           await openThread(detail.thread.id);
                         } catch (e) {
-                          toast.error(String(e));
+                          toast.error(
+                            e instanceof Error ? e.message : "Failed to create candidate.",
+                          );
+                        } finally {
+                          setConvertingCandidate(false);
                         }
                       }}
                     >
                       <UserCheck size={14} />{" "}
                       {detail.thread.linkedApplicationId
                         ? "Candidate Linked"
-                        : "Link or create candidate"}
+                        : convertingCandidate
+                          ? "Linking..."
+                          : "Link or create candidate"}
                     </button>
+                    {detail.thread.linkedApplicationId && (
+                      <Link
+                        to="/admin/$section"
+                        params={{ section: "recruitment" }}
+                        className="button button-outline"
+                      >
+                        Open Recruitment
+                      </Link>
+                    )}
                   </div>
+                ) : (
+                  <p style={{ fontSize: "12px", color: "var(--muted-foreground)", margin: 0 }}>
+                    Business inquiry mailbox (info@): eligible for Lead conversion. Candidate
+                    conversion is restricted to career@ threads.
+                  </p>
                 )}
 
                 <div className="email-messages-list">
@@ -854,7 +939,15 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
       )}
 
       {composerOpen && (
-        <div className="email-composer-backdrop" role="dialog" aria-label="Compose Email">
+        <div
+          className="email-composer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Compose Email"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setComposerOpen(false);
+          }}
+        >
           <form className="surface-card email-composer-modal" onSubmit={handleSendEmail}>
             <div className="email-composer-header">
               <h3>{replyThreadId ? "Reply to Conversation" : "New Business Email"}</h3>
@@ -870,7 +963,11 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
             <div className="email-composer-fields">
               <label>
                 From Mailbox
-                <select value={fromAddress} onChange={(e) => setFromAddress(e.target.value)}>
+                <select
+                  value={fromAddress}
+                  disabled={Boolean(replyThreadId)}
+                  onChange={(e) => setFromAddress(e.target.value)}
+                >
                   <option value="info@unitydatabasegroup.com">
                     Unity Database Group &lt;info@unitydatabasegroup.com&gt;
                   </option>
@@ -888,7 +985,7 @@ export function EmailManager({ initialFolder = "all" }: { initialFolder?: EmailF
                   placeholder="client@company.com"
                 />
               </label>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+              <div className="crm-form-row-2">
                 <label>
                   CC
                   <input

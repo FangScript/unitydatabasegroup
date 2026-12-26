@@ -14,9 +14,27 @@ import {
   saveCmsRecordFn,
   saveSiteSettingsFn,
   submitLeadFn,
-  uploadMediaFn,
 } from "@/lib/cms";
+import { replaceMediaAssetFn, uploadMediaWithVariantsFn } from "@/lib/media-admin";
+import { generateResponsiveWebpVariants, type PreparedMediaUpload } from "@/lib/media-library";
+import { registerUploadedMediaVariants } from "./media";
 import { toast } from "sonner";
+
+function buildMediaUploadPayload(prepared: PreparedMediaUpload) {
+  return {
+    filename: prepared.filename,
+    mimeType: prepared.mimeType,
+    base64Data: prepared.base64Data,
+    ...(prepared.webpBase64Data !== undefined ? { webpBase64Data: prepared.webpBase64Data } : {}),
+    ...(prepared.mobileWebpBase64Data !== undefined
+      ? { mobileWebpBase64Data: prepared.mobileWebpBase64Data }
+      : {}),
+    ...(prepared.width !== undefined ? { width: prepared.width } : {}),
+    ...(prepared.height !== undefined ? { height: prepared.height } : {}),
+    ...(prepared.mobileWidth !== undefined ? { mobileWidth: prepared.mobileWidth } : {}),
+    ...(prepared.mobileHeight !== undefined ? { mobileHeight: prepared.mobileHeight } : {}),
+  };
+}
 
 export type DemoRecordWithPassword = DemoRecord & { password?: string; scheduledAt?: string };
 
@@ -26,7 +44,15 @@ type DemoState = {
   save: (collection: Collection, item: DemoRecordWithPassword) => Promise<boolean>;
   remove: (collection: Collection, id: string) => Promise<boolean>;
   saveSiteSettings: (settings: SiteSettingsData) => Promise<boolean>;
-  uploadMedia: (file: File) => Promise<string | null>;
+  uploadMedia: (
+    file: File,
+    options?: { folder?: string; altText?: string },
+  ) => Promise<string | null>;
+  replaceMedia: (
+    id: string,
+    file: File,
+    options?: { title?: string; folder?: string; altText?: string },
+  ) => Promise<string | null>;
   refreshCmsState: () => Promise<void>;
   loggedIn: boolean;
   setLoggedIn: (v: boolean) => void;
@@ -45,11 +71,16 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [adminRole, setAdminRole] = useState<string | null>(null);
 
+  useEffect(() => {
+    registerUploadedMediaVariants(collections.media ?? []);
+  }, [collections.media]);
+
   const refreshCmsState = useCallback(async () => {
     try {
       const resp = await fetch("/api/public/cms-state", { credentials: "same-origin" });
       if (!resp.ok) return;
       const res = (await resp.json()) as Awaited<ReturnType<typeof getCmsStateFn>>;
+      registerUploadedMediaVariants(res.collections.media ?? []);
       setCollections(res.collections);
       setSiteSettings(res.siteSettings);
       setLoggedIn(res.loggedIn);
@@ -152,27 +183,51 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const uploadMedia = async (file: File): Promise<string | null> => {
+  const uploadMedia = async (
+    file: File,
+    options?: { folder?: string; altText?: string },
+  ): Promise<string | null> => {
     try {
-      const buffer = await file.arrayBuffer();
-      const bytes = new Uint8Array(buffer);
-      let binary = "";
-      for (let i = 0; i < bytes.byteLength; i += 1) {
-        binary += String.fromCharCode(bytes[i]!);
-      }
-      const base64Data = btoa(binary);
-      const res = await uploadMediaFn({
+      const prepared = await generateResponsiveWebpVariants(file);
+      const res = await uploadMediaWithVariantsFn({
         data: {
-          filename: file.name,
-          mimeType: file.type || "application/octet-stream",
-          base64Data,
+          ...buildMediaUploadPayload(prepared),
+          ...(options?.folder ? { folder: options.folder } : {}),
+          ...(options?.altText ? { altText: options.altText } : {}),
         },
       });
+      registerUploadedMediaVariants(res.collections.media ?? []);
       setCollections(res.collections);
       const uploaded = res.collections.media.find((m) => m.title === file.name);
       return ("url" in res && typeof res.url === "string" ? res.url : uploaded?.image) ?? null;
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to upload media.";
+      toast.error(message);
+      return null;
+    }
+  };
+
+  const replaceMedia = async (
+    id: string,
+    file: File,
+    options?: { title?: string; folder?: string; altText?: string },
+  ): Promise<string | null> => {
+    try {
+      const prepared = await generateResponsiveWebpVariants(file);
+      const res = await replaceMediaAssetFn({
+        data: {
+          id,
+          ...buildMediaUploadPayload(prepared),
+          ...(options?.title !== undefined ? { title: options.title } : {}),
+          ...(options?.folder !== undefined ? { folder: options.folder } : {}),
+          ...(options?.altText !== undefined ? { altText: options.altText } : {}),
+        },
+      });
+      registerUploadedMediaVariants(res.collections.media ?? []);
+      setCollections(res.collections);
+      return res.url ?? null;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to replace media.";
       toast.error(message);
       return null;
     }
@@ -204,6 +259,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         remove,
         saveSiteSettings,
         uploadMedia,
+        replaceMedia,
         refreshCmsState,
         loggedIn,
         setLoggedIn,
@@ -216,6 +272,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       {children}
     </DemoContext.Provider>
   );
+}
+
+export function useOptionalDemo() {
+  return useContext(DemoContext);
 }
 
 export function useDemo() {

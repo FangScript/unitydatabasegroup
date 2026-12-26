@@ -4,11 +4,15 @@ import {
   auditLogs,
   blogPosts,
   caseStudies,
+  jobPostings,
   pageBlocks,
   pages,
   redirects,
+  serviceCategories,
   services,
+  trainingCourses,
 } from "../schema";
+import { AI_SERVICES } from "@/lib/ai-services";
 
 export type RedirectItem = {
   id: string;
@@ -162,36 +166,108 @@ export async function savePageBlocks(
   return listPageBlocks(pageSlug, db);
 }
 
+function escapeXml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&apos;");
+}
+
 export async function generateSitemapXml(origin: string, db: UnityDb = getDb()): Promise<string> {
-  const [pubPages, pubServices, pubCases, pubPosts] = await Promise.all([
-    db.select({ slug: pages.slug }).from(pages).where(eq(pages.status, "Published")),
-    db.select({ slug: services.slug }).from(services).where(eq(services.status, "Published")),
-    db
-      .select({ slug: caseStudies.slug })
-      .from(caseStudies)
-      .where(eq(caseStudies.status, "Published")),
-    db.select({ slug: blogPosts.slug }).from(blogPosts).where(eq(blogPosts.status, "Published")),
-  ]);
+  const [pubPages, allServices, pubCategories, pubCases, pubPosts, pubTrainings, pubJobs] =
+    await Promise.all([
+      db.select({ slug: pages.slug }).from(pages).where(eq(pages.status, "Published")),
+      db
+        .select({
+          slug: services.slug,
+          status: services.status,
+          sourceKey: services.sourceKey,
+          categoryId: services.categoryId,
+        })
+        .from(services),
+      db
+        .select({ slug: serviceCategories.slug })
+        .from(serviceCategories)
+        .where(eq(serviceCategories.status, "Published")),
+      db
+        .select({ slug: caseStudies.slug })
+        .from(caseStudies)
+        .where(eq(caseStudies.status, "Published")),
+      db.select({ slug: blogPosts.slug }).from(blogPosts).where(eq(blogPosts.status, "Published")),
+      db
+        .select({ id: trainingCourses.id, slug: trainingCourses.slug })
+        .from(trainingCourses)
+        .where(eq(trainingCourses.status, "Published")),
+      db
+        .select({ id: jobPostings.id })
+        .from(jobPostings)
+        .where(eq(jobPostings.status, "Published")),
+    ]);
 
   const urls = new Set<string>([
     "/",
     "/services",
+    "/services/ai-business-automation",
     "/solutions",
     "/how-we-work",
     "/about",
+    "/training",
     "/careers",
     "/case-studies",
     "/insights",
     "/contact",
+    "/privacy",
+    "/terms",
   ]);
 
   for (const p of pubPages) urls.add(p.slug.startsWith("/") ? p.slug : `/${p.slug}`);
-  for (const s of pubServices) urls.add(`/services/${s.slug}`);
+
+  for (const cat of pubCategories) {
+    if (cat.slug === "ai-business-automation") {
+      urls.add("/services/ai-business-automation");
+    } else if (cat.slug) {
+      urls.add(`/services/${cat.slug}`);
+    }
+  }
+
+  const overriddenAiSlugs = new Set<string>();
+  for (const s of allServices) {
+    const isAi = s.sourceKey.startsWith("ai:") || s.categoryId === "cat-ai-automation";
+    if (isAi) {
+      overriddenAiSlugs.add(s.slug);
+      if (s.sourceKey.startsWith("ai:")) {
+        overriddenAiSlugs.add(s.sourceKey.slice(3));
+      }
+    }
+    if (s.status !== "Published") continue;
+    if (isAi) {
+      urls.add(`/services/ai-business-automation/${s.slug}`);
+    } else {
+      urls.add(`/services/${s.slug}`);
+    }
+  }
+
+  for (const ai of AI_SERVICES) {
+    if (ai.visible && !overriddenAiSlugs.has(ai.slug)) {
+      urls.add(`/services/ai-business-automation/${ai.slug}`);
+    }
+  }
+
   for (const c of pubCases) urls.add(`/case-studies/${c.slug}`);
   for (const b of pubPosts) urls.add(`/insights/${b.slug}`);
+  for (const t of pubTrainings) {
+    const courseRef = (t.slug || t.id).trim();
+    if (courseRef) urls.add(`/training?course=${encodeURIComponent(courseRef)}`);
+  }
+  for (const j of pubJobs) {
+    if (j.id.trim()) urls.add(`/careers?job=${encodeURIComponent(j.id.trim())}`);
+  }
 
+  const normalizedOrigin = origin.replace(/\/+$/, "");
   const entries = Array.from(urls)
-    .map((u) => `  <url><loc>${origin}${u}</loc></url>`)
+    .map((u) => `  <url><loc>${escapeXml(`${normalizedOrigin}${u}`)}</loc></url>`)
     .join("\n");
 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>`;

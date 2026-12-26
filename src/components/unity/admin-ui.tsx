@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
 export function AdminPage({ children }: { children: ReactNode }) {
   return <div className="admin-ui-page">{children}</div>;
@@ -50,7 +50,7 @@ export function AdminButton({
   variant = "primary",
   className = "",
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ComponentPropsWithRef<"button"> & {
   variant?: "primary" | "secondary" | "danger" | "ghost";
 }) {
   return <button className={`btn-${variant} ${className}`.trim()} {...props} />;

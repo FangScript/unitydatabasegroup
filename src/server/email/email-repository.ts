@@ -53,16 +53,17 @@ export async function ensureDefaultEmailAccounts(db: UnityDb = getDb()): Promise
         accountType: mb.accountType,
         status: mb.configured ? "Configured" : "Credentials Missing",
       })
-      .onConflictDoUpdate({
-        target: emailAccounts.id,
-        set: {
-          emailAddress: mb.address,
-          displayName: mb.displayName,
-          provider: cfg.provider,
-          accountType: mb.accountType,
-          updatedAt: new Date(),
-        },
-      });
+      .onConflictDoNothing();
+
+    await db
+      .update(emailAccounts)
+      .set({
+        displayName: mb.displayName,
+        provider: cfg.provider,
+        accountType: mb.accountType,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(emailAccounts.id, mb.id), eq(emailAccounts.emailAddress, mb.address)));
   }
 }
 
@@ -299,6 +300,17 @@ export async function persistOutgoingEmail(
       .returning({ id: emailThreads.id });
     threadId = created!.id;
   } else {
+    const [existingThread] = await db
+      .select({ id: emailThreads.id, accountId: emailThreads.accountId })
+      .from(emailThreads)
+      .where(eq(emailThreads.id, threadId))
+      .limit(1);
+    if (!existingThread) {
+      throw new Error("Reply target thread not found.");
+    }
+    if (existingThread.accountId !== params.accountId) {
+      throw new Error("Cannot reply across separate mailboxes (info@ vs career@).");
+    }
     await db
       .update(emailThreads)
       .set({ latestMessageAt: now, updatedAt: now })
@@ -543,16 +555,16 @@ export async function convertEmailThreadToLead(
     return { created: false, leadId: detail.thread.linkedLeadId };
   }
 
-  const firstIncoming =
-    detail.messages.find((m) => m.direction === "incoming") ?? detail.messages[0];
+  const firstIncoming = detail.messages.find((m) => m.direction === "incoming");
   const senderEmail = firstIncoming?.senderEmail?.trim().toLowerCase() ?? "";
-  if (!senderEmail) throw new Error("Cannot convert thread without a sender email address.");
+  if (!senderEmail)
+    throw new Error("Cannot convert thread without an incoming sender email address.");
 
   // Deduplicate strictly by exact email address (never display name alone)
   const [existingLead] = await db
     .select({ id: leads.id })
     .from(leads)
-    .where(eq(leads.email, senderEmail))
+    .where(sql`lower(trim(${leads.email})) = ${senderEmail}`)
     .limit(1);
 
   let leadId = existingLead?.id;
@@ -577,7 +589,10 @@ export async function convertEmailThreadToLead(
         image: "",
         email: senderEmail,
         role: "",
-        source: "Business Email (info@)",
+        source:
+          detail.thread.mailboxKey === "career"
+            ? "Career Email (career@)"
+            : "Business Email (info@)",
       },
       adminUserId,
       db,
@@ -612,11 +627,17 @@ export async function createCandidateFromEmailThread(
     return { created: false, applicationId: detail.thread.linkedApplicationId };
   }
 
-  const incoming = detail.messages.find((m) => m.direction === "incoming");
+  if (detail.thread.mailboxKey !== "career") {
+    throw new Error("Only career@ email threads can be converted to recruitment candidates.");
+  }
+  const incomingMessages = detail.messages.filter((m) => m.direction === "incoming");
+  const incoming = incomingMessages[0];
   const sender = incoming?.senderEmail.trim().toLowerCase();
-  if (!incoming || !sender || !jobId || detail.thread.mailboxKey !== "career")
+  if (!incoming || !sender || !jobId.trim())
     throw Error("Select an incoming career message and vacancy");
-  const attachment = incoming.attachments?.find((a) => /\.(docx?|pdf)$/i.test(a.originalFilename));
+  const attachment = incomingMessages
+    .flatMap((m) => m.attachments ?? [])
+    .find((a) => /\.(docx?|pdf)$/i.test(a.originalFilename));
   return db.transaction(async (tx) => {
     const [thread] = await tx
       .select()

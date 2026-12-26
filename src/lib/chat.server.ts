@@ -46,17 +46,38 @@ type RagDoc = {
   text: string;
 };
 
-const chatRateMap = new Map<string, { count: number; resetAt: number }>();
+const CHAT_RATE_WINDOW_MS = 60_000;
+const DEFAULT_DEV_CHAT_RATE_LIMIT = 30;
+const MAX_CHAT_RATE_KEYS = 5000;
+const chatRateMap = new Map<string, number[]>();
 
-function checkChatRateLimit(visitorKey: string, maxPerMin: number): boolean {
+export function checkChatRateLimit(visitorKey: string, maxPerMin: number): boolean {
+  const limit = Number.isFinite(maxPerMin) && maxPerMin > 0 ? Math.floor(maxPerMin) : 30;
   const now = Date.now();
-  const entry = chatRateMap.get(visitorKey);
-  if (!entry || now > entry.resetAt) {
-    chatRateMap.set(visitorKey, { count: 1, resetAt: now + 60_000 });
-    return true;
+  const windowStart = now - CHAT_RATE_WINDOW_MS;
+
+  if (chatRateMap.size >= MAX_CHAT_RATE_KEYS) {
+    for (const [k, timestamps] of chatRateMap.entries()) {
+      const fresh = timestamps.filter((ts) => ts > windowStart);
+      if (fresh.length === 0) {
+        chatRateMap.delete(k);
+      } else {
+        chatRateMap.set(k, fresh);
+      }
+    }
+    if (chatRateMap.size >= MAX_CHAT_RATE_KEYS) {
+      const oldestKey = chatRateMap.keys().next().value;
+      if (oldestKey !== undefined) chatRateMap.delete(oldestKey);
+    }
   }
-  if (entry.count >= maxPerMin) return false;
-  entry.count += 1;
+
+  const recent = (chatRateMap.get(visitorKey) ?? []).filter((ts) => ts > windowStart);
+  if (recent.length >= limit) {
+    chatRateMap.set(visitorKey, recent);
+    return false;
+  }
+  recent.push(now);
+  chatRateMap.set(visitorKey, recent);
   return true;
 }
 
@@ -211,7 +232,19 @@ export async function generateChatReply(
     };
   }
 
+  const rateKey = options?.visitorId?.trim() || "public";
+
   if (isDevLocalMode()) {
+    if (!options?.isPlayground && !checkChatRateLimit(rateKey, DEFAULT_DEV_CHAT_RATE_LIMIT)) {
+      return {
+        reply:
+          "You have sent too many messages in a short time. Please wait a minute and try again.",
+        mode: "rag-local",
+        provider: "local",
+        sources: [],
+        latencyMs: Date.now() - startedAt,
+      };
+    }
     const corpus = await buildRagCorpus();
     const docs = retrieveRelevantDocs(trimmed, corpus, 3);
     return {
@@ -248,7 +281,6 @@ export async function generateChatReply(
     };
   }
 
-  const rateKey = options?.visitorId || "public";
   if (!options?.isPlayground && !checkChatRateLimit(rateKey, settings.rateLimitPerMinute)) {
     return {
       reply: "You have sent too many messages in a short time. Please wait a minute and try again.",

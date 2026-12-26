@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { canApproveOrSignContracts, hasPermission, type Permission } from "./rbac";
-import type { ContractCategory, ContractStatus } from "./contracts";
+import type { ContractCategory, ContractPartyInput, ContractStatus } from "./contracts";
 
 function readCookie(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
@@ -55,9 +55,8 @@ async function requireContractSession(permission: Permission) {
 
 export const getContractsWorkspaceFn = createServerFn({ method: "GET" }).handler(async () => {
   const session = await requireContractSession("contracts:read");
-  const { getEsignAdapter } = await import("../server/esign/adapter");
+  const { getEsignAdapter, getEsignProviderComparison } = await import("../server/esign/adapter");
   const { provider, enabled } = getEsignAdapter();
-  const { getEsignProviderComparison } = await import("../server/esign/adapter");
   const isDevLocal =
     process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
   const canApprove = canApproveOrSignContracts(
@@ -88,15 +87,17 @@ export const getContractsWorkspaceFn = createServerFn({ method: "GET" }).handler
       })),
       clients: [],
       contracts: [],
+      acceptedProposals: [],
     };
   }
 
-  const { listClients, listContracts, listContractTemplates } =
+  const { listAcceptedProposalsForPrefill, listClients, listContracts, listContractTemplates } =
     await import("../db/repositories/contracts.repository");
-  const [templates, clients, contracts] = await Promise.all([
+  const [templates, clients, contracts, acceptedProposals] = await Promise.all([
     listContractTemplates(),
     listClients(),
     listContracts(),
+    listAcceptedProposalsForPrefill(),
   ]);
 
   return {
@@ -110,6 +111,7 @@ export const getContractsWorkspaceFn = createServerFn({ method: "GET" }).handler
     templates,
     clients,
     contracts,
+    acceptedProposals,
   };
 });
 
@@ -123,10 +125,24 @@ export const getContractDetailFn = createServerFn({ method: "GET" })
     return { ok: true, detail };
   });
 
+export const getProposalPrefillFn = createServerFn({ method: "GET" })
+  .validator((data: { proposalId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireContractSession("contracts:prepare");
+    const proposalId = data.proposalId?.trim();
+    if (!proposalId) throw new Error("Proposal ID is required.");
+    const { getProposalPrefillData } = await import("../db/repositories/contracts.repository");
+    const prefill = await getProposalPrefillData(proposalId);
+    return { ok: true, prefill };
+  });
+
 export const createContractDraftFn = createServerFn({ method: "POST" })
   .validator(
     (data: {
       templateId: string;
+      proposalId?: string | null;
+      clientId?: string | null;
+      linkedLeadId?: string | null;
       title: string;
       category: ContractCategory;
       contractAmountUsd?: number | null;
@@ -135,13 +151,17 @@ export const createContractDraftFn = createServerFn({ method: "POST" })
       recipientName: string;
       recipientEmail: string;
       recipientOrg: string;
+      parties?: ContractPartyInput[];
       placeholders: Record<string, string>;
     }) => data,
   )
   .handler(async ({ data }) => {
     const session = await requireContractSession("contracts:prepare");
     if (!data.title.trim()) throw new Error("Contract title is required.");
-    if (!data.recipientName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.recipientEmail)) {
+    if (
+      (!data.parties || data.parties.length === 0) &&
+      (!data.recipientName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.recipientEmail))
+    ) {
       throw new Error("Valid recipient name and email are required.");
     }
     const { createContractDraft } = await import("../db/repositories/contracts.repository");
@@ -150,6 +170,75 @@ export const createContractDraftFn = createServerFn({ method: "POST" })
       actorUserId: session.userId,
     });
     return { ok: true, ...res };
+  });
+
+export const updateContractDraftFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      contractId: string;
+      title?: string;
+      contractAmountUsd?: number | null;
+      paymentTerms?: string;
+      startDate?: string;
+      placeholders?: Record<string, string>;
+      renderedTextOverride?: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireContractSession("contracts:prepare");
+    const { updateContractDraftVersion } = await import("../db/repositories/contracts.repository");
+    const res = await updateContractDraftVersion({
+      ...data,
+      actorUserId: session.userId,
+    });
+    return { ok: true, ...res };
+  });
+
+export const createContractAmendmentFn = createServerFn({ method: "POST" })
+  .validator(
+    (data: {
+      contractId: string;
+      title?: string;
+      contractAmountUsd?: number | null;
+      paymentTerms?: string;
+      startDate?: string;
+      placeholders?: Record<string, string>;
+      renderedTextOverride?: string;
+      amendmentNotes?: string;
+    }) => data,
+  )
+  .handler(async ({ data }) => {
+    const session = await requireContractSession("contracts:prepare");
+    const { createContractAmendmentVersion } =
+      await import("../db/repositories/contracts.repository");
+    const res = await createContractAmendmentVersion({
+      ...data,
+      actorUserId: session.userId,
+    });
+    return { ok: true, ...res };
+  });
+
+export const saveContractPartiesFn = createServerFn({ method: "POST" })
+  .validator((data: { contractId: string; parties: ContractPartyInput[] }) => data)
+  .handler(async ({ data }) => {
+    const session = await requireContractSession("contracts:prepare");
+    const { saveContractParties } = await import("../db/repositories/contracts.repository");
+    const parties = await saveContractParties({
+      contractId: data.contractId,
+      parties: data.parties,
+      actorUserId: session.userId,
+    });
+    return { ok: true, parties };
+  });
+
+export const inspectContractEvidenceFn = createServerFn({ method: "GET" })
+  .validator((data: { contractId: string }) => data)
+  .handler(async ({ data }) => {
+    await requireContractSession("contracts:read");
+    const { inspectContractEvidence } = await import("../db/repositories/contracts.repository");
+    const evidence = await inspectContractEvidence(data.contractId);
+    if (!evidence) throw new Error("Contract not found.");
+    return { ok: true, evidence };
   });
 
 export const saveContractTemplateFn = createServerFn({ method: "POST" })

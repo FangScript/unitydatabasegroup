@@ -410,6 +410,15 @@ export type Collection =
   | "knowledge"
   | "leads"
   | "users";
+export type MediaVariantMeta = {
+  webpUrl: string;
+  mobileUrl: string;
+  width?: number | undefined;
+  height?: number | undefined;
+  mobileWidth?: number | undefined;
+  mobileHeight?: number | undefined;
+};
+
 export type DemoRecord = {
   id: string;
   title: string;
@@ -424,6 +433,7 @@ export type DemoRecord = {
   source: string;
   aiScore?: number | undefined;
   aiReason?: string | undefined;
+  mediaVariants?: MediaVariantMeta | undefined;
 };
 export const record = (id: string, title: string, extra: Partial<DemoRecord> = {}): DemoRecord => ({
   id,

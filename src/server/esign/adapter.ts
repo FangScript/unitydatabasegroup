@@ -67,6 +67,14 @@ export function computeDocumentSha256(content: string | Buffer): string {
   return crypto.createHash("sha256").update(content).digest("hex");
 }
 
+/** Constant-time verification of a contract document's SHA-256 digest. */
+export function verifyDocumentSha256(content: string | Buffer, expectedSha256: string): boolean {
+  if (!/^[a-fA-F0-9]{64}$/.test(expectedSha256)) return false;
+  const actual = Buffer.from(computeDocumentSha256(content), "hex");
+  const expected = Buffer.from(expectedSha256.toLowerCase(), "hex");
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
+
 /** Timing-safe HMAC-SHA256 verification for incoming e-sign provider webhooks. */
 export function verifyEsignWebhookSignature(
   rawBody: string,

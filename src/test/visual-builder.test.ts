@@ -38,6 +38,7 @@ import {
   createBuilderPage,
   getOrInitPageDocument,
   getPublishedPageDocumentBySlug,
+  listBuilderRevisions,
   publishPageDocument,
   saveCustomTemplate,
   savePageDraftDocument,
@@ -163,6 +164,40 @@ describe.skipIf(!HAS_TEST_DB)("Visual Website Builder PostgreSQL Integration", (
     // Unpublish hides it immediately
     await unpublishPageDocument(created.pageId, "vitest");
     expect(await getPublishedPageDocumentBySlug(uniqueSlug)).toBeNull();
+
+    // Restore an earlier revision as draft without overwriting publishedTree
+    const pubDoc = await publishPageDocument({
+      pageId: created.pageId,
+      tree: updatedTree,
+      userId: "vitest",
+    });
+    const v3Tree = updateNodeProps(updatedTree, "mig-hero-sec", { background: "card" });
+    const savedV5 = await savePageDraftDocument({
+      pageId: created.pageId,
+      tree: v3Tree,
+      expectedVersion: pubDoc.draftVersion,
+      userId: "vitest",
+      createRevision: true,
+      revisionLabel: "v5 draft",
+    });
+    expect(savedV5.draftVersion).toBe(pubDoc.draftVersion + 1);
+    const revisions = await listBuilderRevisions(created.pageId);
+    const v2Rev = revisions.find((r) => r.label === "v2 test");
+    expect(v2Rev).toBeDefined();
+    const restored = await savePageDraftDocument({
+      pageId: created.pageId,
+      tree: v2Rev!.tree,
+      expectedVersion: savedV5.draftVersion,
+      userId: "vitest",
+      createRevision: true,
+      revisionLabel: "Restored from v2 test",
+    });
+    expect(findNode(restored.draftTree.children, "mig-hero-sec")?.props["background"]).toBe(
+      "lavender",
+    );
+    expect(
+      findNode(restored.publishedTree?.children ?? [], "mig-hero-sec")?.props["background"],
+    ).toBe("lavender");
 
     // Reusable block & custom template persistence
     const blk = await saveReusableBlockItem({

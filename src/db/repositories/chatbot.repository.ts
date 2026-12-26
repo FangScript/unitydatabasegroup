@@ -1,5 +1,5 @@
-import { desc, eq, sql } from "drizzle-orm";
-import { getDb } from "../client.server";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { getDb, type UnityDb } from "../client.server";
 import {
   chatbotChunks,
   chatbotConversations,
@@ -13,6 +13,8 @@ import {
   chatbotMessageSources,
   chatbotPromptVersions,
   chatbotSettings,
+  crmActivities,
+  leadEvents,
   leads,
   notifications,
   type ChatbotAppearance,
@@ -375,68 +377,123 @@ export async function recordConversationTurn(params: {
   };
 }
 
-export async function saveChatbotLead(params: {
-  conversationId?: string | undefined;
-  name: string;
-  email: string;
-  company: string;
-  phone?: string | undefined;
-  serviceInterest: string;
-  message: string;
-  consentGiven: boolean;
-}) {
-  const db = getDb();
+export async function saveChatbotLead(
+  params: {
+    conversationId?: string | undefined;
+    name: string;
+    email: string;
+    company: string;
+    phone?: string | undefined;
+    serviceInterest: string;
+    message: string;
+    consentGiven: boolean;
+  },
+  db: UnityDb = getDb(),
+) {
   if (!params.consentGiven) {
     throw new Error("Consent is required before submitting your contact details.");
   }
-  // Duplicate check by email within recent leads
-  const existing = await db
-    .select({ id: leads.id })
-    .from(leads)
-    .where(eq(leads.email, params.email.trim().toLowerCase()))
-    .limit(1);
 
-  const leadId = existing[0]?.id ?? `lead-${Date.now()}`;
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const cleanName = params.name.trim();
+  const cleanCompany = params.company.trim();
+  const cleanInterest = params.serviceInterest.trim() || "Database Consulting";
   const fullMessage = params.phone?.trim()
     ? `${params.message.trim()} (Phone: ${params.phone.trim()})`
     : params.message.trim();
-  if (!existing[0]) {
-    await db.insert(leads).values({
-      id: leadId,
-      name: params.name.trim(),
-      email: params.email.trim().toLowerCase(),
-      company: params.company.trim(),
-      serviceInterest: params.serviceInterest || "Database Consulting",
-      status: "New",
-      source: "AI Chatbot",
-      priority: "Normal",
-      message: fullMessage,
-      displayDate: new Date().toLocaleDateString("en-US"),
+  const now = new Date();
+
+  return db.transaction(async (tx) => {
+    const existing = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .where(and(sql`lower(${leads.email}) = ${normalizedEmail}`, isNull(leads.archivedAt)))
+      .orderBy(desc(leads.createdAt))
+      .limit(1);
+
+    const isDeduplicated = Boolean(existing[0]);
+    const leadId = existing[0]?.id ?? `lead-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+
+    if (!existing[0]) {
+      await tx.insert(leads).values({
+        id: leadId,
+        name: cleanName,
+        email: normalizedEmail,
+        company: cleanCompany,
+        phoneOrRole: params.phone?.trim() ?? "",
+        serviceInterest: cleanInterest,
+        status: "New",
+        source: "AI Chatbot",
+        priority: "Medium",
+        message: fullMessage,
+        displayDate: now.toLocaleDateString("en-US"),
+        lastActivityAt: now,
+      });
+
+      await tx.insert(leadEvents).values({
+        leadId,
+        eventType: "submitted",
+        note: `Chatbot inquiry captured (${cleanInterest})`,
+      });
+
+      await tx.insert(crmActivities).values({
+        entityType: "lead",
+        entityId: leadId,
+        activityType: "note",
+        summary: `Lead captured via AI Chatbot (${cleanInterest})`,
+        metadata: {
+          source: "AI Chatbot",
+          conversationId: params.conversationId ?? null,
+        },
+      });
+    } else {
+      await tx
+        .update(leads)
+        .set({ lastActivityAt: now, updatedAt: now })
+        .where(eq(leads.id, leadId));
+
+      await tx.insert(leadEvents).values({
+        leadId,
+        eventType: "chatbot_inquiry",
+        note: `Follow-up chatbot inquiry (${cleanInterest}): ${fullMessage.slice(0, 200)}`,
+      });
+
+      await tx.insert(crmActivities).values({
+        entityType: "lead",
+        entityId: leadId,
+        activityType: "note",
+        summary: `Repeat chatbot inquiry captured (${cleanInterest})`,
+        metadata: {
+          source: "AI Chatbot",
+          deduplicated: true,
+          conversationId: params.conversationId ?? null,
+        },
+      });
+    }
+
+    await tx.insert(chatbotLeads).values({
+      conversationId: params.conversationId || null,
+      leadId,
+      serviceInterest: cleanInterest,
+      consentGiven: true,
     });
-  }
 
-  await db.insert(chatbotLeads).values({
-    conversationId: params.conversationId || null,
-    leadId,
-    serviceInterest: params.serviceInterest || "Database Consulting",
-    consentGiven: true,
+    if (params.conversationId) {
+      await tx
+        .update(chatbotConversations)
+        .set({ leadStatus: "Captured", lastActivityAt: now })
+        .where(eq(chatbotConversations.id, params.conversationId));
+    }
+
+    await tx.insert(notifications).values({
+      category: "New lead",
+      title: `Chatbot Lead: ${cleanName}`,
+      message: `${cleanCompany || "Visitor"} (${normalizedEmail}) inquired about ${cleanInterest}.`,
+      linkUrl: `/admin/leads?tab=inbox&leadId=${encodeURIComponent(leadId)}`,
+    });
+
+    return { leadId, deduplicated: isDeduplicated };
   });
-
-  if (params.conversationId) {
-    await db
-      .update(chatbotConversations)
-      .set({ leadStatus: "Captured", lastActivityAt: new Date() })
-      .where(eq(chatbotConversations.id, params.conversationId));
-  }
-
-  await db.insert(notifications).values({
-    category: "New lead",
-    title: `Chatbot Lead: ${params.name.trim()}`,
-    message: `${params.company || "Visitor"} (${params.email}) inquired about ${params.serviceInterest || "consulting"}.`,
-    linkUrl: "/admin/leads",
-  });
-
-  return { leadId, deduplicated: Boolean(existing[0]) };
 }
 
 export async function listChatbotSources() {

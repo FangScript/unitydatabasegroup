@@ -6,8 +6,271 @@ import type { SiteSettingsData } from "../db/repositories/settings.repository";
 import type { CmsEventType } from "./cms-events.server";
 
 const SESSION_COOKIE = "unity_admin_session";
-const LEAD_RATE_WINDOW_MS = 1000 * 60 * 10;
-const leadRateMap = new Map<string, { count: number; resetAt: number }>();
+const PUBLIC_RATE_WINDOW_MS = 1000 * 60 * 10;
+const LOGIN_RATE_WINDOW_MS = 1000 * 60 * 15;
+const MAX_LOGIN_FAILED_ATTEMPTS = 10;
+const MAX_RATE_ENTRIES = 5000;
+
+const leadRateMap = new Map<string, number[]>();
+const chatbotLeadRateMap = new Map<string, number[]>();
+const jobApplicationRateMap = new Map<string, number[]>();
+const trainingCertRateMap = new Map<string, number[]>();
+const loginFailureMap = new Map<string, number[]>();
+
+const PUBLISHABLE_COLLECTIONS = new Set<Collection>([
+  "pages",
+  "services",
+  "testimonials",
+  "partners",
+  "case-studies",
+  "blog-posts",
+  "careers",
+  "trainings",
+  "certificates",
+  "knowledge",
+]);
+
+function pruneRateMap(map: Map<string, number[]>, windowMs: number, now: number) {
+  if (map.size < MAX_RATE_ENTRIES) return;
+  const cutoff = now - windowMs;
+  for (const [k, timestamps] of map.entries()) {
+    const fresh = timestamps.filter((ts) => ts > cutoff);
+    if (fresh.length === 0) map.delete(k);
+    else map.set(k, fresh);
+  }
+  if (map.size >= MAX_RATE_ENTRIES) {
+    const oldest = map.keys().next().value;
+    if (oldest !== undefined) map.delete(oldest);
+  }
+}
+
+function enforceSlidingRateLimit(
+  map: Map<string, number[]>,
+  key: string,
+  maxRequests: number,
+  windowMs: number,
+  errorMessage: string,
+): void {
+  const now = Date.now();
+  pruneRateMap(map, windowMs, now);
+  const cutoff = now - windowMs;
+  const recent = (map.get(key) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= maxRequests) {
+    map.set(key, recent);
+    throw new Error(errorMessage);
+  }
+  recent.push(now);
+  map.set(key, recent);
+}
+
+function isLoginRateLimited(emailKey: string): boolean {
+  const now = Date.now();
+  const cutoff = now - LOGIN_RATE_WINDOW_MS;
+  const recent = (loginFailureMap.get(emailKey) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length === 0) {
+    loginFailureMap.delete(emailKey);
+    return false;
+  }
+  loginFailureMap.set(emailKey, recent);
+  return recent.length >= MAX_LOGIN_FAILED_ATTEMPTS;
+}
+
+function recordLoginFailure(emailKey: string): number {
+  const now = Date.now();
+  pruneRateMap(loginFailureMap, LOGIN_RATE_WINDOW_MS, now);
+  const cutoff = now - LOGIN_RATE_WINDOW_MS;
+  const recent = (loginFailureMap.get(emailKey) ?? []).filter((ts) => ts > cutoff);
+  recent.push(now);
+  loginFailureMap.set(emailKey, recent);
+  return recent.length;
+}
+
+function clearLoginFailures(emailKey: string): void {
+  loginFailureMap.delete(emailKey);
+}
+
+async function recordLoginLockoutAudit(emailKey: string, attempts: number): Promise<void> {
+  if (isDevLocalMode()) {
+    const { appendDevAuditLog } = await import("./dev-local-store.server");
+    await appendDevAuditLog({
+      action: "auth.login_lockout",
+      entityType: "admin_users",
+      entityId: emailKey,
+      actorUserId: emailKey || "anonymous",
+    }).catch(() => {});
+    return;
+  }
+  try {
+    const [{ getDb }, { auditLogs }] = await Promise.all([
+      import("../db/client.server"),
+      import("../db/schema"),
+    ]);
+    await getDb()
+      .insert(auditLogs)
+      .values({
+        action: "auth.login_lockout",
+        entityType: "admin_users",
+        entityId: emailKey,
+        metadata: {
+          email: emailKey,
+          attempts,
+          windowMinutes: 15,
+        },
+      });
+  } catch {
+    // Non-fatal if audit insert fails
+  }
+}
+
+export function getCollectionReadScope(role: string | null | undefined) {
+  return {
+    includeUnpublished: Boolean(role && hasPermission(role, "cms:write")),
+    includeLeads: Boolean(role && hasPermission(role, "leads:read")),
+    includeUsers: Boolean(role && hasPermission(role, "users:read")),
+    includeCertificates: Boolean(role && hasPermission(role, "cms:write")),
+    includeApplications: Boolean(role && hasPermission(role, "recruitment:manage")),
+  };
+}
+
+export function verifyMediaMagicBytes(buffer: Buffer, mimeType: string): boolean {
+  if (mimeType === "image/png") {
+    return (
+      buffer.length >= 8 &&
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47 &&
+      buffer[4] === 0x0d &&
+      buffer[5] === 0x0a &&
+      buffer[6] === 0x1a &&
+      buffer[7] === 0x0a
+    );
+  }
+  if (mimeType === "image/jpeg") {
+    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mimeType === "image/webp") {
+    return (
+      buffer.length >= 12 &&
+      buffer.toString("ascii", 0, 4) === "RIFF" &&
+      buffer.toString("ascii", 8, 12) === "WEBP"
+    );
+  }
+  if (mimeType === "image/gif") {
+    if (buffer.length < 6) return false;
+    const hdr = buffer.toString("ascii", 0, 6);
+    return hdr === "GIF87a" || hdr === "GIF89a";
+  }
+  if (mimeType === "application/pdf") {
+    return buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+  }
+  if (mimeType === "video/mp4") {
+    return buffer.length >= 12 && buffer.toString("ascii", 4, 8) === "ftyp";
+  }
+  return false;
+}
+
+type SanitizeHtmlFn = typeof import("sanitize-html");
+let cachedSanitizeHtml: SanitizeHtmlFn | undefined;
+function runSvgSanitizer(sanitizeHtml: SanitizeHtmlFn, rawSvg: string): string {
+  // eslint-disable-next-line no-control-regex
+  const normalizedInput = rawSvg.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "");
+  return sanitizeHtml(normalizedInput, {
+    allowedTags: [
+      "svg",
+      "g",
+      "defs",
+      "symbol",
+      "use",
+      "title",
+      "desc",
+      "metadata",
+      "path",
+      "circle",
+      "rect",
+      "line",
+      "polygon",
+      "polyline",
+      "ellipse",
+      "text",
+      "tspan",
+      "textPath",
+      "linearGradient",
+      "radialGradient",
+      "stop",
+      "clipPath",
+      "mask",
+      "pattern",
+      "marker",
+      "a",
+      "image",
+      "filter",
+      "feBlend",
+      "feColorMatrix",
+      "feComponentTransfer",
+      "feComposite",
+      "feConvolveMatrix",
+      "feDiffuseLighting",
+      "feDisplacementMap",
+      "feDropShadow",
+      "feFlood",
+      "feFuncA",
+      "feFuncB",
+      "feFuncG",
+      "feFuncR",
+      "feGaussianBlur",
+      "feImage",
+      "feMerge",
+      "feMergeNode",
+      "feMorphology",
+      "feOffset",
+      "feSpecularLighting",
+      "feTile",
+      "feTurbulence",
+    ],
+    allowedAttributes: false,
+    nonTextTags: ["script", "foreignObject", "iframe", "object", "embed", "applet", "style"],
+    allowedSchemes: ["http", "https"],
+    allowedSchemesAppliedToAttributes: ["href", "xlink:href", "src"],
+    allowProtocolRelative: false,
+    parser: { lowerCaseTags: false, lowerCaseAttributeNames: false, xmlMode: true },
+    transformTags: {
+      "*": (tagName: string, attribs: Record<string, string>) => {
+        const cleanAttribs: Record<string, string> = {};
+        for (const [k, v] of Object.entries(attribs)) {
+          if (/^on/i.test(k)) continue;
+          // eslint-disable-next-line no-control-regex
+          const norm = v.replace(/[\x00-\x20]+/g, "").toLowerCase();
+          if (
+            norm.includes("javascript:") ||
+            norm.includes("vbscript:") ||
+            norm.includes("data:text/html") ||
+            norm.includes("data:image/svg+xml") ||
+            (k.toLowerCase() === "style" && norm.includes("expression("))
+          ) {
+            continue;
+          }
+          cleanAttribs[k] = v;
+        }
+        return { tagName, attribs: cleanAttribs };
+      },
+    },
+  });
+}
+
+export async function sanitizeSvgMarkupAsync(rawSvg: string): Promise<string> {
+  if (!cachedSanitizeHtml) {
+    const mod = (await import("sanitize-html")) as SanitizeHtmlFn & { default?: SanitizeHtmlFn };
+    cachedSanitizeHtml = mod.default ?? mod;
+  }
+  return runSvgSanitizer(cachedSanitizeHtml, rawSvg);
+}
+
+export function sanitizeCsvCell(value: unknown): string {
+  const str = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
 
 function isDevLocalMode(): boolean {
   return process.env["NODE_ENV"] !== "production" && !process.env["DATABASE_URL"]?.trim();
@@ -79,10 +342,7 @@ export const getCmsStateFn = createServerFn({ method: "GET" }).handler(async () 
   const session = await verifySession(getCookie(SESSION_COOKIE));
   const isAdmin = Boolean(session);
   const [collections, siteSettings] = await Promise.all([
-    readAllCollections({
-      includeUnpublished: isAdmin,
-      includePrivate: hasPermission(session?.role, "leads:read"),
-    }),
+    readAllCollections(getCollectionReadScope(session?.role ?? null)),
     getSiteSettings(),
   ]);
   return {
@@ -97,11 +357,27 @@ export const getCmsStateFn = createServerFn({ method: "GET" }).handler(async () 
 export const loginAdminFn = createServerFn({ method: "POST" })
   .validator((data: { email: string; password: string }) => data)
   .handler(async ({ data }) => {
+    const normalizedEmail = data.email.trim().toLowerCase();
+    if (isLoginRateLimited(normalizedEmail)) {
+      await recordLoginLockoutAudit(normalizedEmail, MAX_LOGIN_FAILED_ATTEMPTS);
+      return {
+        ok: false as const,
+        error: "Too many failed login attempts. Please try again in 15 minutes.",
+      };
+    }
+
     if (isDevLocalMode()) {
       const { appendDevAuditLog, signDevSession, verifyDevCredentials } =
         await import("./dev-local-store.server");
       const email = verifyDevCredentials(data.email, data.password);
-      if (!email) return { ok: false as const, error: "Invalid email or password." };
+      if (!email) {
+        const failures = recordLoginFailure(normalizedEmail);
+        if (failures >= MAX_LOGIN_FAILED_ATTEMPTS) {
+          await recordLoginLockoutAudit(normalizedEmail, failures);
+        }
+        return { ok: false as const, error: "Invalid email or password." };
+      }
+      clearLoginFailures(normalizedEmail);
       await appendDevAuditLog({
         action: "auth.login",
         entityType: "session",
@@ -120,8 +396,13 @@ export const loginAdminFn = createServerFn({ method: "POST" })
     const { authenticateAdmin } = await import("../db/repositories/auth.repository");
     const res = await authenticateAdmin(data.email, data.password);
     if (!res.ok) {
+      const failures = recordLoginFailure(normalizedEmail);
+      if (failures >= MAX_LOGIN_FAILED_ATTEMPTS) {
+        await recordLoginLockoutAudit(normalizedEmail, failures);
+      }
       return { ok: false as const, error: res.error };
     }
+    clearLoginFailures(normalizedEmail);
     const { shouldUseSecureCookies } = await import("./env.server");
     setCookie(SESSION_COOKIE, res.token, {
       httpOnly: true,
@@ -157,6 +438,13 @@ export const saveCmsRecordFn = createServerFn({ method: "POST" })
       ...data.item,
       content: sanitizeRichHtml(data.item.content),
     };
+    if (
+      PUBLISHABLE_COLLECTIONS.has(data.collection) &&
+      cleanItem.status === "Published" &&
+      !hasPermission(session.role, "cms:publish")
+    ) {
+      throw new Error('Forbidden: missing permission "cms:publish".');
+    }
 
     if (isDevLocalMode()) {
       const { appendDevAuditLog, upsertDevRecord } = await import("./dev-local-store.server");
@@ -231,10 +519,7 @@ export const saveCmsRecordFn = createServerFn({ method: "POST" })
     }
 
     await emitUpdate(eventType);
-    const collections = await readAllCollections({
-      includeUnpublished: true,
-      includePrivate: hasPermission(session.role, "leads:read"),
-    });
+    const collections = await readAllCollections(getCollectionReadScope(session.role));
     return { collections };
   });
 
@@ -292,10 +577,7 @@ export const removeCmsRecordFn = createServerFn({ method: "POST" })
           ? "chatbot.knowledge.updated"
           : "content.deleted",
     );
-    const collections = await readAllCollections({
-      includeUnpublished: true,
-      includePrivate: hasPermission(session.role, "leads:read"),
-    });
+    const collections = await readAllCollections(getCollectionReadScope(session.role));
     return { collections };
   });
 
@@ -308,15 +590,13 @@ export const submitLeadFn = createServerFn({ method: "POST" })
     }
 
     const rateKey = data.email.trim().toLowerCase();
-    const now = Date.now();
-    const rateEntry = leadRateMap.get(rateKey);
-    if (rateEntry && now < rateEntry.resetAt && rateEntry.count >= 5) {
-      throw new Error("Too many inquiries submitted. Please try again shortly.");
-    }
-    leadRateMap.set(rateKey, {
-      count: rateEntry && now < rateEntry.resetAt ? rateEntry.count + 1 : 1,
-      resetAt: rateEntry && now < rateEntry.resetAt ? rateEntry.resetAt : now + LEAD_RATE_WINDOW_MS,
-    });
+    enforceSlidingRateLimit(
+      leadRateMap,
+      rateKey,
+      5,
+      PUBLIC_RATE_WINDOW_MS,
+      "Too many inquiries submitted. Please try again shortly.",
+    );
 
     if (isDevLocalMode()) {
       const { upsertDevRecord } = await import("./dev-local-store.server");
@@ -420,16 +700,37 @@ export const addLeadNoteFn = createServerFn({ method: "POST" })
   });
 
 export const exportLeadsCsvFn = createServerFn({ method: "GET" }).handler(async () => {
-  await requireAdminSession("leads:export");
-  if (isDevLocalMode()) return { csv: "id,name,email,company,service,status,source,date\n" };
-  const { listAllLeads } = await import("../db/repositories/leads.repository");
+  const session = await requireAdminSession("leads:export");
+  if (isDevLocalMode()) {
+    const { appendDevAuditLog } = await import("./dev-local-store.server");
+    await appendDevAuditLog({
+      action: "leads.export",
+      entityType: "leads",
+      entityId: "csv",
+      actorUserId: session.email,
+    });
+    return { csv: "id,name,email,company,service,status,source,date\n" };
+  }
+  const [{ listAllLeads }, { getDb }, { auditLogs }] = await Promise.all([
+    import("../db/repositories/leads.repository"),
+    import("../db/client.server"),
+    import("../db/schema"),
+  ]);
   const rows = await listAllLeads();
-  const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
+  await getDb()
+    .insert(auditLogs)
+    .values({
+      actorUserId: session.userId,
+      action: "leads.export",
+      entityType: "leads",
+      entityId: "csv",
+      metadata: { rowCount: rows.length },
+    });
   const lines = [
     "id,name,email,company,service,status,source,date,message",
     ...rows.map((r) =>
       [r.id, r.title, r.email, r.subtitle, r.category, r.status, r.source, r.date, r.content]
-        .map(esc)
+        .map(sanitizeCsvCell)
         .join(","),
     ),
   ];
@@ -632,14 +933,32 @@ export const uploadMediaFn = createServerFn({ method: "POST" })
       throw new Error(`Unsupported file type: ${data.mimeType}`);
     }
 
-    const buffer = Buffer.from(data.base64Data, "base64");
+    let buffer = Buffer.from(data.base64Data, "base64");
     if (buffer.byteLength === 0 || buffer.byteLength > 10 * 1024 * 1024) {
       throw new Error("Media file must be between 1 byte and 10 MB.");
     }
 
+    const safeName = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const blockedExt = /\.(html?|js|mjs|cjs|php|exe|sh|bat|cmd|ps1|dll)$/i;
+    if (blockedExt.test(safeName)) {
+      throw new Error(`Unsupported file extension: ${safeName}`);
+    }
+
+    if (data.mimeType === "image/svg+xml") {
+      if (buffer.includes(0)) {
+        throw new Error("Invalid SVG file content.");
+      }
+      const sanitizedSvg = await sanitizeSvgMarkupAsync(buffer.toString("utf8"));
+      if (!/<svg[\s>]/i.test(sanitizedSvg)) {
+        throw new Error("Invalid SVG markup.");
+      }
+      buffer = Buffer.from(sanitizedSvg, "utf8");
+    } else if (!verifyMediaMagicBytes(buffer, data.mimeType)) {
+      throw new Error(`File content does not match declared MIME type (${data.mimeType}).`);
+    }
+
     const dims = inspectImageDimensions(buffer, data.mimeType);
     const id = `media-${Date.now()}`;
-    const safeName = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
     const storedFilename = `${id}-${safeName}`;
     const { getUploadDir } = await import("./env.server");
     const uploadsDir = getUploadDir();
@@ -701,10 +1020,7 @@ export const uploadMediaFn = createServerFn({ method: "POST" })
       });
 
     await emitUpdate("media.uploaded");
-    const collections = await readAllCollections({
-      includeUnpublished: true,
-      includePrivate: hasPermission(session.role, "leads:read"),
-    });
+    const collections = await readAllCollections(getCollectionReadScope(session.role));
     return { collections, uploadedId: id, url };
   });
 
@@ -801,6 +1117,14 @@ export const submitChatbotLeadFn = createServerFn({ method: "POST" })
     if (err) throw new Error(err);
     if (!data.consentGiven) throw new Error("Consent is required to submit your details.");
 
+    enforceSlidingRateLimit(
+      chatbotLeadRateMap,
+      data.email.trim().toLowerCase(),
+      5,
+      PUBLIC_RATE_WINDOW_MS,
+      "Too many inquiries submitted. Please try again shortly.",
+    );
+
     if (isDevLocalMode()) return { ok: true, leadId: `lead-${Date.now()}`, deduplicated: false };
 
     const { saveChatbotLead } = await import("../db/repositories/chatbot.repository");
@@ -838,6 +1162,14 @@ export const submitJobApplicationFn = createServerFn({ method: "POST" })
     if (err) throw new Error(err);
     if (data.consent !== true || !data.jobId.trim() || !data.jobTitle.trim())
       throw new Error("Please select a position.");
+
+    enforceSlidingRateLimit(
+      jobApplicationRateMap,
+      data.email.trim().toLowerCase(),
+      5,
+      PUBLIC_RATE_WINDOW_MS,
+      "Too many job applications submitted. Please try again shortly.",
+    );
 
     const allowedExt = /\.(pdf|doc|docx)$/i;
     const allowedMime = new Set([
@@ -941,6 +1273,14 @@ export const submitTrainingCertificateFn = createServerFn({ method: "POST" })
     const err = validateInquiry(data.name, data.email, data.notes || data.courseTitle);
     if (err) throw new Error(err);
     if (!data.courseTitle.trim()) throw new Error("Please select a training course.");
+
+    enforceSlidingRateLimit(
+      trainingCertRateMap,
+      data.email.trim().toLowerCase(),
+      5,
+      PUBLIC_RATE_WINDOW_MS,
+      "Too many certificate requests submitted. Please try again shortly.",
+    );
 
     const certId = `cert-${Date.now()}`;
     const certCode = `UDG-CERT-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
@@ -1552,7 +1892,7 @@ export const publishBuilderPageFn = createServerFn({ method: "POST" })
       data,
   )
   .handler(async ({ data }) => {
-    const session = await requireAdminSession("cms:write");
+    const session = await requireAdminSession("cms:publish");
     if (isDevLocalMode()) {
       const { publishDevBuilderPage } = await import("./dev-local-store.server");
       const res = await publishDevBuilderPage({
@@ -1597,7 +1937,7 @@ export const publishBuilderPageFn = createServerFn({ method: "POST" })
 export const unpublishBuilderPageFn = createServerFn({ method: "POST" })
   .validator((data: { pageId: string }) => data)
   .handler(async ({ data }) => {
-    const session = await requireAdminSession("cms:write");
+    const session = await requireAdminSession("cms:publish");
     if (isDevLocalMode()) {
       const { unpublishDevBuilderPage } = await import("./dev-local-store.server");
       await unpublishDevBuilderPage(data.pageId);
@@ -1834,7 +2174,7 @@ export const getPublishedPageTreeFn = createServerFn({ method: "GET" })
 export const getDraftPreviewTreeFn = createServerFn({ method: "GET" })
   .validator((data: { slug: string }) => data)
   .handler(async ({ data }) => {
-    await requireAdminSession();
+    await requireAdminSession("cms:read");
     if (isDevLocalMode()) {
       const { getDevDraftPreviewTree } = await import("./dev-local-store.server");
       return getDevDraftPreviewTree(data.slug);

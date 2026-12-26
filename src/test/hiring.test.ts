@@ -226,3 +226,193 @@ it("refreshes expired OAuth and recovers the same calendar event", async () => {
     vi.unstubAllEnvs();
   }
 });
+
+it("supports interview rescheduling, cancellation, absent evaluation guard, offer return/decline/expire, and no-payroll personnel", async () => {
+  const db = new PGlite();
+  try {
+    for (const { tag } of journal.entries)
+      await db.exec(readFileSync("src/db/migrations/" + tag + ".sql", "utf8"));
+    await db.exec(`
+      insert into admin_users(id,name,email,role) values('a','A','a@example.org','Super Admin'),('b','B','b@example.org','Super Admin');
+      insert into job_postings(id,title,status) values('j','Data Architect','Published');
+      insert into job_applications(id,job_id,candidate_name,candidate_email) values('app1','j','Alice','alice@example.org'),('app2','j','Bob','bob@example.org');
+    `);
+    const actor = {
+      userId: "a",
+      email: "a@example.org",
+      role: "Super Admin",
+      isAuthorizedSignatory: false,
+    };
+    const mockSchedule = async (action: string, _id: string, fields: Record<string, string>) => {
+      if (action === "Cancel") {
+        return { event: "ev-1", meet: "", start: "2099-01-01T12:00:00.000Z" };
+      }
+      const isFutureSlot =
+        fields["Start UTC"]?.startsWith("2099-01-01") ||
+        fields["Start UTC"]?.startsWith("2099-01-02");
+      return {
+        event: "ev-1",
+        meet: "https://meet.google.com/mock-room",
+        start: new Date(Date.now() + (isFutureSlot ? 7200_000 : -60_000)).toISOString(),
+      };
+    };
+    let rev1 = 0;
+    const run1 = async (action: string, fields: Record<string, string> = {}, who = actor) => {
+      const stage = await db.transaction((tx) =>
+        operate(
+          tx as unknown as PoolClient,
+          who,
+          { id: "app1", revision: rev1, action, fields },
+          undefined,
+          mockSchedule,
+        ),
+      );
+      rev1++;
+      return stage;
+    };
+
+    expect(await run1("Review")).toBe("Reviewed");
+    expect(await run1("Shortlist")).toBe("Shortlisted");
+    expect(
+      await run1("Schedule", {
+        "Start UTC": "2099-01-01T12:00",
+        Minutes: "45",
+        "Interviewer email": "a@example.org",
+      }),
+    ).toBe("Scheduled");
+    const scheduledReminders = await db.query(
+      "select count(*)::int n from hiring_mail where application='app1' and subject='Interview reminder' and state='Queued'",
+    );
+    expect((scheduledReminders.rows[0] as { n: number }).n).toBeGreaterThanOrEqual(1);
+    expect(
+      await run1("Reschedule", {
+        "Start UTC": "2099-01-02T12:00",
+        Minutes: "45",
+        "Interviewer email": "a@example.org",
+      }),
+    ).toBe("Scheduled");
+    expect(await run1("Cancel")).toBe("Shortlisted");
+    const queuedReminders = await db.query(
+      "select count(*)::int n from hiring_mail where application='app1' and subject='Interview reminder' and state='Queued'",
+    );
+    expect((queuedReminders.rows[0] as { n: number }).n).toBe(0);
+
+    expect(
+      await run1("Schedule", {
+        "Start UTC": "2099-01-03T12:00",
+        Minutes: "30",
+        "Interviewer email": "a@example.org",
+      }),
+    ).toBe("Scheduled");
+    expect(
+      await run1("Evaluate", {
+        Attendance: "Absent",
+        Skills: "N/A",
+        Experience: "N/A",
+        Communication: "N/A",
+        Technical: "N/A",
+        Recommendation: "Reschedule",
+        "Next action": "Second attempt",
+      }),
+    ).toBe("Evaluated");
+    await expect(run1("Select")).rejects.toThrow(/Record attendance first/);
+
+    expect(
+      await run1("Schedule", {
+        "Start UTC": "2099-01-04T12:00Z",
+        Minutes: "30",
+        "Interviewer email": "a@example.org",
+      }),
+    ).toBe("Scheduled");
+    expect(
+      await run1("Evaluate", {
+        Attendance: "Present",
+        Skills: "Strong",
+        Experience: "8y",
+        Communication: "Clear",
+        Technical: "Excellent",
+        Recommendation: "Hire",
+        "Next action": "Offer",
+      }),
+    ).toBe("Evaluated");
+    expect(await run1("Select")).toBe("Selected");
+    expect(
+      await run1("Draft offer", {
+        Engagement: "Full-time",
+        Terms: "Standard",
+        Scope: "Database architecture",
+        "Expires UTC": "2099-05-01T10:00Z",
+      }),
+    ).toBe("Draft");
+    expect(await run1("Submit offer")).toBe("Reviewing");
+    expect(await run1("Return offer", { Reason: "Adjust start window" })).toBe("Selected");
+    expect(
+      await run1("Draft offer", {
+        Engagement: "Full-time",
+        Terms: "Updated",
+        Scope: "Database architecture",
+        "Expires UTC": "2099-05-01T10:00",
+      }),
+    ).toBe("Draft");
+    expect(await run1("Submit offer")).toBe("Reviewing");
+    expect(await run1("Approve offer", {}, { ...actor, userId: "b", email: "b@example.org" })).toBe(
+      "Approved",
+    );
+    expect(await run1("Send offer")).toBe("Offered");
+    expect(await run1("Decline", { "Decision evidence": "Candidate accepted another role" })).toBe(
+      "Declined",
+    );
+
+    const cols = await db.query<{ column_name: string }>(
+      "select column_name from information_schema.columns where table_name='personnel_profiles'",
+    );
+    expect(cols.rows.map((r) => r.column_name).join(",")).not.toMatch(
+      /salary|payroll|wage|compensation|tax/i,
+    );
+  } finally {
+    await db.close();
+  }
+}, 30000);
+
+it("supports mocked calendar reschedule and cancel without network calls", async () => {
+  for (const key of [
+    "GOOGLE_CLIENT_ID",
+    "GOOGLE_CLIENT_SECRET",
+    "GOOGLE_REFRESH_TOKEN",
+    "GOOGLE_CALENDAR_ID",
+  ])
+    vi.stubEnv(key, "mock");
+  const calls: string[] = [];
+  try {
+    const { createHash } = await import("node:crypto");
+    const expectedId = createHash("sha256").update("mock-resched").digest("hex");
+    const httpFixed: typeof fetch = async (url, opt) => {
+      const u = String(url);
+      calls.push(`${opt?.method ?? "GET"} ${u}`);
+      if (u.includes("oauth2")) return Response.json({ access_token: "tok" });
+      if (u.endsWith("freeBusy")) return Response.json({ calendars: { host: { busy: [] } } });
+      if (opt?.method === "DELETE") return new Response(null, { status: 204 });
+      return Response.json({
+        id: expectedId,
+        status: "confirmed",
+        attendees: [{ email: "cand@example.org" }],
+        start: { dateTime: "2099-02-01T14:00:00Z" },
+        hangoutLink: "https://meet.google.com/abc-defg-hij",
+      });
+    };
+    const resched = await calendar(
+      "Reschedule",
+      "mock-resched",
+      { "Start UTC": "2099-02-01T14:00Z", Minutes: "45", "Interviewer email": "host" },
+      "cand@example.org",
+      httpFixed,
+    );
+    expect(resched.meet).toBe("https://meet.google.com/abc-defg-hij");
+    const canceled = await calendar("Cancel", "mock-resched", {}, "cand@example.org", httpFixed);
+    expect(canceled.meet).toBe("");
+    expect(calls.some((c) => c.startsWith("DELETE "))).toBe(true);
+    expect(calls.some((c) => c.startsWith("PATCH "))).toBe(true);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

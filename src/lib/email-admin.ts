@@ -14,6 +14,9 @@ async function requireEmailAdmin(permission: Permission) {
   if (isDevLocalMode()) {
     const email = verifyDevSession(token);
     if (!email) throw new Error("Session expired or invalid.");
+    if (!hasPermission("Super Admin", permission)) {
+      throw new Error(`Permission denied (${permission}).`);
+    }
     return { userId: email, email, role: "Super Admin" as const };
   }
   const { verifySession } = await import("../db/repositories/auth.repository");
@@ -208,7 +211,7 @@ export const sendBusinessEmailFn = createServerFn({ method: "POST" })
 export const convertEmailToLeadFn = createServerFn({ method: "POST" })
   .validator((data: { threadId: string }) => data)
   .handler(async ({ data }) => {
-    const session = await requireEmailAdmin("recruitment:manage");
+    const session = await requireEmailAdmin("leads:write");
     const { convertEmailThreadToLead } = await import("../server/email/email-repository");
     return await convertEmailThreadToLead(data.threadId, session.userId);
   });
@@ -216,7 +219,7 @@ export const convertEmailToLeadFn = createServerFn({ method: "POST" })
 export const createCandidateFromEmailFn = createServerFn({ method: "POST" })
   .validator((data: { threadId: string; jobId: string; jobTitle: string }) => data)
   .handler(async ({ data }) => {
-    const session = await requireEmailAdmin("leads:write");
+    const session = await requireEmailAdmin("recruitment:manage");
     const { createCandidateFromEmailThread } = await import("../server/email/email-repository");
     return await createCandidateFromEmailThread(
       data.threadId,

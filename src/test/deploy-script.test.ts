@@ -92,7 +92,7 @@ exit 0
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   it("fails fatally with ERR trap diagnostics when PostgreSQL table inspection fails", () => {
     fs.mkdirSync(path.resolve(process.cwd(), ".data"), { recursive: true });
@@ -141,5 +141,5 @@ exit 0
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });

@@ -23,6 +23,7 @@ import { Link } from "@tanstack/react-router";
 import { ELEMENT_REGISTRY } from "@/lib/builder/tree-ops";
 import type { BuilderNode, StyleBlock, ViewportMode } from "@/lib/builder/types";
 import { images } from "./media";
+import { MediaPicker } from "./media-picker";
 
 function safeParseArray<T extends Record<string, string>>(raw: unknown, fallback: T[]): T[] {
   if (typeof raw !== "string" || !raw.trim()) return fallback;
@@ -522,13 +523,11 @@ export function BuilderContentInspector({
             </label>
           </>
         )}
-        <label>
-          Image URL / Asset Key
-          <input
-            value={String(p[imgKey] ?? "")}
-            onChange={(e) => onUpdateProps({ [imgKey]: e.target.value })}
-          />
-        </label>
+        <MediaPicker
+          label="Image URL / Media Library"
+          value={String(p[imgKey] ?? "")}
+          onChange={(url) => onUpdateProps({ [imgKey]: url })}
+        />
         {onUploadImage && (
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <label

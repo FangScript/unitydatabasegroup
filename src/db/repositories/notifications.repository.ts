@@ -34,6 +34,51 @@ export async function createNotification(
   });
 }
 
+export async function notifyCrmLeadCreated(
+  input: {
+    leadId: string;
+    name: string;
+    email: string;
+    company?: string;
+    serviceInterest?: string;
+    source?: string;
+  },
+  db: UnityDb = getDb(),
+): Promise<void> {
+  const sourceLabel = input.source?.trim() || "CRM";
+  await createNotification(
+    {
+      category: "New Lead",
+      title: `${sourceLabel}: ${input.name.trim()}`,
+      message: `${input.company?.trim() || input.email.trim()} · ${input.serviceInterest?.trim() || "General Consulting"}`,
+      linkUrl: `/admin/leads?tab=inbox&leadId=${encodeURIComponent(input.leadId)}`,
+    },
+    db,
+  );
+}
+
+export async function notifyCrmLeadAssigned(
+  input: {
+    leadId: string;
+    leadName: string;
+    assignedUserId: string;
+    assignedUserName?: string;
+    actorEmail?: string;
+  },
+  db: UnityDb = getDb(),
+): Promise<void> {
+  const assignee = input.assignedUserName?.trim() || input.assignedUserId;
+  await createNotification(
+    {
+      category: "Lead Assigned",
+      title: `Lead assigned: ${input.leadName}`,
+      message: `Assigned to ${assignee}${input.actorEmail ? ` by ${input.actorEmail}` : ""}`,
+      linkUrl: `/admin/leads?tab=inbox&leadId=${encodeURIComponent(input.leadId)}`,
+    },
+    db,
+  );
+}
+
 export async function listNotifications(
   limit = 25,
   db: UnityDb = getDb(),

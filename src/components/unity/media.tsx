@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import type { DemoRecord, MediaVariantMeta } from "@/lib/demo-data";
+
 export const images = {
   servers: "/assets/enterprise-servers.jpg",
   office: "/assets/enterprise-architecture.jpg",
@@ -158,11 +161,46 @@ const OPTIMIZED_ASSET_STEMS = new Set([
   "service-support",
 ]);
 
+const uploadedMediaVariantRegistry = new Map<string, MediaVariantMeta>();
+
+export function registerUploadedMediaVariants(mediaRecords: DemoRecord[]): void {
+  uploadedMediaVariantRegistry.clear();
+  for (const item of mediaRecords) {
+    if (item.mediaVariants && item.image) {
+      const clean = item.image.split("?")[0] ?? item.image;
+      uploadedMediaVariantRegistry.set(clean, item.mediaVariants);
+      uploadedMediaVariantRegistry.set(item.image, item.mediaVariants);
+    }
+  }
+}
+
+export function getRegisteredMediaVariants(rawSrc: string): MediaVariantMeta | undefined {
+  const clean = rawSrc.trim().split("?")[0] ?? rawSrc.trim();
+  return uploadedMediaVariantRegistry.get(rawSrc.trim()) ?? uploadedMediaVariantRegistry.get(clean);
+}
+
+const FALLBACK_RECOVERY_SRC = "/assets/hero-database-cloud.webp";
+
 export function getResponsiveImageProps(
   rawSrc: string,
-  options: { priority?: boolean; sizes?: string } = {},
+  options: { priority?: boolean; sizes?: string; variants?: MediaVariantMeta } = {},
 ) {
-  const match = /^\/assets\/([a-z0-9-]+)\.(png|jpe?g)$/i.exec(rawSrc.trim());
+  const trimmed = rawSrc.trim();
+  const uploadedVariant = options.variants ?? getRegisteredMediaVariants(trimmed);
+  if (uploadedVariant && trimmed.startsWith("/api/media/")) {
+    const mobileW = uploadedVariant.mobileWidth ?? 640;
+    const desktopW = uploadedVariant.width ?? 1280;
+    return {
+      src: uploadedVariant.webpUrl,
+      srcSet: `${uploadedVariant.mobileUrl} ${mobileW}w, ${uploadedVariant.webpUrl} ${desktopW}w`,
+      sizes: options.sizes ?? "(max-width: 768px) 92vw, 640px",
+      ...(options.priority
+        ? { fetchPriority: "high" as const, decoding: "sync" as const }
+        : { loading: "lazy" as const, decoding: "async" as const }),
+    };
+  }
+
+  const match = /^\/assets\/([a-z0-9-]+)\.(png|jpe?g)$/i.exec(trimmed);
   if (!match) {
     return {
       src: rawSrc,
@@ -200,21 +238,53 @@ export function DemoImage({
   alt,
   className = "",
   priority = false,
+  fallbackSrc = FALLBACK_RECOVERY_SRC,
 }: {
   name: string;
   alt: string;
   className?: string;
   priority?: boolean;
+  fallbackSrc?: string;
 }) {
   const rawSrc = (images as Record<string, string>)[name] ?? name;
   const imgProps = getResponsiveImageProps(rawSrc, { priority });
+  const [recoveryStage, setRecoveryStage] = useState<0 | 1 | 2>(0);
+
+  useEffect(() => {
+    setRecoveryStage(0);
+  }, [rawSrc]);
+
+  const activeProps =
+    recoveryStage === 0
+      ? imgProps
+      : recoveryStage === 1 && imgProps.src !== rawSrc
+        ? {
+            src: rawSrc,
+            ...(priority
+              ? { fetchPriority: "high" as const, decoding: "sync" as const }
+              : { loading: "lazy" as const, decoding: "async" as const }),
+          }
+        : {
+            src: fallbackSrc,
+            ...(priority
+              ? { fetchPriority: "high" as const, decoding: "sync" as const }
+              : { loading: "lazy" as const, decoding: "async" as const }),
+          };
+
   return (
     <img
-      {...imgProps}
+      {...activeProps}
       alt={alt}
       width={name === "servers" || name === "hero" ? 1536 : 1408}
       height={name === "servers" || name === "hero" ? 1024 : 768}
       className={className}
+      onError={() => {
+        setRecoveryStage((prev) => {
+          if (prev === 0 && imgProps.src !== rawSrc) return 1;
+          if (prev < 2) return 2;
+          return prev;
+        });
+      }}
     />
   );
 }

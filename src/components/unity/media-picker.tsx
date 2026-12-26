@@ -1,6 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Image as ImageIcon, Search, X } from "lucide-react";
 import { BUILTIN_MEDIA_ASSETS, MEDIA_FOLDERS } from "@/lib/media-library";
+import { useOptionalDemo } from "./demo-context";
+import { images } from "./media";
+
+type PickerAsset = {
+  id: string;
+  title: string;
+  url: string;
+  folder: string;
+  origin: "builtin" | "uploaded";
+  subtitle?: string;
+};
 
 export function MediaPicker({
   value,
@@ -11,17 +22,59 @@ export function MediaPicker({
   onChange: (url: string) => void;
   label?: string;
 }) {
+  const demo = useOptionalDemo();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [folder, setFolder] = useState<string>("All");
 
-  const filtered = BUILTIN_MEDIA_ASSETS.filter((asset) => {
-    const matchFolder = folder === "All" || asset.folder === folder;
+  const combinedAssets = useMemo<PickerAsset[]>(() => {
+    const seenUrls = new Set<string>();
+    const list: PickerAsset[] = [];
+
+    for (const m of demo?.collections.media ?? []) {
+      if (m.category !== "Image" || !m.image) continue;
+      const resolvedUrl = (images as Record<string, string>)[m.image] ?? m.image;
+      if (seenUrls.has(resolvedUrl)) continue;
+      seenUrls.add(resolvedUrl);
+      list.push({
+        id: `uploaded-${m.id}`,
+        title: m.title,
+        url: resolvedUrl,
+        folder: m.source || "Uploaded",
+        origin: "uploaded",
+        subtitle: m.role || m.subtitle,
+      });
+    }
+
+    for (const asset of BUILTIN_MEDIA_ASSETS) {
+      if (seenUrls.has(asset.url)) continue;
+      seenUrls.add(asset.url);
+      list.push({
+        id: asset.id,
+        title: asset.title,
+        url: asset.url,
+        folder: asset.folder,
+        origin: "builtin",
+      });
+    }
+
+    return list;
+  }, [demo?.collections.media]);
+
+  const filtered = combinedAssets.filter((asset) => {
+    const matchFolder =
+      folder === "All" ||
+      (folder === "Uploaded" ? asset.origin === "uploaded" : asset.folder === folder);
     const q = query.trim().toLowerCase();
     const matchQ =
-      !q || asset.title.toLowerCase().includes(q) || asset.url.toLowerCase().includes(q);
+      !q ||
+      asset.title.toLowerCase().includes(q) ||
+      asset.url.toLowerCase().includes(q) ||
+      (asset.subtitle ?? "").toLowerCase().includes(q);
     return matchFolder && matchQ;
   });
+
+  const resolvedPreviewSrc = (images as Record<string, string>)[value] ?? value;
 
   return (
     <div style={{ display: "grid", gap: "0.4rem" }}>
@@ -29,8 +82,11 @@ export function MediaPicker({
       <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
         {value ? (
           <img
-            src={value}
+            src={resolvedPreviewSrc}
             alt="Selected preview"
+            onError={(e) => {
+              e.currentTarget.src = "/assets/hero-database-cloud.webp";
+            }}
             style={{
               width: "48px",
               height: "48px",
@@ -115,12 +171,19 @@ export function MediaPicker({
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search artwork..."
+                  placeholder="Search artwork or uploaded media..."
                   style={{ width: "100%", paddingLeft: "2rem" }}
                 />
               </div>
-              <select value={folder} onChange={(e) => setFolder(e.target.value)}>
-                <option value="All">All 13 Folders</option>
+              <select
+                aria-label="Filter media folder"
+                value={folder}
+                onChange={(e) => setFolder(e.target.value)}
+              >
+                <option value="All">All Media ({combinedAssets.length})</option>
+                <option value="Uploaded">
+                  Uploaded Library ({combinedAssets.filter((a) => a.origin === "uploaded").length})
+                </option>
                 {MEDIA_FOLDERS.map((f) => (
                   <option key={f} value={f}>
                     {f}
@@ -157,12 +220,24 @@ export function MediaPicker({
                   <img
                     src={asset.url}
                     alt={asset.title}
+                    onError={(e) => {
+                      e.currentTarget.src = "/assets/hero-database-cloud.webp";
+                    }}
                     style={{ width: "100%", height: "96px", objectFit: "contain" }}
                   />
-                  <strong style={{ fontSize: "0.78rem" }}>{asset.title}</strong>
-                  <span style={{ fontSize: "0.68rem", opacity: 0.7 }}>{asset.folder}</span>
+                  <strong style={{ fontSize: "0.78rem", wordBreak: "break-word" }}>
+                    {asset.title}
+                  </strong>
+                  <span style={{ fontSize: "0.68rem", opacity: 0.72 }}>
+                    {asset.origin === "uploaded" ? "Uploaded" : "Built-in"} · {asset.folder}
+                  </span>
                 </button>
               ))}
+              {filtered.length === 0 && (
+                <p style={{ gridColumn: "1 / -1", fontSize: "0.84rem", opacity: 0.7 }}>
+                  No matching media assets found.
+                </p>
+              )}
             </div>
           </div>
         </div>

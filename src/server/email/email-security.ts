@@ -147,6 +147,13 @@ const outboundRateMap = new Map<string, number[]>();
 export function checkOutboundRateLimit(adminId: string, maxPerMinute = 20): void {
   const now = Date.now();
   const windowStart = now - 60_000;
+  if (outboundRateMap.size > 1000) {
+    for (const [key, timestamps] of outboundRateMap) {
+      const active = timestamps.filter((ts) => ts > windowStart);
+      if (active.length === 0) outboundRateMap.delete(key);
+      else outboundRateMap.set(key, active);
+    }
+  }
   const recent = (outboundRateMap.get(adminId) ?? []).filter((ts) => ts > windowStart);
   if (recent.length >= maxPerMinute) {
     throw new Error(

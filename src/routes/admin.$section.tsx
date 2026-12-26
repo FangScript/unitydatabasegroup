@@ -2,13 +2,36 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ManagerPage } from "@/components/unity/admin-manager";
 import { pageHead } from "@/components/unity/shared";
+const ADMIN_SECTION_TABS = [
+  "pages",
+  "navigation",
+  "footer",
+  "overview",
+  "inbox",
+  "pipeline",
+  "opportunities",
+  "companies",
+  "organizations",
+  "contacts",
+  "tasks",
+  "activities",
+  "clients",
+  "proposals",
+  "reports",
+  "settings",
+] as const;
+
+export type AdminSectionTab = (typeof ADMIN_SECTION_TABS)[number];
+
 export const Route = createFileRoute("/admin/$section")({
   validateSearch: z.object({
     q: z.string().optional(),
     status: z.string().optional(),
     category: z.string().optional(),
     action: z.string().optional(),
-    tab: z.enum(["pages", "navigation", "footer"]).optional(),
+    tab: z.enum(ADMIN_SECTION_TABS).optional(),
+    opportunityId: z.string().optional(),
+    clientId: z.string().optional(),
   }),
   head: () =>
     pageHead("Content Management", "Unity CMS frontend content management demonstration."),
@@ -16,7 +39,7 @@ export const Route = createFileRoute("/admin/$section")({
 });
 function Page() {
   const { section } = Route.useParams();
-  const { q, status, category, action, tab } = Route.useSearch();
+  const { q, status, category, action, tab, opportunityId, clientId } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
     <ManagerPage
@@ -26,6 +49,8 @@ function Page() {
       category={category ?? "All"}
       action={action}
       tab={tab}
+      opportunityId={opportunityId}
+      clientId={clientId}
       update={(q, status, category, action) =>
         navigate({
           to: ".",
@@ -35,6 +60,8 @@ function Page() {
             ...(category !== "All" ? { category } : {}),
             ...(action ? { action } : {}),
             ...(tab ? { tab } : {}),
+            ...(opportunityId ? { opportunityId } : {}),
+            ...(clientId ? { clientId } : {}),
           },
         })
       }

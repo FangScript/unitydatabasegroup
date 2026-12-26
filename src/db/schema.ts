@@ -1,9 +1,13 @@
+import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
+  bigint,
   boolean,
   doublePrecision,
   index,
   integer,
   jsonb,
+  pgSequence,
   pgTable,
   text,
   timestamp,
@@ -335,14 +339,16 @@ export const leads = pgTable(
     country: text("country").notNull().default(""),
     website: text("website").notNull().default(""),
     serviceDivision: text("service_division").notNull().default(""),
-    estimatedBudgetCents: integer("estimated_budget_cents"),
+    estimatedBudgetCents: bigint("estimated_budget_cents", { mode: "number" }),
     currency: varchar("currency", { length: 8 }).notNull().default("USD"),
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),
     lastActivityAt: timestamp("last_activity_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
-    convertedClientId: text("converted_client_id"),
+    convertedClientId: text("converted_client_id").references((): AnyPgColumn => clients.id, {
+      onDelete: "set null",
+    }),
     receiptId: text("receipt_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -352,6 +358,11 @@ export const leads = pgTable(
     index("leads_created_at_idx").on(table.createdAt),
     index("leads_email_idx").on(table.email),
     index("leads_assigned_user_idx").on(table.assignedUserId),
+    index("leads_archived_at_idx").on(table.archivedAt),
+    uniqueIndex("leads_receipt_id_unique")
+      .on(table.receiptId)
+      .where(sql`${table.receiptId} IS NOT NULL`),
+    index("leads_archived_created_idx").on(table.archivedAt, table.createdAt.desc()),
   ],
 );
 
@@ -1205,11 +1216,18 @@ export const clients = pgTable(
     companyName: text("company_name").notNull(),
     contactName: text("contact_name").notNull().default(""),
     email: text("email").notNull(),
+    phone: text("phone").notNull().default(""),
+    website: text("website").notNull().default(""),
+    industry: text("industry").notNull().default(""),
     country: varchar("country", { length: 64 }).notNull().default("United States"),
     address: text("address").notNull().default(""),
     status: varchar("status", { length: 32 }).notNull().default("Active"),
     linkedLeadId: text("linked_lead_id").references(() => leads.id, { onDelete: "set null" }),
+    organizationId: text("organization_id").references((): AnyPgColumn => crmOrganizations.id, {
+      onDelete: "set null",
+    }),
     notes: text("notes").notNull().default(""),
+    version: integer("version").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -1540,7 +1558,7 @@ export const crmOpportunities = pgTable(
     serviceDivision: text("service_division").notNull().default(""),
     serviceIds: jsonb("service_ids").$type<string[]>().notNull().default([]),
     stage: varchar("stage", { length: 48 }).notNull().default("New Inquiry"),
-    valueCents: integer("value_cents"),
+    valueCents: bigint("value_cents", { mode: "number" }),
     currency: varchar("currency", { length: 8 }).notNull().default("USD"),
     probability: integer("probability").notNull().default(10),
     expectedCloseDate: varchar("expected_close_date", { length: 32 }).notNull().default(""),
@@ -1556,6 +1574,7 @@ export const crmOpportunities = pgTable(
     index("crm_opps_stage_idx").on(t.stage),
     index("crm_opps_owner_idx").on(t.ownerUserId),
     index("crm_opps_lead_idx").on(t.leadId),
+    index("crm_opps_archived_stage_idx").on(t.archivedAt, t.stage, t.updatedAt.desc()),
   ],
 );
 
@@ -1602,5 +1621,137 @@ export const crmTasks = pgTable(
   (t) => [
     index("crm_tasks_assigned_idx").on(t.assignedUserId),
     index("crm_tasks_due_idx").on(t.dueAt),
+    index("crm_tasks_open_due_idx").on(t.completedAt, t.dueAt),
   ],
+);
+
+// ======================== CRM ACTIVITIES & PROPOSALS (0012) ========================
+
+export const crmActivities = pgTable(
+  "crm_activities",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    entityType: varchar("entity_type", { length: 32 }).notNull(),
+    entityId: text("entity_id").notNull(),
+    activityType: varchar("activity_type", { length: 32 }).notNull(),
+    summary: text("summary").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+    actorUserId: text("actor_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("crm_activities_entity_idx").on(t.entityType, t.entityId, t.createdAt.desc())],
+);
+
+export const proposalRefSeq = pgSequence("proposal_ref_seq", { startWith: 1001 });
+
+export type ProposalMilestone = {
+  title: string;
+  targetDate?: string;
+  percentage?: number;
+  amountCents?: number;
+  description?: string;
+  [key: string]: unknown;
+};
+
+export const proposals = pgTable(
+  "proposals",
+  {
+    id: text("id").primaryKey(),
+    referenceCode: text("reference_code").notNull().unique(),
+    title: text("title").notNull(),
+    clientId: text("client_id").references(() => clients.id, { onDelete: "set null" }),
+    opportunityId: text("opportunity_id").references(() => crmOpportunities.id, {
+      onDelete: "set null",
+    }),
+    organizationId: text("organization_id").references(() => crmOrganizations.id, {
+      onDelete: "set null",
+    }),
+    contactId: text("contact_id").references(() => crmContacts.id, { onDelete: "set null" }),
+    status: varchar("status", { length: 32 }).notNull().default("Draft"),
+    currentVersion: integer("current_version").notNull().default(1),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    subtotalCents: bigint("subtotal_cents", { mode: "number" }).notNull().default(0),
+    discountCents: bigint("discount_cents", { mode: "number" }).notNull().default(0),
+    taxRateBps: integer("tax_rate_bps").notNull().default(0),
+    taxCents: bigint("tax_cents", { mode: "number" }).notNull().default(0),
+    totalCents: bigint("total_cents", { mode: "number" }).notNull().default(0),
+    validUntil: varchar("valid_until", { length: 32 }).notNull().default(""),
+    paymentSchedule: text("payment_schedule").notNull().default(""),
+    scopeSummary: text("scope_summary").notNull().default(""),
+    deliverablesJson: jsonb("deliverables_json").$type<string[]>().notNull().default([]),
+    exclusionsJson: jsonb("exclusions_json").$type<string[]>().notNull().default([]),
+    assumptionsJson: jsonb("assumptions_json").$type<string[]>().notNull().default([]),
+    milestonesJson: jsonb("milestones_json").$type<ProposalMilestone[]>().notNull().default([]),
+    notes: text("notes").notNull().default(""),
+    serviceIds: jsonb("service_ids").$type<string[]>().notNull().default([]),
+    pdfStorageKey: text("pdf_storage_key").notNull().default(""),
+    pdfSha256: varchar("pdf_sha256", { length: 64 }).notNull().default(""),
+    ownerUserId: text("owner_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("proposals_status_idx").on(t.status),
+    index("proposals_client_idx").on(t.clientId),
+    index("proposals_opp_idx").on(t.opportunityId),
+  ],
+);
+
+export const proposalLineItems = pgTable(
+  "proposal_line_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => proposals.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    serviceId: text("service_id").references(() => services.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    isOptional: boolean("is_optional").notNull().default(false),
+    isSelected: boolean("is_selected").notNull().default(true),
+    quantity: integer("quantity").notNull().default(1),
+    unitPriceCents: bigint("unit_price_cents", { mode: "number" }).notNull().default(0),
+    lineTotalCents: bigint("line_total_cents", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [index("proposal_line_items_proposal_idx").on(t.proposalId, t.sortOrder)],
+);
+
+export const proposalRevisions = pgTable(
+  "proposal_revisions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => proposals.id, { onDelete: "cascade" }),
+    versionNumber: integer("version_number").notNull(),
+    snapshotJson: jsonb("snapshot_json").$type<Record<string, unknown>>().notNull(),
+    sha256Hash: varchar("sha256_hash", { length: 64 }).notNull(),
+    isLocked: boolean("is_locked").notNull().default(false),
+    createdBy: text("created_by").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("proposal_revisions_proposal_ver_idx").on(t.proposalId, t.versionNumber)],
+);
+
+export const proposalAuditLogs = pgTable(
+  "proposal_audit_logs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    proposalId: text("proposal_id")
+      .notNull()
+      .references(() => proposals.id, { onDelete: "cascade" }),
+    actorUserId: text("actor_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    action: varchar("action", { length: 64 }).notNull(),
+    fromStatus: varchar("from_status", { length: 32 }).notNull().default(""),
+    toStatus: varchar("to_status", { length: 32 }).notNull().default(""),
+    details: text("details").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("proposal_audit_logs_proposal_idx").on(t.proposalId, t.createdAt)],
 );

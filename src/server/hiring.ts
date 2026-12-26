@@ -84,7 +84,7 @@ export async function operate(
     );
     d.interview = event;
     stage = a === "Cancel" ? "Shortlisted" : "Scheduled";
-    if (event.start) {
+    if (a !== "Cancel" && event.start) {
       const due = new Date(Date.parse(event.start) - 3600000);
       if (+due > Date.now())
         for (const person of new Set([row.email, d.interviewer]))
@@ -92,8 +92,9 @@ export async function operate(
     }
   }
   if (a === "Evaluate") {
-    if (!(Date.parse(d.interview.start) <= Date.now())) throw Error("Interview has not started");
+    if (!(Date.parse(d.interview?.start) <= Date.now())) throw Error("Interview has not started");
     d.attendance = f["Attendance"];
+    d.evaluation = { round: d.round, ...f };
     stage = "Evaluated";
     await mail(
       "Interview follow-up",
@@ -102,7 +103,12 @@ export async function operate(
   }
   if (a === "Select" && d.attendance !== "Present") throw Error("Record attendance first");
   if (a === "Draft offer") {
-    d.expiry = new Date(f["Expires UTC"] + "Z").toISOString();
+    const rawExpiry = f["Expires UTC"]!.trim();
+    const expiryDate = new Date(
+      /([zZ]|[+-]\d{2}:?\d{2})$/.test(rawExpiry) ? rawExpiry : rawExpiry + "Z",
+    );
+    if (Number.isNaN(expiryDate.getTime())) throw Error("Invalid expiration timestamp");
+    d.expiry = expiryDate.toISOString();
     if (Date.parse(d.expiry) <= Date.now()) throw Error("Offer expired");
     d.offer = f;
     d.author = uid;
@@ -131,7 +137,12 @@ export async function operate(
       "select * from contract_templates where id=$1 and approval_status='Approved' for share",
       f["Template ID"],
     );
-    const values = z.record(z.string(), z.string()).parse(JSON.parse(f["Values JSON"]!));
+    let values: Record<string, string>;
+    try {
+      values = z.record(z.string(), z.string()).parse(JSON.parse(f["Values JSON"]!));
+    } catch {
+      throw Error("Values JSON must be a valid JSON object of string values");
+    }
     const { rendered, missing } = renderContractTemplate(tpl.body_text, values);
     if (missing.length) throw Error("Missing " + missing.join(", "));
     contract = randomUUID();

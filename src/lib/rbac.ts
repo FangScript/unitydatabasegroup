@@ -33,7 +33,11 @@ export type Permission =
   | "crm:opportunities"
   | "crm:view_values"
   | "crm:convert_client"
-  | "crm:settings";
+  | "crm:settings"
+  | "proposals:read"
+  | "proposals:write"
+  | "proposals:approve"
+  | "proposals:send";
 
 const ALL_PERMISSIONS: Permission[] = [
   "recruitment:manage",
@@ -68,6 +72,10 @@ const ALL_PERMISSIONS: Permission[] = [
   "crm:view_values",
   "crm:convert_client",
   "crm:settings",
+  "proposals:read",
+  "proposals:write",
+  "proposals:approve",
+  "proposals:send",
 ];
 
 export type ContractSignatoryPermission = "contracts:approve" | "contracts:sign";
@@ -107,8 +115,11 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     "email:read",
     "email:write",
     "email:send",
+    "proposals:read",
+    "proposals:write",
+    "proposals:send",
   ],
-  Viewer: ["cms:read", "leads:read"],
+  Viewer: ["cms:read", "leads:read", "proposals:read"],
 };
 
 export function hasPermission(role: string | null | undefined, permission: Permission): boolean {

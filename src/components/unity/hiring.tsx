@@ -1,26 +1,69 @@
-import { useState, useEffect } from "react";
-import { readHiring, changeHiring, type Case } from "@/lib/hiring-admin";
+import { Link } from "@tanstack/react-router";
+import { RefreshCw, Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { inputs, moves } from "@/lib/hiring";
+import { changeHiring, readHiring, type Case } from "@/lib/hiring-admin";
+import {
+  AdminButton,
+  AdminCard,
+  AdminEmptyState,
+  AdminPage,
+  AdminPageHeader,
+  AdminStatusBadge,
+} from "./admin-ui";
+
+function statusTone(status: string): "default" | "success" | "warning" | "danger" {
+  if (["Active", "Approved", "Shortlisted", "Offered"].includes(status)) return "success";
+  if (
+    [
+      "New",
+      "Scheduled",
+      "Reviewing",
+      "Draft",
+      "Onboarding",
+      "Agreement",
+      "Prepared",
+      "Sent",
+    ].includes(status)
+  )
+    return "warning";
+  if (["Rejected", "Withdrawn", "Offboarded"].includes(status)) return "danger";
+  return "default";
+}
+
 export function Hiring({ people }: { people: boolean }) {
   const [info, set] = useState<Awaited<ReturnType<typeof readHiring>>>(),
     [msg, say] = useState("Loading…"),
+    [loading, setLoading] = useState(true),
+    [loadError, setLoadError] = useState(""),
     [search, find] = useState(""),
     [filter, stage] = useState(""),
     [board, toggle] = useState(false),
     [id, open] = useState(""),
     [action, choose] = useState(""),
     [busy, lock] = useState(false);
+
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+
   async function load(message = "") {
+    setLoading(true);
+    setLoadError("");
     try {
       set(await readHiring());
       say(message);
     } catch (e) {
-      say(String(e));
+      const errText = e instanceof Error ? e.message : String(e);
+      setLoadError(errText);
+      say(errText);
+    } finally {
+      setLoading(false);
     }
   }
+
   useEffect(() => {
     void load();
   }, []);
+
   const rows: Case[] = info ? JSON.parse(info.data) : [];
   const all = rows.filter((x) => !people || x.person);
   const stages = Array.from(new Set(all.map((x) => x.status)));
@@ -30,9 +73,25 @@ export function Hiring({ people }: { people: boolean }) {
       [x.name, x.email, x.title, x.owner].join(" ").toLowerCase().includes(search.toLowerCase()),
   );
   const item = all.find((x) => x.id === id);
+
+  useEffect(() => {
+    if (!item) return;
+    drawerCloseRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        open("");
+        choose("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [item]);
+
   const link = (x: Case) => (
     <button
       type="button"
+      className="hiring-record-link"
       onClick={() => {
         open(x.id);
         choose("");
@@ -41,141 +100,304 @@ export function Hiring({ people }: { people: boolean }) {
       {x.name}
     </button>
   );
+
   return (
     <section className="hiring">
-      <h1>{people ? "Personnel" : "Recruitment"}</h1>
-      <nav>
-        {["careers", "recruitment", "email", "contracts", "people"].map((x) => (
-          <a key={x} href={"/admin/" + x}>
-            {x}
-          </a>
-        ))}
-      </nav>
-      <p role="status">
-        {msg}{" "}
-        <button disabled={busy} onClick={() => load()}>
-          Refresh
-        </button>
-      </p>
-      {info && (
-        <>
-          <p>
-            {info.jobs} open jobs · {rows.length} applications ·{" "}
-            {rows.filter((x) => x.person).length} personnel
-          </p>
-          <div className="hiring-stats">
-            {Object.entries({
-              New: ["New"],
-              Interviews: ["Scheduled"],
-              Offers: ["Draft", "Reviewing", "Approved", "Offered"],
-              Agreements: ["Agreement", "Prepared", "Sent"],
-              Onboarding: ["Onboarding"],
-              Active: ["Active"],
-            }).map(([title, states]) => (
-              <div key={title}>
-                <strong>{rows.filter((r) => states.includes(r.status)).length}</strong>
-                {title}
-              </div>
-            ))}
-          </div>
-          <p>
-            Calendar {info.calendar ? "configured" : "disconnected"} · Signing{" "}
-            {info.sign ? "configured" : "disabled"} · SMTP {info.mail ? "enabled" : "disabled"}
-          </p>
-          <input
-            aria-label="Search candidates"
-            placeholder="Search name, email, role or recruiter"
-            value={search}
-            onChange={(e) => find(e.target.value)}
-          />
-          <select aria-label="Stage" value={filter} onChange={(e) => stage(e.target.value)}>
-            <option value="">All stages</option>
-            {stages.map((s) => (
-              <option key={s} value={s}>
-                {s} ({all.filter((x) => x.status === s).length})
-              </option>
-            ))}
-          </select>
-          <button onClick={() => toggle(!board)}>{board ? "Table" : "Board"}</button>
-          {!items.length ? (
-            <p>No matching records.</p>
-          ) : board ? (
-            <div className="lanes">
-              {stages
-                .filter((s) => !filter || filter === s)
-                .map((s) => (
-                  <article key={s}>
-                    <h3>{s}</h3>
-                    {items
-                      .filter((x) => x.status === s)
-                      .map((x) => (
-                        <p key={x.id}>
-                          {link(x)} {x.title}
-                        </p>
-                      ))}
-                  </article>
-                ))}
-            </div>
-          ) : (
-            <div className="lanes">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Candidate</th>
-                    <th>Position</th>
-                    <th>Stage</th>
-                    <th>Recruiter</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((x) => (
-                    <tr key={x.id}>
-                      <td>{link(x)}</td>
-                      <td>{x.title}</td>
-                      <td>{x.status}</td>
-                      <td>{x.owner || "Unassigned"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {item && (
-            <article>
-              <h2>
-                {item.name} · {item.status}
-              </h2>
-              <p>
-                {item.email} · {item.phone}
+      <AdminPage>
+        <AdminPageHeader
+          eyebrow={people ? "People & Recruitment → Personnel" : "People & Recruitment → Hiring"}
+          title={people ? "Personnel" : "Recruitment"}
+          description={
+            people
+              ? "Manage onboarded personnel, active contractor records, and offboarding."
+              : "Review applicants, schedule interviews, issue offers, and track verified agreements."
+          }
+          actions={
+            <div className="hiring-header-actions">
+              <p role="status" className="hiring-status-line">
+                {msg && <span>{msg}</span>}
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  disabled={busy || loading}
+                  onClick={() => void load()}
+                >
+                  <RefreshCw size={14} className={loading ? "spin" : ""} />
+                  {loading ? "Refreshing…" : "Refresh"}
+                </AdminButton>
               </p>
-              <p>{item.note}</p>
-              {rows
-                .filter((x) => x.email === item.email)
-                .map((x) => (
-                  <p key={x.id}>
-                    {link(x)} · {x.title}{" "}
-                    {/^\/api\/(resumes|email-attachments|media)\//.test(x.cv) && (
-                      <a href={x.cv}>Download CV</a>
-                    )}
-                  </p>
+            </div>
+          }
+        />
+
+        <nav aria-label="Hiring sections" className="filter-tabs admin-tabs hiring-nav-tabs">
+          <Link to="/admin/$section" params={{ section: "careers" }}>
+            Careers
+          </Link>
+          <Link
+            to="/admin/$section"
+            params={{ section: "recruitment" }}
+            className={!people ? "active" : ""}
+          >
+            Recruitment
+          </Link>
+          <Link to="/admin/email">Email</Link>
+          <Link to="/admin/contracts">Contracts</Link>
+          <Link
+            to="/admin/$section"
+            params={{ section: "people" }}
+            className={people ? "active" : ""}
+          >
+            Personnel
+          </Link>
+        </nav>
+
+        {loadError && (
+          <div role="alert" className="hiring-error-banner">
+            <span>{loadError}</span>
+            <AdminButton
+              type="button"
+              variant="secondary"
+              disabled={busy || loading}
+              onClick={() => void load()}
+            >
+              Retry
+            </AdminButton>
+          </div>
+        )}
+
+        {!info && loading && !loadError && (
+          <AdminCard>
+            <p style={{ margin: 0, color: "var(--admin-ink-soft)" }}>
+              Loading {people ? "personnel" : "recruitment"}…
+            </p>
+          </AdminCard>
+        )}
+
+        {info && (
+          <>
+            <AdminCard>
+              <div className="hiring-summary-strip">
+                <span>
+                  {info.jobs} open jobs · {rows.length} applications ·{" "}
+                  {rows.filter((x) => x.person).length} personnel
+                </span>
+                <span>
+                  Calendar {info.calendar ? "configured" : "disconnected"} · Signing{" "}
+                  {info.sign ? "configured" : "disabled"} · SMTP{" "}
+                  {info.mail ? "enabled" : "disabled"}
+                </span>
+              </div>
+
+              <div className="hiring-stats">
+                {Object.entries({
+                  New: ["New"],
+                  Interviews: ["Scheduled"],
+                  Offers: ["Draft", "Reviewing", "Approved", "Offered"],
+                  Agreements: ["Agreement", "Prepared", "Sent"],
+                  Onboarding: ["Onboarding"],
+                  Active: ["Active"],
+                }).map(([title, states]) => (
+                  <div key={title}>
+                    <strong>{rows.filter((r) => states.includes(r.status)).length}</strong>
+                    <span>{title}</span>
+                  </div>
                 ))}
-              {item.contract && (
-                <p>
-                  <a href="/admin/contracts">Agreement {item.contract}</a> · {item.agreement}
-                </p>
+              </div>
+            </AdminCard>
+
+            <AdminCard>
+              <div className="hiring-toolbar">
+                <label className="search-field hiring-search">
+                  <Search size={15} />
+                  <input
+                    aria-label="Search candidates"
+                    placeholder="Search name, email, role or recruiter"
+                    value={search}
+                    onChange={(e) => find(e.target.value)}
+                  />
+                </label>
+                <div className="hiring-toolbar-controls">
+                  <select aria-label="Stage" value={filter} onChange={(e) => stage(e.target.value)}>
+                    <option value="">All stages</option>
+                    {stages.map((s) => (
+                      <option key={s} value={s}>
+                        {s} ({all.filter((x) => x.status === s).length})
+                      </option>
+                    ))}
+                  </select>
+                  <AdminButton type="button" variant="secondary" onClick={() => toggle(!board)}>
+                    {board ? "Table" : "Board"}
+                  </AdminButton>
+                </div>
+              </div>
+
+              {!items.length ? (
+                <AdminEmptyState
+                  title="No matching records."
+                  description="Adjust your search or stage filter, or refresh to check for new records."
+                  action={
+                    (search || filter) && (
+                      <AdminButton
+                        type="button"
+                        variant="secondary"
+                        onClick={() => {
+                          find("");
+                          stage("");
+                        }}
+                      >
+                        Clear filters
+                      </AdminButton>
+                    )
+                  }
+                />
+              ) : board ? (
+                <div className="hiring-board">
+                  {stages
+                    .filter((s) => !filter || filter === s)
+                    .map((s) => (
+                      <article key={s} className="hiring-lane">
+                        <div className="hiring-lane-head">
+                          <h3>{s}</h3>
+                          <AdminStatusBadge tone={statusTone(s)}>
+                            {items.filter((x) => x.status === s).length}
+                          </AdminStatusBadge>
+                        </div>
+                        <div className="hiring-lane-cards">
+                          {items
+                            .filter((x) => x.status === s)
+                            .map((x) => (
+                              <div key={x.id} className="hiring-board-card">
+                                {link(x)}
+                                <span>{x.title}</span>
+                                <small>{x.owner || "Unassigned"}</small>
+                              </div>
+                            ))}
+                        </div>
+                      </article>
+                    ))}
+                </div>
+              ) : (
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Candidate</th>
+                        <th>Position</th>
+                        <th>Stage</th>
+                        <th>Recruiter</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {items.map((x) => (
+                        <tr key={x.id}>
+                          <td>{link(x)}</td>
+                          <td>{x.title}</td>
+                          <td>
+                            <AdminStatusBadge tone={statusTone(x.status)}>
+                              {x.status}
+                            </AdminStatusBadge>
+                          </td>
+                          <td>{x.owner || "Unassigned"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
-              {["original", "signed", "certificate"].map((k) =>
-                item.details?.[k] ? (
-                  <a key={k} href={"/api/hiring-files/" + item.id + "/" + k}>
-                    {k} PDF{" "}
-                  </a>
-                ) : null,
-              )}
+            </AdminCard>
+          </>
+        )}
+
+        {item && (
+          <div
+            className="hiring-drawer-backdrop"
+            role="presentation"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) {
+                open("");
+                choose("");
+              }
+            }}
+          >
+            <article
+              className="hiring-drawer-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="hiring-drawer-title"
+            >
+              <div className="hiring-drawer-head">
+                <div>
+                  <h2 id="hiring-drawer-title">
+                    {item.name} · {item.status}
+                  </h2>
+                  <p className="hiring-drawer-meta">
+                    {item.email}
+                    {item.phone ? ` · ${item.phone}` : ""}
+                  </p>
+                </div>
+                <AdminButton
+                  ref={drawerCloseRef}
+                  type="button"
+                  variant="ghost"
+                  aria-label="Close details"
+                  onClick={() => {
+                    open("");
+                    choose("");
+                  }}
+                >
+                  <X size={16} />
+                </AdminButton>
+              </div>
+
+              {item.note && <p className="hiring-drawer-note">{item.note}</p>}
+
+              <div className="hiring-drawer-links">
+                {rows
+                  .filter((x) => x.email === item.email)
+                  .map((x) => (
+                    <div key={x.id} className="hiring-related-row">
+                      {link(x)} <span>· {x.title}</span>
+                      {/^\/api\/(resumes|email-attachments|media)\//.test(x.cv) && (
+                        <a href={x.cv} className="btn-secondary">
+                          Download CV
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                {item.contract && (
+                  <div className="hiring-related-row">
+                    <Link to="/admin/contracts" className="btn-secondary">
+                      Agreement {item.contract}
+                    </Link>
+                    <span>· {item.agreement}</span>
+                  </div>
+                )}
+                {["original", "signed", "certificate"].some((k) => item.details?.[k]) && (
+                  <div className="hiring-pdf-links">
+                    {["original", "signed", "certificate"].map((k) =>
+                      item.details?.[k] ? (
+                        <a
+                          key={k}
+                          href={"/api/hiring-files/" + item.id + "/" + k}
+                          className="btn-secondary"
+                        >
+                          {k} PDF
+                        </a>
+                      ) : null,
+                    )}
+                  </div>
+                )}
+              </div>
+
               {item.revision === null ? (
-                <p>Reconcile legacy job or duplicate before processing.</p>
+                <p role="alert" className="hiring-error-banner">
+                  Reconcile legacy job or duplicate before processing.
+                </p>
               ) : (
                 <form
                   key={item.id + action + item.revision}
+                  className="hiring-action-form"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     lock(true);
@@ -190,7 +412,9 @@ export function Hiring({ people }: { people: boolean }) {
                       choose("");
                       await load("Saved · " + result);
                     } catch (error) {
-                      say(String(error));
+                      const errText = error instanceof Error ? error.message : String(error);
+                      setLoadError(errText);
+                      say(errText);
                     } finally {
                       lock(false);
                     }
@@ -211,7 +435,7 @@ export function Hiring({ people }: { people: boolean }) {
                       {k === "Template ID" ? (
                         <select name={k} required>
                           <option value="">Select approved template</option>
-                          {info.templates.map((t) => (
+                          {(info?.templates ?? []).map((t) => (
                             <option key={t.id} value={t.id}>
                               {t.name} · {t.keys.join(", ")}
                             </option>
@@ -250,29 +474,34 @@ export function Hiring({ people }: { people: boolean }) {
                       signers.
                     </label>
                   )}
-                  <button className="button" disabled={busy || !action}>
-                    {busy ? "Saving…" : action || "Save"}
-                  </button>
+                  <div className="hiring-form-actions">
+                    <AdminButton type="submit" disabled={busy || !action}>
+                      {busy ? "Saving…" : action || "Save"}
+                    </AdminButton>
+                  </div>
                 </form>
               )}
-              {Object.entries({
-                Profile: item.details,
-                Personnel: item.person,
-                History: item.history,
-                Outbox: item.mail,
-                Conversations: item.threads,
-              }).map(([k, v]) =>
-                v ? (
-                  <details key={k}>
-                    <summary>{k}</summary>
-                    <RecordView value={v} />
-                  </details>
-                ) : null,
-              )}
+
+              <div className="hiring-details-stack">
+                {Object.entries({
+                  Profile: item.details,
+                  Personnel: item.person,
+                  History: item.history,
+                  Outbox: item.mail,
+                  Conversations: item.threads,
+                }).map(([k, v]) =>
+                  v ? (
+                    <details key={k}>
+                      <summary>{k}</summary>
+                      <RecordView value={v} />
+                    </details>
+                  ) : null,
+                )}
+              </div>
             </article>
-          )}
-        </>
-      )}
+          </div>
+        )}
+      </AdminPage>
     </section>
   );
 }
