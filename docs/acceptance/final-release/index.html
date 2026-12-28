@@ -6,7 +6,12 @@
     <title>Unity Database Group — Enterprise Visual & Functional Acceptance</title>
     <style>
       body {
-        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
         margin: 0;
         background: #f6f2fc;
         color: #241634;
@@ -61,7 +66,8 @@
         border-collapse: collapse;
         font-size: 0.84rem;
       }
-      th, td {
+      th,
+      td {
         text-align: left;
         padding: 0.55rem 0.65rem;
         border-bottom: 1px solid #eee7f6;
@@ -120,7 +126,8 @@
     <header>
       <h1>Unity Database Group, LLC — Enterprise Browser Acceptance Report</h1>
       <p>
-        Generated 2026-12-28T16:40:26.011Z · Playwright Chrome (headless) · 6 Viewports (1920, 1440, 1280, 1024, 768, 390)
+        Generated 2026-12-28T16:40:26.011Z · Playwright Chrome (headless) · 6 Viewports (1920, 1440,
+        1280, 1024, 768, 390)
       </p>
     </header>
     <main>
@@ -134,87 +141,129 @@
       <section class="card">
         <h2>Interactive Enterprise Flows Verified</h2>
         <table>
-          <thead><tr><th>Flow</th><th>Status</th><th>Evidence</th></tr></thead>
-          <tbody><tr>
-        <td><code>admin_login</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Authenticated via /admin login form and loaded dashboard.</td>
-      </tr>
-<tr>
-        <td><code>projects_create_ui</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Created project &quot;Playwright Interactive Project my7i50pi-12be48&quot; in /admin/projects UI.</td>
-      </tr>
-<tr>
-        <td><code>prj10_completion_archive_ui</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>UI moved a project through Active, Under Review, Completed and Archived; PostgreSQL preserved completion and archive timestamps and the project row.</td>
-      </tr>
-<tr>
-        <td><code>finance_pdf_download</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Downloaded the selected synthetic invoice and parsed the resulting PDF.</td>
-      </tr>
-<tr>
-        <td><code>finance_workspace_reports</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Verified seeded invoice and switched to Finance Reports tab.</td>
-      </tr>
-<tr>
-        <td><code>support_ai_triage_ui</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Opened ticket detail and ran AI Triage &amp; Draft Reply in /admin/support.</td>
-      </tr>
-<tr>
-        <td><code>hr_workspace_ui</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Verified HR personnel record, private PDF upload, listing, browser and HTTP download with exact bytes, unauthorized role denial and invalid file rejection.</td>
-      </tr>
-<tr>
-        <td><code>bi_ai_briefing_ui</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Generated Executive AI Briefing in /admin/bi.</td>
-      </tr>
-<tr>
-        <td><code>portal_admin_ui</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Verified provisioned portal user listed in /admin/portal.</td>
-      </tr>
-<tr>
-        <td><code>hr05_private_document_http</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Super Admin uploaded, listed, downloaded, archived and deleted a private employee PDF. Exact bytes and DB metadata matched. Viewer/client/anonymous denied; cross-record, traversal, public media, MIME, size and filename checks passed.</td>
-      </tr>
-<tr>
-        <td><code>project_invoice_portal_payment</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Admin created a client and project-linked $100 draft. Client could not see draft, then saw Sent invoice and $50 partial payment after refresh. Verified persistent IDs and cents.</td>
-      </tr>
-<tr>
-        <td><code>finance_final_settlement</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Duplicate reference and $0.01 overpayment were rejected without balance change. Final $50 payment moved invoice to Paid; portal synchronized after reload; two persisted payments total exactly 10,000 cents.</td>
-      </tr>
-<tr>
-        <td><code>signed_pdf_tenant_isolation</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Independent portal logins. Owner received exact synthetic PDF bytes (200), foreign client received an empty 404, anonymous request received 401.</td>
-      </tr>
-<tr>
-        <td><code>portal_deliverable_approval</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Client administrator approved a submitted deliverable with feedback; verified project-linked database row and refreshed portal.</td>
-      </tr>
-<tr>
-        <td><code>client_support_lifecycle</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Client created a project ticket. Staff assigned, posted a private note, replied and resolved. Client refreshed, verified public-only discussion and reopened by replying. Verified persisted status.</td>
-      </tr>
-<tr>
-        <td><code>client_portal_login_and_tabs</code></td>
-        <td><span class="badge ok">PASS</span></td>
-        <td>Authenticated on /portal and verified Overview, Projects &amp; Deliverables, Invoices, and Tickets tabs.</td>
-      </tr></tbody>
+          <thead>
+            <tr>
+              <th>Flow</th>
+              <th>Status</th>
+              <th>Evidence</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>admin_login</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>Authenticated via /admin login form and loaded dashboard.</td>
+            </tr>
+            <tr>
+              <td><code>projects_create_ui</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Created project &quot;Playwright Interactive Project my7i50pi-12be48&quot; in
+                /admin/projects UI.
+              </td>
+            </tr>
+            <tr>
+              <td><code>prj10_completion_archive_ui</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                UI moved a project through Active, Under Review, Completed and Archived; PostgreSQL
+                preserved completion and archive timestamps and the project row.
+              </td>
+            </tr>
+            <tr>
+              <td><code>finance_pdf_download</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>Downloaded the selected synthetic invoice and parsed the resulting PDF.</td>
+            </tr>
+            <tr>
+              <td><code>finance_workspace_reports</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>Verified seeded invoice and switched to Finance Reports tab.</td>
+            </tr>
+            <tr>
+              <td><code>support_ai_triage_ui</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>Opened ticket detail and ran AI Triage &amp; Draft Reply in /admin/support.</td>
+            </tr>
+            <tr>
+              <td><code>hr_workspace_ui</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Verified HR personnel record, private PDF upload, listing, browser and HTTP download
+                with exact bytes, unauthorized role denial and invalid file rejection.
+              </td>
+            </tr>
+            <tr>
+              <td><code>bi_ai_briefing_ui</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>Generated Executive AI Briefing in /admin/bi.</td>
+            </tr>
+            <tr>
+              <td><code>portal_admin_ui</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>Verified provisioned portal user listed in /admin/portal.</td>
+            </tr>
+            <tr>
+              <td><code>hr05_private_document_http</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Super Admin uploaded, listed, downloaded, archived and deleted a private employee
+                PDF. Exact bytes and DB metadata matched. Viewer/client/anonymous denied;
+                cross-record, traversal, public media, MIME, size and filename checks passed.
+              </td>
+            </tr>
+            <tr>
+              <td><code>project_invoice_portal_payment</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Admin created a client and project-linked $100 draft. Client could not see draft,
+                then saw Sent invoice and $50 partial payment after refresh. Verified persistent IDs
+                and cents.
+              </td>
+            </tr>
+            <tr>
+              <td><code>finance_final_settlement</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Duplicate reference and $0.01 overpayment were rejected without balance change.
+                Final $50 payment moved invoice to Paid; portal synchronized after reload; two
+                persisted payments total exactly 10,000 cents.
+              </td>
+            </tr>
+            <tr>
+              <td><code>signed_pdf_tenant_isolation</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Independent portal logins. Owner received exact synthetic PDF bytes (200), foreign
+                client received an empty 404, anonymous request received 401.
+              </td>
+            </tr>
+            <tr>
+              <td><code>portal_deliverable_approval</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Client administrator approved a submitted deliverable with feedback; verified
+                project-linked database row and refreshed portal.
+              </td>
+            </tr>
+            <tr>
+              <td><code>client_support_lifecycle</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Client created a project ticket. Staff assigned, posted a private note, replied and
+                resolved. Client refreshed, verified public-only discussion and reopened by
+                replying. Verified persisted status.
+              </td>
+            </tr>
+            <tr>
+              <td><code>client_portal_login_and_tabs</code></td>
+              <td><span class="badge ok">PASS</span></td>
+              <td>
+                Authenticated on /portal and verified Overview, Projects &amp; Deliverables,
+                Invoices, and Tickets tabs.
+              </td>
+            </tr>
+          </tbody>
         </table>
       </section>
 
@@ -232,1721 +281,2061 @@
               <th>Result</th>
             </tr>
           </thead>
-          <tbody><tr>
-        <td><code>/</code> (Public Home)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>1709ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/</code> (Public Home)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>672ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/</code> (Public Home)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>705ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/</code> (Public Home)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>699ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/</code> (Public Home)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>682ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/</code> (Public Home)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>684ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/services</code> (Public Services)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>676ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/services</code> (Public Services)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>644ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/services</code> (Public Services)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>636ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/services</code> (Public Services)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>635ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/services</code> (Public Services)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>621ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/services</code> (Public Services)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>617ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Login)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>572ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Login)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>571ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Login)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>588ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Login)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>580ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Login)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>637ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Login)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>579ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Dashboard)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>575ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Dashboard)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>589ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Dashboard)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>579ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Dashboard)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>582ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Dashboard)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>580ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/portal</code> (Client Portal Dashboard)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>581ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin</code> (Admin Dashboard)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>577ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin</code> (Admin Dashboard)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>588ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin</code> (Admin Dashboard)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>593ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin</code> (Admin Dashboard)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>591ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin</code> (Admin Dashboard)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>572ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin</code> (Admin Dashboard)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>577ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/my-tasks</code> (My Tasks)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>585ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/my-tasks</code> (My Tasks)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>593ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/my-tasks</code> (My Tasks)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>587ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/my-tasks</code> (My Tasks)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>585ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/my-tasks</code> (My Tasks)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>583ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/my-tasks</code> (My Tasks)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>583ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/calendar</code> (Calendar)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>594ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/calendar</code> (Calendar)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>583ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/calendar</code> (Calendar)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>581ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/calendar</code> (Calendar)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>586ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/calendar</code> (Calendar)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>579ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/calendar</code> (Calendar)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>589ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/projects</code> (Projects)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>583ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/projects</code> (Projects)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>596ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/projects</code> (Projects)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>585ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/projects</code> (Projects)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>577ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/projects</code> (Projects)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>586ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/projects</code> (Projects)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>581ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/finance</code> (Finance)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>576ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/finance</code> (Finance)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>583ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/finance</code> (Finance)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>593ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/finance</code> (Finance)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>583ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/finance</code> (Finance)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>574ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/finance</code> (Finance)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>579ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/hr</code> (HR)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>584ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/hr</code> (HR)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>587ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/hr</code> (HR)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>575ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/hr</code> (HR)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>590ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/hr</code> (HR)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>582ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/hr</code> (HR)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>580ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/support</code> (Support)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>587ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/support</code> (Support)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>584ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/support</code> (Support)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>573ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/support</code> (Support)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>579ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/support</code> (Support)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>581ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/support</code> (Support)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>574ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/bi</code> (Executive BI)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>583ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/bi</code> (Executive BI)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>598ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/bi</code> (Executive BI)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>581ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/bi</code> (Executive BI)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>575ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/bi</code> (Executive BI)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>570ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/bi</code> (Executive BI)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>571ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/portal</code> (Portal Admin)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>578ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/portal</code> (Portal Admin)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>591ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/portal</code> (Portal Admin)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>570ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/portal</code> (Portal Admin)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>591ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/portal</code> (Portal Admin)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>578ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/portal</code> (Portal Admin)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>578ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>657ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>610ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>597ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>612ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>600ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>611ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/contracts</code> (Contracts)</td>
-        <td>1920x1080</td>
-        <td>200</td>
-        <td>586ms</td>
-        <td>1920 / 1920 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/contracts</code> (Contracts)</td>
-        <td>1440x900</td>
-        <td>200</td>
-        <td>579ms</td>
-        <td>1440 / 1440 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/contracts</code> (Contracts)</td>
-        <td>1280x720</td>
-        <td>200</td>
-        <td>580ms</td>
-        <td>1280 / 1280 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/contracts</code> (Contracts)</td>
-        <td>1024x768</td>
-        <td>200</td>
-        <td>590ms</td>
-        <td>1024 / 1024 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/contracts</code> (Contracts)</td>
-        <td>768x1024</td>
-        <td>200</td>
-        <td>590ms</td>
-        <td>768 / 768 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr>
-<tr>
-        <td><code>/admin/contracts</code> (Contracts)</td>
-        <td>390x844</td>
-        <td>200</td>
-        <td>581ms</td>
-        <td>390 / 390 (OK)</td>
-        <td>0 / 0</td>
-        <td><span class="badge ok">PASS</span></td>
-      </tr></tbody>
+          <tbody>
+            <tr>
+              <td><code>/</code> (Public Home)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>1709ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/</code> (Public Home)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>672ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/</code> (Public Home)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>705ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/</code> (Public Home)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>699ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/</code> (Public Home)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>682ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/</code> (Public Home)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>684ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/services</code> (Public Services)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>676ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/services</code> (Public Services)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>644ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/services</code> (Public Services)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>636ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/services</code> (Public Services)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>635ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/services</code> (Public Services)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>621ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/services</code> (Public Services)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>617ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Login)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>572ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Login)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>571ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Login)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>588ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Login)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>580ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Login)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>637ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Login)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>579ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Dashboard)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>575ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Dashboard)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>589ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Dashboard)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>579ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Dashboard)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>582ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Dashboard)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>580ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/portal</code> (Client Portal Dashboard)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>581ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin</code> (Admin Dashboard)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>577ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin</code> (Admin Dashboard)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>588ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin</code> (Admin Dashboard)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>593ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin</code> (Admin Dashboard)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>591ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin</code> (Admin Dashboard)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>572ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin</code> (Admin Dashboard)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>577ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/my-tasks</code> (My Tasks)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>585ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/my-tasks</code> (My Tasks)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>593ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/my-tasks</code> (My Tasks)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>587ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/my-tasks</code> (My Tasks)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>585ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/my-tasks</code> (My Tasks)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>583ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/my-tasks</code> (My Tasks)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>583ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/calendar</code> (Calendar)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>594ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/calendar</code> (Calendar)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>583ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/calendar</code> (Calendar)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>581ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/calendar</code> (Calendar)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>586ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/calendar</code> (Calendar)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>579ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/calendar</code> (Calendar)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>589ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/projects</code> (Projects)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>583ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/projects</code> (Projects)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>596ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/projects</code> (Projects)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>585ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/projects</code> (Projects)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>577ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/projects</code> (Projects)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>586ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/projects</code> (Projects)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>581ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/finance</code> (Finance)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>576ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/finance</code> (Finance)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>583ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/finance</code> (Finance)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>593ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/finance</code> (Finance)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>583ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/finance</code> (Finance)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>574ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/finance</code> (Finance)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>579ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/hr</code> (HR)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>584ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/hr</code> (HR)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>587ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/hr</code> (HR)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>575ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/hr</code> (HR)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>590ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/hr</code> (HR)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>582ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/hr</code> (HR)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>580ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/support</code> (Support)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>587ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/support</code> (Support)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>584ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/support</code> (Support)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>573ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/support</code> (Support)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>579ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/support</code> (Support)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>581ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/support</code> (Support)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>574ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/bi</code> (Executive BI)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>583ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/bi</code> (Executive BI)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>598ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/bi</code> (Executive BI)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>581ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/bi</code> (Executive BI)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>575ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/bi</code> (Executive BI)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>570ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/bi</code> (Executive BI)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>571ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/portal</code> (Portal Admin)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>578ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/portal</code> (Portal Admin)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>591ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/portal</code> (Portal Admin)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>570ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/portal</code> (Portal Admin)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>591ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/portal</code> (Portal Admin)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>578ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/portal</code> (Portal Admin)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>578ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>657ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>610ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>597ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>612ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>600ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/leads</code> (CRM &amp; Leads)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>611ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/contracts</code> (Contracts)</td>
+              <td>1920x1080</td>
+              <td>200</td>
+              <td>586ms</td>
+              <td>1920 / 1920 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/contracts</code> (Contracts)</td>
+              <td>1440x900</td>
+              <td>200</td>
+              <td>579ms</td>
+              <td>1440 / 1440 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/contracts</code> (Contracts)</td>
+              <td>1280x720</td>
+              <td>200</td>
+              <td>580ms</td>
+              <td>1280 / 1280 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/contracts</code> (Contracts)</td>
+              <td>1024x768</td>
+              <td>200</td>
+              <td>590ms</td>
+              <td>1024 / 1024 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/contracts</code> (Contracts)</td>
+              <td>768x1024</td>
+              <td>200</td>
+              <td>590ms</td>
+              <td>768 / 768 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+            <tr>
+              <td><code>/admin/contracts</code> (Contracts)</td>
+              <td>390x844</td>
+              <td>200</td>
+              <td>581ms</td>
+              <td>390 / 390 (OK)</td>
+              <td>0 / 0</td>
+              <td><span class="badge ok">PASS</span></td>
+            </tr>
+          </tbody>
         </table>
       </section>
 
       <section class="card">
         <h2>Actual Playwright Screenshots (90 Captures)</h2>
-        <div class="grid"><figure>
-        <a href="screenshots/public-home-1920x1080.png" target="_blank">
-          <img src="screenshots/public-home-1920x1080.png" alt="Public Home 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Home</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-home-1440x900.png" target="_blank">
-          <img src="screenshots/public-home-1440x900.png" alt="Public Home 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Home</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-home-1280x720.png" target="_blank">
-          <img src="screenshots/public-home-1280x720.png" alt="Public Home 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Home</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-home-1024x768.png" target="_blank">
-          <img src="screenshots/public-home-1024x768.png" alt="Public Home 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Home</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-home-768x1024.png" target="_blank">
-          <img src="screenshots/public-home-768x1024.png" alt="Public Home 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Home</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-home-390x844.png" target="_blank">
-          <img src="screenshots/public-home-390x844.png" alt="Public Home 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Home</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-services-1920x1080.png" target="_blank">
-          <img src="screenshots/public-services-1920x1080.png" alt="Public Services 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Services</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/services</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-services-1440x900.png" target="_blank">
-          <img src="screenshots/public-services-1440x900.png" alt="Public Services 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Services</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/services</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-services-1280x720.png" target="_blank">
-          <img src="screenshots/public-services-1280x720.png" alt="Public Services 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Services</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/services</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-services-1024x768.png" target="_blank">
-          <img src="screenshots/public-services-1024x768.png" alt="Public Services 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Services</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/services</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-services-768x1024.png" target="_blank">
-          <img src="screenshots/public-services-768x1024.png" alt="Public Services 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Services</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/services</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/public-services-390x844.png" target="_blank">
-          <img src="screenshots/public-services-390x844.png" alt="Public Services 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Public Services</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/services</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-login-1920x1080.png" target="_blank">
-          <img src="screenshots/portal-login-1920x1080.png" alt="Client Portal Login 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Login</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-login-1440x900.png" target="_blank">
-          <img src="screenshots/portal-login-1440x900.png" alt="Client Portal Login 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Login</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-login-1280x720.png" target="_blank">
-          <img src="screenshots/portal-login-1280x720.png" alt="Client Portal Login 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Login</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-login-1024x768.png" target="_blank">
-          <img src="screenshots/portal-login-1024x768.png" alt="Client Portal Login 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Login</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-login-768x1024.png" target="_blank">
-          <img src="screenshots/portal-login-768x1024.png" alt="Client Portal Login 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Login</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-login-390x844.png" target="_blank">
-          <img src="screenshots/portal-login-390x844.png" alt="Client Portal Login 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Login</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-dashboard-1920x1080.png" target="_blank">
-          <img src="screenshots/portal-dashboard-1920x1080.png" alt="Client Portal Dashboard 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Dashboard</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-dashboard-1440x900.png" target="_blank">
-          <img src="screenshots/portal-dashboard-1440x900.png" alt="Client Portal Dashboard 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Dashboard</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-dashboard-1280x720.png" target="_blank">
-          <img src="screenshots/portal-dashboard-1280x720.png" alt="Client Portal Dashboard 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Dashboard</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-dashboard-1024x768.png" target="_blank">
-          <img src="screenshots/portal-dashboard-1024x768.png" alt="Client Portal Dashboard 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Dashboard</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-dashboard-768x1024.png" target="_blank">
-          <img src="screenshots/portal-dashboard-768x1024.png" alt="Client Portal Dashboard 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Dashboard</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/portal-dashboard-390x844.png" target="_blank">
-          <img src="screenshots/portal-dashboard-390x844.png" alt="Client Portal Dashboard 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Client Portal Dashboard</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/portal</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-dashboard-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-dashboard-1920x1080.png" alt="Admin Dashboard 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Admin Dashboard</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-dashboard-1440x900.png" target="_blank">
-          <img src="screenshots/admin-dashboard-1440x900.png" alt="Admin Dashboard 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Admin Dashboard</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-dashboard-1280x720.png" target="_blank">
-          <img src="screenshots/admin-dashboard-1280x720.png" alt="Admin Dashboard 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Admin Dashboard</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-dashboard-1024x768.png" target="_blank">
-          <img src="screenshots/admin-dashboard-1024x768.png" alt="Admin Dashboard 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Admin Dashboard</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-dashboard-768x1024.png" target="_blank">
-          <img src="screenshots/admin-dashboard-768x1024.png" alt="Admin Dashboard 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Admin Dashboard</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-dashboard-390x844.png" target="_blank">
-          <img src="screenshots/admin-dashboard-390x844.png" alt="Admin Dashboard 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Admin Dashboard</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-my-tasks-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-my-tasks-1920x1080.png" alt="My Tasks 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>My Tasks</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/my-tasks</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-my-tasks-1440x900.png" target="_blank">
-          <img src="screenshots/admin-my-tasks-1440x900.png" alt="My Tasks 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>My Tasks</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/my-tasks</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-my-tasks-1280x720.png" target="_blank">
-          <img src="screenshots/admin-my-tasks-1280x720.png" alt="My Tasks 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>My Tasks</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/my-tasks</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-my-tasks-1024x768.png" target="_blank">
-          <img src="screenshots/admin-my-tasks-1024x768.png" alt="My Tasks 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>My Tasks</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/my-tasks</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-my-tasks-768x1024.png" target="_blank">
-          <img src="screenshots/admin-my-tasks-768x1024.png" alt="My Tasks 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>My Tasks</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/my-tasks</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-my-tasks-390x844.png" target="_blank">
-          <img src="screenshots/admin-my-tasks-390x844.png" alt="My Tasks 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>My Tasks</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/my-tasks</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-calendar-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-calendar-1920x1080.png" alt="Calendar 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Calendar</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/calendar</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-calendar-1440x900.png" target="_blank">
-          <img src="screenshots/admin-calendar-1440x900.png" alt="Calendar 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Calendar</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/calendar</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-calendar-1280x720.png" target="_blank">
-          <img src="screenshots/admin-calendar-1280x720.png" alt="Calendar 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Calendar</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/calendar</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-calendar-1024x768.png" target="_blank">
-          <img src="screenshots/admin-calendar-1024x768.png" alt="Calendar 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Calendar</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/calendar</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-calendar-768x1024.png" target="_blank">
-          <img src="screenshots/admin-calendar-768x1024.png" alt="Calendar 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Calendar</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/calendar</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-calendar-390x844.png" target="_blank">
-          <img src="screenshots/admin-calendar-390x844.png" alt="Calendar 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Calendar</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/calendar</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-projects-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-projects-1920x1080.png" alt="Projects 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Projects</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/projects</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-projects-1440x900.png" target="_blank">
-          <img src="screenshots/admin-projects-1440x900.png" alt="Projects 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Projects</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/projects</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-projects-1280x720.png" target="_blank">
-          <img src="screenshots/admin-projects-1280x720.png" alt="Projects 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Projects</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/projects</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-projects-1024x768.png" target="_blank">
-          <img src="screenshots/admin-projects-1024x768.png" alt="Projects 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Projects</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/projects</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-projects-768x1024.png" target="_blank">
-          <img src="screenshots/admin-projects-768x1024.png" alt="Projects 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Projects</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/projects</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-projects-390x844.png" target="_blank">
-          <img src="screenshots/admin-projects-390x844.png" alt="Projects 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Projects</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/projects</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-finance-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-finance-1920x1080.png" alt="Finance 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Finance</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/finance</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-finance-1440x900.png" target="_blank">
-          <img src="screenshots/admin-finance-1440x900.png" alt="Finance 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Finance</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/finance</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-finance-1280x720.png" target="_blank">
-          <img src="screenshots/admin-finance-1280x720.png" alt="Finance 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Finance</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/finance</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-finance-1024x768.png" target="_blank">
-          <img src="screenshots/admin-finance-1024x768.png" alt="Finance 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Finance</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/finance</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-finance-768x1024.png" target="_blank">
-          <img src="screenshots/admin-finance-768x1024.png" alt="Finance 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Finance</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/finance</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-finance-390x844.png" target="_blank">
-          <img src="screenshots/admin-finance-390x844.png" alt="Finance 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Finance</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/finance</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-hr-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-hr-1920x1080.png" alt="HR 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>HR</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/hr</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-hr-1440x900.png" target="_blank">
-          <img src="screenshots/admin-hr-1440x900.png" alt="HR 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>HR</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/hr</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-hr-1280x720.png" target="_blank">
-          <img src="screenshots/admin-hr-1280x720.png" alt="HR 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>HR</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/hr</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-hr-1024x768.png" target="_blank">
-          <img src="screenshots/admin-hr-1024x768.png" alt="HR 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>HR</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/hr</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-hr-768x1024.png" target="_blank">
-          <img src="screenshots/admin-hr-768x1024.png" alt="HR 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>HR</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/hr</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-hr-390x844.png" target="_blank">
-          <img src="screenshots/admin-hr-390x844.png" alt="HR 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>HR</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/hr</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-support-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-support-1920x1080.png" alt="Support 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Support</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/support</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-support-1440x900.png" target="_blank">
-          <img src="screenshots/admin-support-1440x900.png" alt="Support 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Support</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/support</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-support-1280x720.png" target="_blank">
-          <img src="screenshots/admin-support-1280x720.png" alt="Support 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Support</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/support</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-support-1024x768.png" target="_blank">
-          <img src="screenshots/admin-support-1024x768.png" alt="Support 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Support</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/support</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-support-768x1024.png" target="_blank">
-          <img src="screenshots/admin-support-768x1024.png" alt="Support 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Support</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/support</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-support-390x844.png" target="_blank">
-          <img src="screenshots/admin-support-390x844.png" alt="Support 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Support</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/support</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-bi-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-bi-1920x1080.png" alt="Executive BI 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Executive BI</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/bi</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-bi-1440x900.png" target="_blank">
-          <img src="screenshots/admin-bi-1440x900.png" alt="Executive BI 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Executive BI</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/bi</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-bi-1280x720.png" target="_blank">
-          <img src="screenshots/admin-bi-1280x720.png" alt="Executive BI 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Executive BI</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/bi</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-bi-1024x768.png" target="_blank">
-          <img src="screenshots/admin-bi-1024x768.png" alt="Executive BI 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Executive BI</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/bi</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-bi-768x1024.png" target="_blank">
-          <img src="screenshots/admin-bi-768x1024.png" alt="Executive BI 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Executive BI</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/bi</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-bi-390x844.png" target="_blank">
-          <img src="screenshots/admin-bi-390x844.png" alt="Executive BI 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Executive BI</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/bi</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-portal-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-portal-1920x1080.png" alt="Portal Admin 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Portal Admin</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/portal</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-portal-1440x900.png" target="_blank">
-          <img src="screenshots/admin-portal-1440x900.png" alt="Portal Admin 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Portal Admin</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/portal</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-portal-1280x720.png" target="_blank">
-          <img src="screenshots/admin-portal-1280x720.png" alt="Portal Admin 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Portal Admin</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/portal</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-portal-1024x768.png" target="_blank">
-          <img src="screenshots/admin-portal-1024x768.png" alt="Portal Admin 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Portal Admin</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/portal</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-portal-768x1024.png" target="_blank">
-          <img src="screenshots/admin-portal-768x1024.png" alt="Portal Admin 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Portal Admin</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/portal</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-portal-390x844.png" target="_blank">
-          <img src="screenshots/admin-portal-390x844.png" alt="Portal Admin 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Portal Admin</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/portal</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-leads-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-leads-1920x1080.png" alt="CRM &amp; Leads 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>CRM &amp; Leads</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/leads</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-leads-1440x900.png" target="_blank">
-          <img src="screenshots/admin-leads-1440x900.png" alt="CRM &amp; Leads 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>CRM &amp; Leads</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/leads</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-leads-1280x720.png" target="_blank">
-          <img src="screenshots/admin-leads-1280x720.png" alt="CRM &amp; Leads 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>CRM &amp; Leads</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/leads</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-leads-1024x768.png" target="_blank">
-          <img src="screenshots/admin-leads-1024x768.png" alt="CRM &amp; Leads 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>CRM &amp; Leads</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/leads</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-leads-768x1024.png" target="_blank">
-          <img src="screenshots/admin-leads-768x1024.png" alt="CRM &amp; Leads 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>CRM &amp; Leads</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/leads</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-leads-390x844.png" target="_blank">
-          <img src="screenshots/admin-leads-390x844.png" alt="CRM &amp; Leads 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>CRM &amp; Leads</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/leads</code> · 390×390</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-contracts-1920x1080.png" target="_blank">
-          <img src="screenshots/admin-contracts-1920x1080.png" alt="Contracts 1920x1080" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Contracts</strong> · 1920x1080
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/contracts</code> · 1920×1920</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-contracts-1440x900.png" target="_blank">
-          <img src="screenshots/admin-contracts-1440x900.png" alt="Contracts 1440x900" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Contracts</strong> · 1440x900
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/contracts</code> · 1440×1440</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-contracts-1280x720.png" target="_blank">
-          <img src="screenshots/admin-contracts-1280x720.png" alt="Contracts 1280x720" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Contracts</strong> · 1280x720
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/contracts</code> · 1280×1280</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-contracts-1024x768.png" target="_blank">
-          <img src="screenshots/admin-contracts-1024x768.png" alt="Contracts 1024x768" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Contracts</strong> · 1024x768
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/contracts</code> · 1024×1024</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-contracts-768x1024.png" target="_blank">
-          <img src="screenshots/admin-contracts-768x1024.png" alt="Contracts 768x1024" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Contracts</strong> · 768x1024
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/contracts</code> · 768×768</div>
-        </figcaption>
-      </figure>
-<figure>
-        <a href="screenshots/admin-contracts-390x844.png" target="_blank">
-          <img src="screenshots/admin-contracts-390x844.png" alt="Contracts 390x844" loading="lazy" />
-        </a>
-        <figcaption>
-          <strong>Contracts</strong> · 390x844
-          <span class="badge ok" style="float:right">PASS</span>
-          <div class="meta"><code>/admin/contracts</code> · 390×390</div>
-        </figcaption>
-      </figure></div>
+        <div class="grid">
+          <figure>
+            <a href="screenshots/public-home-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/public-home-1920x1080.png"
+                alt="Public Home 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Home</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-home-1440x900.png" target="_blank">
+              <img
+                src="screenshots/public-home-1440x900.png"
+                alt="Public Home 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Home</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-home-1280x720.png" target="_blank">
+              <img
+                src="screenshots/public-home-1280x720.png"
+                alt="Public Home 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Home</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-home-1024x768.png" target="_blank">
+              <img
+                src="screenshots/public-home-1024x768.png"
+                alt="Public Home 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Home</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-home-768x1024.png" target="_blank">
+              <img
+                src="screenshots/public-home-768x1024.png"
+                alt="Public Home 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Home</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-home-390x844.png" target="_blank">
+              <img
+                src="screenshots/public-home-390x844.png"
+                alt="Public Home 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Home</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-services-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/public-services-1920x1080.png"
+                alt="Public Services 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Services</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/services</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-services-1440x900.png" target="_blank">
+              <img
+                src="screenshots/public-services-1440x900.png"
+                alt="Public Services 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Services</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/services</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-services-1280x720.png" target="_blank">
+              <img
+                src="screenshots/public-services-1280x720.png"
+                alt="Public Services 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Services</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/services</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-services-1024x768.png" target="_blank">
+              <img
+                src="screenshots/public-services-1024x768.png"
+                alt="Public Services 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Services</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/services</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-services-768x1024.png" target="_blank">
+              <img
+                src="screenshots/public-services-768x1024.png"
+                alt="Public Services 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Services</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/services</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/public-services-390x844.png" target="_blank">
+              <img
+                src="screenshots/public-services-390x844.png"
+                alt="Public Services 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Public Services</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/services</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-login-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/portal-login-1920x1080.png"
+                alt="Client Portal Login 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Login</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-login-1440x900.png" target="_blank">
+              <img
+                src="screenshots/portal-login-1440x900.png"
+                alt="Client Portal Login 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Login</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-login-1280x720.png" target="_blank">
+              <img
+                src="screenshots/portal-login-1280x720.png"
+                alt="Client Portal Login 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Login</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-login-1024x768.png" target="_blank">
+              <img
+                src="screenshots/portal-login-1024x768.png"
+                alt="Client Portal Login 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Login</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-login-768x1024.png" target="_blank">
+              <img
+                src="screenshots/portal-login-768x1024.png"
+                alt="Client Portal Login 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Login</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-login-390x844.png" target="_blank">
+              <img
+                src="screenshots/portal-login-390x844.png"
+                alt="Client Portal Login 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Login</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-dashboard-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/portal-dashboard-1920x1080.png"
+                alt="Client Portal Dashboard 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Dashboard</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-dashboard-1440x900.png" target="_blank">
+              <img
+                src="screenshots/portal-dashboard-1440x900.png"
+                alt="Client Portal Dashboard 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Dashboard</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-dashboard-1280x720.png" target="_blank">
+              <img
+                src="screenshots/portal-dashboard-1280x720.png"
+                alt="Client Portal Dashboard 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Dashboard</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-dashboard-1024x768.png" target="_blank">
+              <img
+                src="screenshots/portal-dashboard-1024x768.png"
+                alt="Client Portal Dashboard 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Dashboard</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-dashboard-768x1024.png" target="_blank">
+              <img
+                src="screenshots/portal-dashboard-768x1024.png"
+                alt="Client Portal Dashboard 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Dashboard</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/portal-dashboard-390x844.png" target="_blank">
+              <img
+                src="screenshots/portal-dashboard-390x844.png"
+                alt="Client Portal Dashboard 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Client Portal Dashboard</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/portal</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-dashboard-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-dashboard-1920x1080.png"
+                alt="Admin Dashboard 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Admin Dashboard</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-dashboard-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-dashboard-1440x900.png"
+                alt="Admin Dashboard 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Admin Dashboard</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-dashboard-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-dashboard-1280x720.png"
+                alt="Admin Dashboard 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Admin Dashboard</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-dashboard-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-dashboard-1024x768.png"
+                alt="Admin Dashboard 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Admin Dashboard</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-dashboard-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-dashboard-768x1024.png"
+                alt="Admin Dashboard 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Admin Dashboard</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-dashboard-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-dashboard-390x844.png"
+                alt="Admin Dashboard 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Admin Dashboard</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-my-tasks-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-my-tasks-1920x1080.png"
+                alt="My Tasks 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>My Tasks</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/my-tasks</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-my-tasks-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-my-tasks-1440x900.png"
+                alt="My Tasks 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>My Tasks</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/my-tasks</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-my-tasks-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-my-tasks-1280x720.png"
+                alt="My Tasks 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>My Tasks</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/my-tasks</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-my-tasks-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-my-tasks-1024x768.png"
+                alt="My Tasks 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>My Tasks</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/my-tasks</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-my-tasks-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-my-tasks-768x1024.png"
+                alt="My Tasks 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>My Tasks</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/my-tasks</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-my-tasks-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-my-tasks-390x844.png"
+                alt="My Tasks 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>My Tasks</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/my-tasks</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-calendar-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-calendar-1920x1080.png"
+                alt="Calendar 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Calendar</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/calendar</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-calendar-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-calendar-1440x900.png"
+                alt="Calendar 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Calendar</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/calendar</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-calendar-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-calendar-1280x720.png"
+                alt="Calendar 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Calendar</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/calendar</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-calendar-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-calendar-1024x768.png"
+                alt="Calendar 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Calendar</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/calendar</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-calendar-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-calendar-768x1024.png"
+                alt="Calendar 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Calendar</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/calendar</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-calendar-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-calendar-390x844.png"
+                alt="Calendar 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Calendar</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/calendar</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-projects-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-projects-1920x1080.png"
+                alt="Projects 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Projects</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/projects</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-projects-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-projects-1440x900.png"
+                alt="Projects 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Projects</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/projects</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-projects-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-projects-1280x720.png"
+                alt="Projects 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Projects</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/projects</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-projects-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-projects-1024x768.png"
+                alt="Projects 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Projects</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/projects</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-projects-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-projects-768x1024.png"
+                alt="Projects 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Projects</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/projects</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-projects-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-projects-390x844.png"
+                alt="Projects 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Projects</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/projects</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-finance-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-finance-1920x1080.png"
+                alt="Finance 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Finance</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/finance</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-finance-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-finance-1440x900.png"
+                alt="Finance 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Finance</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/finance</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-finance-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-finance-1280x720.png"
+                alt="Finance 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Finance</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/finance</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-finance-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-finance-1024x768.png"
+                alt="Finance 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Finance</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/finance</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-finance-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-finance-768x1024.png"
+                alt="Finance 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Finance</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/finance</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-finance-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-finance-390x844.png"
+                alt="Finance 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Finance</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/finance</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-hr-1920x1080.png" target="_blank">
+              <img src="screenshots/admin-hr-1920x1080.png" alt="HR 1920x1080" loading="lazy" />
+            </a>
+            <figcaption>
+              <strong>HR</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/hr</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-hr-1440x900.png" target="_blank">
+              <img src="screenshots/admin-hr-1440x900.png" alt="HR 1440x900" loading="lazy" />
+            </a>
+            <figcaption>
+              <strong>HR</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/hr</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-hr-1280x720.png" target="_blank">
+              <img src="screenshots/admin-hr-1280x720.png" alt="HR 1280x720" loading="lazy" />
+            </a>
+            <figcaption>
+              <strong>HR</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/hr</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-hr-1024x768.png" target="_blank">
+              <img src="screenshots/admin-hr-1024x768.png" alt="HR 1024x768" loading="lazy" />
+            </a>
+            <figcaption>
+              <strong>HR</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/hr</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-hr-768x1024.png" target="_blank">
+              <img src="screenshots/admin-hr-768x1024.png" alt="HR 768x1024" loading="lazy" />
+            </a>
+            <figcaption>
+              <strong>HR</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/hr</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-hr-390x844.png" target="_blank">
+              <img src="screenshots/admin-hr-390x844.png" alt="HR 390x844" loading="lazy" />
+            </a>
+            <figcaption>
+              <strong>HR</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/hr</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-support-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-support-1920x1080.png"
+                alt="Support 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Support</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/support</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-support-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-support-1440x900.png"
+                alt="Support 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Support</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/support</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-support-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-support-1280x720.png"
+                alt="Support 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Support</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/support</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-support-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-support-1024x768.png"
+                alt="Support 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Support</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/support</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-support-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-support-768x1024.png"
+                alt="Support 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Support</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/support</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-support-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-support-390x844.png"
+                alt="Support 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Support</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/support</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-bi-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-bi-1920x1080.png"
+                alt="Executive BI 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Executive BI</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/bi</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-bi-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-bi-1440x900.png"
+                alt="Executive BI 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Executive BI</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/bi</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-bi-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-bi-1280x720.png"
+                alt="Executive BI 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Executive BI</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/bi</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-bi-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-bi-1024x768.png"
+                alt="Executive BI 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Executive BI</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/bi</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-bi-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-bi-768x1024.png"
+                alt="Executive BI 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Executive BI</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/bi</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-bi-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-bi-390x844.png"
+                alt="Executive BI 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Executive BI</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/bi</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-portal-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-portal-1920x1080.png"
+                alt="Portal Admin 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Portal Admin</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/portal</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-portal-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-portal-1440x900.png"
+                alt="Portal Admin 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Portal Admin</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/portal</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-portal-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-portal-1280x720.png"
+                alt="Portal Admin 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Portal Admin</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/portal</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-portal-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-portal-1024x768.png"
+                alt="Portal Admin 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Portal Admin</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/portal</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-portal-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-portal-768x1024.png"
+                alt="Portal Admin 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Portal Admin</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/portal</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-portal-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-portal-390x844.png"
+                alt="Portal Admin 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Portal Admin</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/portal</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-leads-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-leads-1920x1080.png"
+                alt="CRM &amp; Leads 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>CRM &amp; Leads</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/leads</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-leads-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-leads-1440x900.png"
+                alt="CRM &amp; Leads 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>CRM &amp; Leads</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/leads</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-leads-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-leads-1280x720.png"
+                alt="CRM &amp; Leads 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>CRM &amp; Leads</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/leads</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-leads-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-leads-1024x768.png"
+                alt="CRM &amp; Leads 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>CRM &amp; Leads</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/leads</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-leads-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-leads-768x1024.png"
+                alt="CRM &amp; Leads 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>CRM &amp; Leads</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/leads</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-leads-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-leads-390x844.png"
+                alt="CRM &amp; Leads 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>CRM &amp; Leads</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/leads</code> · 390×390</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-contracts-1920x1080.png" target="_blank">
+              <img
+                src="screenshots/admin-contracts-1920x1080.png"
+                alt="Contracts 1920x1080"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Contracts</strong> · 1920x1080
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/contracts</code> · 1920×1920</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-contracts-1440x900.png" target="_blank">
+              <img
+                src="screenshots/admin-contracts-1440x900.png"
+                alt="Contracts 1440x900"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Contracts</strong> · 1440x900
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/contracts</code> · 1440×1440</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-contracts-1280x720.png" target="_blank">
+              <img
+                src="screenshots/admin-contracts-1280x720.png"
+                alt="Contracts 1280x720"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Contracts</strong> · 1280x720
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/contracts</code> · 1280×1280</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-contracts-1024x768.png" target="_blank">
+              <img
+                src="screenshots/admin-contracts-1024x768.png"
+                alt="Contracts 1024x768"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Contracts</strong> · 1024x768
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/contracts</code> · 1024×1024</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-contracts-768x1024.png" target="_blank">
+              <img
+                src="screenshots/admin-contracts-768x1024.png"
+                alt="Contracts 768x1024"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Contracts</strong> · 768x1024
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/contracts</code> · 768×768</div>
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screenshots/admin-contracts-390x844.png" target="_blank">
+              <img
+                src="screenshots/admin-contracts-390x844.png"
+                alt="Contracts 390x844"
+                loading="lazy"
+              />
+            </a>
+            <figcaption>
+              <strong>Contracts</strong> · 390x844
+              <span class="badge ok" style="float: right">PASS</span>
+              <div class="meta"><code>/admin/contracts</code> · 390×390</div>
+            </figcaption>
+          </figure>
+        </div>
       </section>
     </main>
   </body>
