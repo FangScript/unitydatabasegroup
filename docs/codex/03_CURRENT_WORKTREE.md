@@ -1,0 +1,235 @@
+# Current Worktree
+
+Branch main, HEAD 0a164cf28b3bac941bef2c1e8172b173b960994e. No staged entries at inspection. Uncommitted work includes 18 tracked paths and 205 untracked files before context creation. Antigravity processes existed, but process presence alone cannot establish editing activity.
+
+Source SHA-256 55fdaabe3b322dae734721dbfe1ad046dcdb65344789afa398ad9ca1e5721b68. Sorted Git-visible source, scripts, packages, workflow, deployment and container paths. Each path is followed by NUL and the raw SHA-256 of its file bytes. Documentation is excluded.
+
+Original status (leading status whitespace trimmed on first entry)
+
+```
+M docs/engineering/INTEGRATION_TESTS.md
+ M docs/engineering/PRODUCTION_READINESS.md
+ M src/components/unity/admin-dashboard.tsx
+ M src/components/unity/admin-shell.tsx
+ M src/components/unity/contracts-manager.tsx
+ M src/components/unity/crm-workspace.tsx
+ M src/components/unity/hiring.tsx
+ M src/components/unity/proposals-manager.tsx
+ M src/components/unity/public-shell.tsx
+ M src/db/migrations/meta/_journal.json
+ M src/db/schema.ts
+ M src/lib/cms-events.server.ts
+ M src/lib/demo-data.ts
+ M src/lib/rbac.ts
+ M src/routeTree.gen.ts
+ M src/server.ts
+ M src/styles.css
+ M src/test/business-email.test.ts
+?? docs/acceptance/enterprise/ent-bi-1440x900.png
+?? docs/acceptance/enterprise/ent-bi-390x844.png
+?? docs/acceptance/enterprise/ent-bi-768x1024.png
+?? docs/acceptance/enterprise/ent-calendar-1440x900.png
+?? docs/acceptance/enterprise/ent-calendar-390x844.png
+?? docs/acceptance/enterprise/ent-calendar-768x1024.png
+?? docs/acceptance/enterprise/ent-client-portal-1440x900.png
+?? docs/acceptance/enterprise/ent-client-portal-390x844.png
+?? docs/acceptance/enterprise/ent-client-portal-768x1024.png
+?? docs/acceptance/enterprise/ent-finance-1440x900.png
+?? docs/acceptance/enterprise/ent-finance-390x844.png
+?? docs/acceptance/enterprise/ent-finance-768x1024.png
+?? docs/acceptance/enterprise/ent-hr-1440x900.png
+?? docs/acceptance/enterprise/ent-hr-390x844.png
+?? docs/acceptance/enterprise/ent-hr-768x1024.png
+?? docs/acceptance/enterprise/ent-my-tasks-1440x900.png
+?? docs/acceptance/enterprise/ent-my-tasks-390x844.png
+?? docs/acceptance/enterprise/ent-my-tasks-768x1024.png
+?? docs/acceptance/enterprise/ent-portal-admin-1440x900.png
+?? docs/acceptance/enterprise/ent-portal-admin-390x844.png
+?? docs/acceptance/enterprise/ent-portal-admin-768x1024.png
+?? docs/acceptance/enterprise/ent-projects-1440x900.png
+?? docs/acceptance/enterprise/ent-projects-390x844.png
+?? docs/acceptance/enterprise/ent-projects-768x1024.png
+?? docs/acceptance/enterprise/ent-support-1440x900.png
+?? docs/acceptance/enterprise/ent-support-390x844.png
+?? docs/acceptance/enterprise/ent-support-768x1024.png
+?? docs/acceptance/enterprise/index.html
+?? docs/acceptance/enterprise/results.json
+?? docs/acceptance/enterprise/screenshots/admin-bi-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-bi-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-bi-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-bi-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-bi-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-bi-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-calendar-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-calendar-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-calendar-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-calendar-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-calendar-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-calendar-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-contracts-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-contracts-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-contracts-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-contracts-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-contracts-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-contracts-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-dashboard-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-dashboard-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-dashboard-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-dashboard-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-dashboard-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-dashboard-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-finance-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-finance-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-finance-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-finance-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-finance-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-finance-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-hr-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-hr-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-hr-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-hr-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-hr-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-hr-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-leads-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-leads-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-leads-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-leads-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-leads-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-leads-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-my-tasks-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-my-tasks-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-my-tasks-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-my-tasks-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-my-tasks-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-my-tasks-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-portal-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-portal-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-portal-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-portal-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-portal-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-portal-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-projects-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-projects-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-projects-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-projects-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-projects-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-projects-768x1024.png
+?? docs/acceptance/enterprise/screenshots/admin-support-1024x768.png
+?? docs/acceptance/enterprise/screenshots/admin-support-1280x720.png
+?? docs/acceptance/enterprise/screenshots/admin-support-1440x900.png
+?? docs/acceptance/enterprise/screenshots/admin-support-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/admin-support-390x844.png
+?? docs/acceptance/enterprise/screenshots/admin-support-768x1024.png
+?? docs/acceptance/enterprise/screenshots/portal-dashboard-1024x768.png
+?? docs/acceptance/enterprise/screenshots/portal-dashboard-1280x720.png
+?? docs/acceptance/enterprise/screenshots/portal-dashboard-1440x900.png
+?? docs/acceptance/enterprise/screenshots/portal-dashboard-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/portal-dashboard-390x844.png
+?? docs/acceptance/enterprise/screenshots/portal-dashboard-768x1024.png
+?? docs/acceptance/enterprise/screenshots/portal-login-1024x768.png
+?? docs/acceptance/enterprise/screenshots/portal-login-1280x720.png
+?? docs/acceptance/enterprise/screenshots/portal-login-1440x900.png
+?? docs/acceptance/enterprise/screenshots/portal-login-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/portal-login-390x844.png
+?? docs/acceptance/enterprise/screenshots/portal-login-768x1024.png
+?? docs/acceptance/enterprise/screenshots/public-home-1024x768.png
+?? docs/acceptance/enterprise/screenshots/public-home-1280x720.png
+?? docs/acceptance/enterprise/screenshots/public-home-1440x900.png
+?? docs/acceptance/enterprise/screenshots/public-home-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/public-home-390x844.png
+?? docs/acceptance/enterprise/screenshots/public-home-768x1024.png
+?? docs/acceptance/enterprise/screenshots/public-services-1024x768.png
+?? docs/acceptance/enterprise/screenshots/public-services-1280x720.png
+?? docs/acceptance/enterprise/screenshots/public-services-1440x900.png
+?? docs/acceptance/enterprise/screenshots/public-services-1920x1080.png
+?? docs/acceptance/enterprise/screenshots/public-services-390x844.png
+?? docs/acceptance/enterprise/screenshots/public-services-768x1024.png
+?? docs/audit/APPLICATION_ARCHITECTURE_AUDIT.md
+?? docs/audit/AUTOMATED_TEST_REPORT.md
+?? docs/audit/BUSINESS_WORKFLOW_AUDIT.md
+?? docs/audit/CI_CD_AND_RELEASE_AUDIT.md
+?? docs/audit/COMPLETE_APPLICATION_INVENTORY.md
+?? docs/audit/DATABASE_AUDIT.md
+?? docs/audit/ENTERPRISE_DEVELOPMENT_ROADMAP.md
+?? docs/audit/EXECUTIVE_SUMMARY.md
+?? docs/audit/MISSING_FEATURES_REGISTER.md
+?? docs/audit/MODULE_COMPLETION_MATRIX.md
+?? docs/audit/PERFORMANCE_AUDIT.md
+?? docs/audit/PRIORITIZED_DEVELOPMENT_BACKLOG.md
+?? docs/audit/PRODUCTION_READINESS_REPORT.md
+?? docs/audit/SECURITY_AUDIT.md
+?? docs/audit/TEAM_AUDIT_REPORT.md
+?? docs/audit/TECHNICAL_DEBT_REGISTER.md
+?? docs/audit/UI_UX_AUDIT.md
+?? docs/audit/index.html
+?? docs/audit/issue-register.json
+?? docs/audit/module-inventory.json
+?? docs/audit/screenshots/audit-admin-login-1440x900.png
+?? docs/audit/screenshots/audit-admin-login-390x844.png
+?? docs/audit/screenshots/audit-careers-1440x900.png
+?? docs/audit/screenshots/audit-contact-1440x900.png
+?? docs/audit/screenshots/audit-contact-390x844.png
+?? docs/audit/screenshots/audit-home-1024x768.png
+?? docs/audit/screenshots/audit-home-1280x720.png
+?? docs/audit/screenshots/audit-home-1440x900.png
+?? docs/audit/screenshots/audit-home-1920x1080.png
+?? docs/audit/screenshots/audit-home-390x844.png
+?? docs/audit/screenshots/audit-home-768x1024.png
+?? docs/audit/screenshots/audit-not-found-1440x900.png
+?? docs/audit/screenshots/audit-results.json
+?? docs/audit/screenshots/audit-services-1440x900.png
+?? docs/audit/screenshots/audit-services-390x844.png
+?? docs/audit/screenshots/audit-training-1440x900.png
+?? docs/engineering/ACCEPTANCE_50_SCENARIOS.md
+?? docs/engineering/CROSS_MODULE_WORKFLOWS.md
+?? docs/engineering/DEPENDENCY_MATRIX.md
+?? docs/engineering/ENTERPRISE_ACCEPTANCE.md
+?? docs/engineering/MASTER_BACKLOG.md
+?? docs/engineering/RESUME_CHECKPOINT.md
+?? docs/engineering/TEAM_PROGRESS.md
+?? docs/engineering/UI_UX_VERIFICATION.md
+?? scripts/verify-enterprise-acceptance.mjs
+?? scripts/verify-multi-instance-sse.mjs
+?? src/components/unity/bi-workspace.tsx
+?? src/components/unity/calendar-workspace.tsx
+?? src/components/unity/client-portal.tsx
+?? src/components/unity/finance-workspace.tsx
+?? src/components/unity/hr-workspace.tsx
+?? src/components/unity/my-tasks-workspace.tsx
+?? src/components/unity/portal-admin-workspace.tsx
+?? src/components/unity/projects-workspace.tsx
+?? src/components/unity/support-workspace.tsx
+?? src/db/migrations/0013_enterprise_operations.sql
+?? src/db/migrations/meta/0013_snapshot.json
+?? src/db/repositories/client-portal.repository.ts
+?? src/db/repositories/finance.repository.ts
+?? src/db/repositories/hr.repository.ts
+?? src/db/repositories/projects.repository.ts
+?? src/db/repositories/support.repository.ts
+?? src/lib/enterprise-workspace.ts
+?? src/lib/finance-admin.ts
+?? src/lib/hr-admin.ts
+?? src/lib/internal-ai.server.ts
+?? src/lib/internal-ai.ts
+?? src/lib/portal-server.ts
+?? src/lib/projects-admin.ts
+?? src/lib/support-admin.ts
+?? src/routes/admin.bi.tsx
+?? src/routes/admin.calendar.tsx
+?? src/routes/admin.finance.tsx
+?? src/routes/admin.hr.tsx
+?? src/routes/admin.my-tasks.tsx
+?? src/routes/admin.portal.tsx
+?? src/routes/admin.projects.tsx
+?? src/routes/admin.support.tsx
+?? src/routes/portal.tsx
+?? src/test/acceptance-50-scenarios.test.ts
+?? src/test/cms-events-pg-pubsub.test.ts
+?? src/test/cms-events-pg.test.ts
+?? src/test/enterprise-challenger.test.ts
+?? src/test/enterprise-operations.test.ts
+?? src/test/enterprise-vertical.test.ts
+?? src/test/internal-ai.test.ts
+```
+
+Assignment 02 source fingerprint ca4f74f8ff97da1b8d1cb8e46fd15d3061a727b97c44f032a824d5ccd5d100d3 covers the invoice PDF, payment race, SSE isolation, partial database mock and disposable PostgreSQL runner.

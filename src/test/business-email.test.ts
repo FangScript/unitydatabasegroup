@@ -310,8 +310,14 @@ describe("Mock SMTP Sending, Reply Threading & Database Integration", () => {
       expect(listed.items.length).toBeGreaterThanOrEqual(1);
       const threadId = listed.items[0]!.id;
 
-      const [adminUser] = await db.select({ id: adminUsers.id }).from(adminUsers).limit(1);
-      const actorId = adminUser?.id ?? "";
+      const actorId = `synth-email-actor-${uid}`;
+      await db.insert(adminUsers).values({
+        id: actorId,
+        name: `Synth Email Actor ${uid}`,
+        email: `synth-email-actor-${uid}@example.com`,
+        role: "Super Admin",
+        status: "Active",
+      });
 
       const leadRes = await convertEmailThreadToLead(threadId, actorId, db);
       expect(leadRes.created).toBe(true);
@@ -418,8 +424,10 @@ describe("Mock SMTP Sending, Reply Threading & Database Integration", () => {
         await db.delete(jobPostings).where(eq(jobPostings.id, pubJobId));
         await db.delete(jobPostings).where(eq(jobPostings.id, draftJobId));
         await db.delete(emailThreads).where(eq(emailThreads.id, threadId));
+        await db.delete(adminUsers).where(eq(adminUsers.id, actorId));
       }
     },
+    20_000,
   );
 
   it.skipIf(!HAS_TEST_DB)(
@@ -451,20 +459,31 @@ describe("Mock SMTP Sending, Reply Threading & Database Integration", () => {
         );
       const matchingIds = matchingAccounts.map((a) => a.id);
 
-      const [{ count: threadCount }] =
+      const threadRows =
         matchingIds.length > 0
           ? await db
               .select({ count: sql<number>`count(*)::int` })
               .from(emailThreads)
               .where(inArray(emailThreads.accountId, matchingIds))
           : [{ count: 0 }];
-      const [{ count: msgCount }] =
+      const threadRow = threadRows[0];
+      if (!threadRow) {
+        throw new Error("Expected thread count row from database query");
+      }
+      const threadCount = threadRow.count;
+
+      const msgRows =
         matchingIds.length > 0
           ? await db
               .select({ count: sql<number>`count(*)::int` })
               .from(emailMessages)
               .where(inArray(emailMessages.accountId, matchingIds))
           : [{ count: 0 }];
+      const msgRow = msgRows[0];
+      if (!msgRow) {
+        throw new Error("Expected message count row from database query");
+      }
+      const msgCount = msgRow.count;
 
       if (threadCount === 0 && msgCount === 0) {
         const savedSyncStates =

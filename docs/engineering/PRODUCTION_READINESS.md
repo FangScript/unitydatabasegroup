@@ -2,25 +2,15 @@
 
 ## Git Baseline
 
-- **Branch:** `main` @ `f04784c` (all integration work currently uncommitted awaiting approval).
+- **Branch:** `main` @ `0a164cf` (all verified changes remain uncommitted awaiting explicit approval).
 
-## Status Summary
+## Environment Readiness Matrix
 
-| Area                                | Status                     | Notes                                                                 |
-| ----------------------------------- | -------------------------- | --------------------------------------------------------------------- |
-| CI/CD & DevOps (`release.yml`)      | IMPLEMENTED AND VERIFIED   | `postgres:16-alpine` service + checks gate added; prod audit clean    |
-| Database & Migrations (`0000`–`12`) | IMPLEMENTED AND VERIFIED   | `74` tables, `drizzle-kit migrate` verified on fresh PG `16.16`       |
-| Security & RBAC                     | IMPLEMENTED AND VERIFIED   | `security-guards.test.ts` `7/7` passing; `0` prod vulnerabilities     |
-| CMS, Universal Builder & Media      | IMPLEMENTED AND VERIFIED   | `slice3-sync` `6/6`, `visual-builder` `8/8`, SSR header/footer live   |
-| Enterprise CRM & Sales              | IMPLEMENTED AND VERIFIED   | `crm.test.ts` `8/8` passing; `0011`/`0012` schemas verified           |
-| Proposals & Branded PDF             | IMPLEMENTED AND VERIFIED   | `proposals.test.ts` `8/8` passing; private PDF route auth verified    |
-| Email, Recruitment & HR             | IMPLEMENTED AND VERIFIED   | `business-email` `10/10`, `email-hiring` `3/3`, `hiring` `4/4`        |
-| Contracts & Agreements              | IMPLEMENTED AND VERIFIED   | `contracts.test.ts` `8/8` passing; e-signing remains safely disabled  |
-| Commit / Push / Prod Deploy         | BUSINESS APPROVAL REQUIRED | Awaiting explicit authorization before committing, pushing, or deploy |
+| Environment    | Status                               | Evidence                                                                                                                                                                                  |
+| -------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Local**      | **READY / VERIFIED**                 | `14/14` migrations (`92` tables), `26/26` test files (`140/140` passing), `27/27` Playwright captures (`0` overflows, `0` HTTP errors), `pg_dump`/`psql` restore verified, `0` prod vulns |
+| **GitHub CI**  | **AWAITING PUSH**                    | `0a164cf` previously failed CI #61 (`TS2339`); fixed locally and verified                                                                                                                 |
+| **Staging**    | **NOT VERIFIED**                     | Pending push & green CI                                                                                                                                                                   |
+| **Production** | **NOT DEPLOYED / APPROVAL REQUIRED** | E-signing (`AUD-002`) remains safely disabled pending legal/provider approval                                                                                                             |
 
-## Remaining Backlog
-
-- Add shared pub/sub (e.g., PostgreSQL `LISTEN/NOTIFY`) for cross-instance SSE cache invalidation on multi-replica deployments.
-- Address dev-only `esbuild`/`parse5` advisories when upstream `drizzle-kit`/`jsdom` ship non-breaking major updates.
-- Enable production electronic signing only after legal review, Documenso webhook configuration, and explicit signatory authorization.
-- Optional high-volume synthetic scale benchmark (10k leads / 1k opps / 5k activities) on staging infrastructure.
+See FINAL_RELEASE_CANDIDATE.md for the local decision and outstanding release gates.

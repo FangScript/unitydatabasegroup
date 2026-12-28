@@ -1980,7 +1980,12 @@ export async function convertLeadToClient(
   db: UnityDb = getDb(),
 ) {
   return db.transaction(async (tx) => {
-    const [lead] = await tx.select().from(leads).where(eq(leads.id, input.leadId)).limit(1);
+    const [lead] = await tx
+      .select()
+      .from(leads)
+      .where(eq(leads.id, input.leadId))
+      .limit(1)
+      .for("update");
     if (!lead) throw new Error("Lead not found");
     if (lead.convertedClientId) {
       const [existing] = await tx
@@ -1991,12 +1996,27 @@ export async function convertLeadToClient(
       if (existing) return { client: existing, alreadyConverted: true };
     }
     const normalizedEmail = lead.email.trim().toLowerCase();
+    // Separate leads with the same email must serialize before looking up a
+    // reusable client; locking only the current lead does not cover that case.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${normalizedEmail})::bigint)`);
     const [byEmail] = await tx
       .select()
       .from(clients)
       .where(sql`lower(${clients.email}) = ${normalizedEmail}`)
       .limit(1);
     let client = byEmail;
+    if (client && input.organizationId) {
+      if (client.organizationId && client.organizationId !== input.organizationId)
+        throw new Error("Existing client belongs to a different organization");
+      if (!client.organizationId) {
+        const [linked] = await tx
+          .update(clients)
+          .set({ organizationId: input.organizationId })
+          .where(eq(clients.id, client.id))
+          .returning();
+        client = linked;
+      }
+    }
     if (!client) {
       const [created] = await tx
         .insert(clients)

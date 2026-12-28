@@ -40,7 +40,7 @@ export function PublicShell({
   const [mobile, setMobile] = useState(false);
   const [chat, setChat] = useState(false);
   const hydrated = useHydrated();
-  const isAdmin = pathname.startsWith("/admin");
+  const isIsolatedShell = pathname.startsWith("/admin") || pathname.startsWith("/portal");
   const { siteSettings } = useDemo();
 
   const navSource = siteStructure?.navigation ?? DEFAULT_NAV_CONFIG;
@@ -56,18 +56,19 @@ export function PublicShell({
   const telHref = contactPhone ? `tel:${contactPhone.replace(/[^+\d]/g, "")}` : "";
 
   useEffect(() => {
-    if (!hydrated || isAdmin) return;
+    if (!hydrated || isIsolatedShell) return;
     void fetch("/api/public/page-view", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ path: pathname }),
       keepalive: true,
     }).catch(() => {});
-  }, [hydrated, isAdmin, pathname]);
+  }, [hydrated, isIsolatedShell, pathname]);
 
   // Refresh SSR root loader data when CMS publishes global header/footer/homepage updates
   useEffect(() => {
-    if (typeof window === "undefined" || isAdmin || typeof EventSource === "undefined") return;
+    if (typeof window === "undefined" || isIsolatedShell || typeof EventSource === "undefined")
+      return;
     let es: EventSource | null = null;
     const timer = window.setTimeout(() => {
       es = new EventSource("/api/cms/events");
@@ -79,9 +80,9 @@ export function PublicShell({
       window.clearTimeout(timer);
       es?.close();
     };
-  }, [isAdmin, router]);
+  }, [isIsolatedShell, router]);
 
-  if (isAdmin) return children;
+  if (isIsolatedShell) return children;
   return (
     <div className="public-site">
       <header className="site-header">

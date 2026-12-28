@@ -1,0 +1,9 @@
+# Local candidate verification
+
+All three isolated PostgreSQL 16 UTF-8 runs passed 29 files and 200 tests with zero skips or unhandled errors (10.54, 10.92 and 10.91 seconds). Typecheck, build and dependency audit passed. Lint reported 21 warnings and zero errors. Two local instances verified cross-instance publication and anonymous visibility. Restoring a database with 14 migrations and 92 tables preserved the Unicode invoice title, client/project links and exact 12345-cent amount. The overlapping payment regression persisted one payment. The authorized invoice PDF download passed browser verification.
+
+Local regression passed. Implementation is partial. GitHub CI and staging remain unverified. Production and signing require separate approval.
+
+Portal lifecycle regression verified both expired-session rejection and server-side rejection of a replayed token after logout. Three fresh isolated database runs passed 201/201 tests in 12.86, 10.19 and 9.51 seconds. Source fingerprint: 019aa4b00cf06b35e91cb23b5dc231a06f96706b522006735bd94a89ea9c406b. Next verify private document downloads through real HTTP using two distinct organization sessions.
+
+Private document HTTP verification passed with two independently signed-in organizations: owner 200 and exact synthetic PDF bytes, foreign organization empty 404, anonymous 401. The browser harness also verified project-linked invoice draft privacy, approval and Sent visibility, $50 partial payment, deliverable approval, and support private/public message isolation with reopen. All 90 responsive captures passed with zero detected browser/network errors. See [interactive evidence](INTERACTIVE_BROWSER_ACCEPTANCE.md) and [gallery](../acceptance/final-release/index.html). Remaining independent work includes HR private document HTTP access, full opportunity-to-project browser flow, and staging/CI verification.

@@ -1,0 +1,15 @@
+# Business Workflow Audit
+
+| Workflow                 | Status                     | Evidence / Missing Steps                                                                                                                                                        |
+| ------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A — Customer Acquisition | **Implemented & Verified** | Public site -> `/contact` -> PostgreSQL `leads` -> CRM inbox/assignment/qualification (`crm.test.ts` 8/8).                                                                      |
+| B — Sales Pipeline       | **Implemented & Verified** | Lead -> Opportunity -> Pipeline stages -> Follow-ups -> Forecast (`crm.test.ts` 8/8).                                                                                           |
+| C — Proposal Management  | **Implemented & Verified** | Opportunity -> Proposal -> `bigint` cents pricing -> Approval -> Authorized PDF (`/api/proposals/:id/pdf`, `proposals.test.ts` 8/8).                                            |
+| D — Client Conversion    | **Partially Implemented**  | Won opportunity -> `clients` & `crm_organizations` -> Contract draft & internal approval work; **live e-signing disabled** (`AUD-002`).                                         |
+| E — Project Delivery     | **Not Implemented**        | No `projects`, `project_tasks`, `milestones`, or deliverable acceptance module (`AUD-006`).                                                                                     |
+| F — Finance              | **Not Implemented**        | No invoicing, recurring billing, payment records, or revenue ledger beyond proposal pricing (`AUD-008`).                                                                        |
+| G — Recruitment          | **Implemented & Verified** | Published vacancy -> application (`validate_intake` trigger) -> candidate -> interview -> offer -> `personnel_profiles` (`hiring.test.ts` 4/4, `business-email.test.ts` 11/11). |
+| H — Email Operations     | **Implemented & Verified** | IMAP/SMTP mock sync -> threads -> Lead/Candidate conversion (`email-hiring-integration.test.ts` 3/3).                                                                           |
+| I — CMS Publication      | **Implemented & Verified** | Edit -> Draft -> Preview -> Publish -> SSR -> SSE sync -> Revision restore (`visual-builder.test.ts` 8/8, `slice3-sync.test.ts` 6/6).                                           |
+| J — Client Support       | **Not Implemented**        | No support ticket, SLA, or escalation workflow (`AUD-010`).                                                                                                                     |
+| K — Failure Recovery     | **Implemented & Verified** | Optimistic concurrency (`version`/`draftVersion`), conflict recovery, pre-deploy `pg_dump` backup & rollback (`deploy-script.test.ts` 3/3).                                     |

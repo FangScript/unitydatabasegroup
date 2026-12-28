@@ -24,3 +24,7 @@
 - A CMS feature is considered fully integrated only when an authorized user can edit it, save it, preview it, publish it and verify the exact published result on the actual anonymous public website.
 - Database persistence, successful server-function responses, HTTP 200 responses, passing builds and visible admin controls alone do not establish complete frontend integration.
 - Public rendering must be verified independently.
+
+## Persistent Codex context
+
+Start each session with docs/codex/00_PROJECT_CONTEXT.md, docs/codex/08_RESUME_CHECKPOINT.md, docs/codex/05_SECURITY_AND_CONSTRAINTS.md and docs/codex/10_CONTEXT_INDEX.md. Inspect the current working tree, load the assignment-specific context, continue the authorized task and update the resume checkpoint after meaningful work.

@@ -44,6 +44,13 @@ export function getContractsDir(): string {
     : path.resolve(process.cwd(), ".data", "private", "contracts");
 }
 
+export function getEmployeeDocumentsDir(): string {
+  const custom = process.env["EMPLOYEE_DOCUMENTS_DIR"]?.trim();
+  return custom
+    ? path.resolve(custom)
+    : path.resolve(process.cwd(), ".data", "private", "employee-docs");
+}
+
 export type EsignProviderName =
   "none" | "dropbox_sign" | "docusign" | "adobe_sign" | "docuseal" | "documenso";
 

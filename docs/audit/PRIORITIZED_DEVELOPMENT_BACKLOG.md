@@ -1,0 +1,10 @@
+# Prioritized Development Backlog
+
+Full machine-readable details live in `docs/audit/issue-register.json`.
+
+| Priority | IDs                                                                                    | Summary                                                                                                                                                                                  | Effort                         |
+| -------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **P0**   | `AUD-001`, `AUD-002`                                                                   | Commit/push CI #61 fix (`business-email.test.ts`); complete legal review + Documenso webhook + signatory pinning before enabling live e-sign.                                            | XS (patch) / External (e-sign) |
+| **P1**   | `AUD-006`, `AUD-007`, `AUD-008`                                                        | Build **Project & Task Management** (Phase 2), **Client Portal** (Phase 3), and **Invoicing & Financial Management** (Phase 4) reusing `clients`, `contracts`, and `personnel_profiles`. | L–XL per phase                 |
+| **P2**   | `AUD-003`, `AUD-004`, `AUD-005`, `AUD-009`, `AUD-010`, `AUD-011`, `AUD-013`, `AUD-014` | Fix dashboard static sparklines/labels; add PostgreSQL `LISTEN/NOTIFY` SSE; upgrade dev-only deps; expand HR/Support/AI automation/BI.                                                   | S–L                            |
+| **P3**   | `AUD-012`                                                                              | Sync `INTEGRATION_TESTS.md` count to `119`; modularize large UI files.                                                                                                                   | S–M                            |

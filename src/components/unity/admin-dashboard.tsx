@@ -114,16 +114,6 @@ export function DashboardPage() {
                 {s.growth}
               </small>
             </div>
-            <span className="stat-sparkline">
-              <svg viewBox="0 0 70 25">
-                <path
-                  d="m0 23 10-7 8 4 12-12 9 4 11-10 10 3 10-5"
-                  fill="none"
-                  stroke="var(--primary)"
-                  strokeWidth="2"
-                />
-              </svg>
-            </span>
           </article>
         ))}
       </div>
@@ -177,25 +167,28 @@ export function DashboardPage() {
               </div>
             </div>
             <div className="sources-legend">
-              {(metrics && metrics.leadSources.length > 0
-                ? metrics.leadSources.map((s, idx) => ({
-                    title: s.label,
-                    value: `${s.pct}%`,
-                    index: (idx % 4) + 1,
-                  }))
-                : [{ title: "Website Form", value: "100%", index: 1 }]
-              ).map((s) => (
-                <div key={s.title}>
-                  <i className={`source-${s.index}`} />
-                  <span>{s.title}</span>
-                  <strong>{s.value}</strong>
-                </div>
-              ))}
+              {metrics && metrics.leadSources.length > 0 ? (
+                metrics.leadSources.map((s, idx) => (
+                  <div key={s.label}>
+                    <i className={`source-${(idx % 4) + 1}`} />
+                    <span>{s.label}</span>
+                    <strong>{s.pct}%</strong>
+                  </div>
+                ))
+              ) : (
+                <p style={{ margin: 0, fontSize: "0.84rem", color: "#6b5b7d" }}>
+                  No lead source data recorded yet.
+                </p>
+              )}
             </div>
           </div>
           <div className="sources-insight">
             <span className="source-1" />
-            <p>Your website is your strongest lead channel.</p>
+            <p>
+              {metrics && metrics.leadSources.length > 0
+                ? `${metrics.leadSources[0]!.label} is your strongest lead channel (${metrics.leadSources[0]!.pct}%).`
+                : "Lead channel insights appear as inquiries arrive."}
+            </p>
             <ArrowUpRight size={16} />
           </div>
         </article>
@@ -223,32 +216,35 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {collections.leads.slice(-4).map((lead, i) => (
-                  <tr key={lead.id}>
-                    <td>
-                      <span className="table-person">
-                        <span className="person-initials">
-                          {lead.title
-                            .split(" ")
-                            .map((w) => w[0])
-                            .join("")
-                            .slice(0, 2)}
+                {[...collections.leads]
+                  .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+                  .slice(0, 4)
+                  .map((lead) => (
+                    <tr key={lead.id}>
+                      <td>
+                        <span className="table-person">
+                          <span className="person-initials">
+                            {lead.title
+                              .split(" ")
+                              .map((w) => w[0])
+                              .join("")
+                              .slice(0, 2)}
+                          </span>
+                          <Link to="/admin/$section" params={{ section: "leads" }}>
+                            {lead.title}
+                          </Link>
                         </span>
-                        <Link to="/admin/$section" params={{ section: "leads" }}>
-                          {lead.title}
-                        </Link>
-                      </span>
-                    </td>
-                    <td>{lead.subtitle}</td>
-                    <td>{lead.category}</td>
-                    <td>
-                      <span className={`status-badge ${lead.status.toLowerCase()}`}>
-                        {lead.status}
-                      </span>
-                    </td>
-                    <td>{lead.date}</td>
-                  </tr>
-                ))}
+                      </td>
+                      <td>{lead.subtitle}</td>
+                      <td>{lead.category}</td>
+                      <td>
+                        <span className={`status-badge ${lead.status.toLowerCase()}`}>
+                          {lead.status}
+                        </span>
+                      </td>
+                      <td>{lead.date}</td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>

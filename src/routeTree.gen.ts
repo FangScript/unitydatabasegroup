@@ -18,6 +18,7 @@ import { Route as CaseStudiesRouteImport } from './routes/case-studies'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as HowWeWorkRouteImport } from './routes/how-we-work'
 import { Route as InsightsRouteImport } from './routes/insights'
+import { Route as PortalRouteImport } from './routes/portal'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SolutionsRouteImport } from './routes/solutions'
@@ -25,10 +26,18 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrainingRouteImport } from './routes/training'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSectionRouteImport } from './routes/admin.$section'
+import { Route as AdminBiRouteImport } from './routes/admin.bi'
+import { Route as AdminCalendarRouteImport } from './routes/admin.calendar'
 import { Route as AdminChatbotRouteImport } from './routes/admin.chatbot'
 import { Route as AdminContractsRouteImport } from './routes/admin.contracts'
 import { Route as AdminEmailRouteImport } from './routes/admin.email'
+import { Route as AdminFinanceRouteImport } from './routes/admin.finance'
+import { Route as AdminHrRouteImport } from './routes/admin.hr'
+import { Route as AdminMyTasksRouteImport } from './routes/admin.my-tasks'
+import { Route as AdminPortalRouteImport } from './routes/admin.portal'
+import { Route as AdminProjectsRouteImport } from './routes/admin.projects'
 import { Route as AdminServicesRouteImport } from './routes/admin.services'
+import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as CaseStudiesIndexRouteImport } from './routes/case-studies.index'
 import { Route as CaseStudiesSlugRouteImport } from './routes/case-studies.$slug'
 import { Route as InsightsIndexRouteImport } from './routes/insights.index'
@@ -93,6 +102,11 @@ const InsightsRoute = InsightsRouteImport.update({
   path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortalRoute = PortalRouteImport.update({
+  id: '/portal',
+  path: '/portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -128,6 +142,16 @@ const AdminSectionRoute = AdminSectionRouteImport.update({
   path: '/$section',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBiRoute = AdminBiRouteImport.update({
+  id: '/bi',
+  path: '/bi',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCalendarRoute = AdminCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminChatbotRoute = AdminChatbotRouteImport.update({
   id: '/chatbot',
   path: '/chatbot',
@@ -143,9 +167,39 @@ const AdminEmailRoute = AdminEmailRouteImport.update({
   path: '/email',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminFinanceRoute = AdminFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminHrRoute = AdminHrRouteImport.update({
+  id: '/hr',
+  path: '/hr',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMyTasksRoute = AdminMyTasksRouteImport.update({
+  id: '/my-tasks',
+  path: '/my-tasks',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPortalRoute = AdminPortalRouteImport.update({
+  id: '/portal',
+  path: '/portal',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProjectsRoute = AdminProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminServicesRoute = AdminServicesRouteImport.update({
   id: '/services',
   path: '/services',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminSupportRoute = AdminSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => AdminRoute,
 } as any)
 const CaseStudiesIndexRoute = CaseStudiesIndexRouteImport.update({
@@ -252,16 +306,25 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/insights': typeof InsightsRouteWithChildren
+  '/portal': typeof PortalRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRouteWithChildren
   '/solutions': typeof SolutionsRouteWithChildren
   '/terms': typeof TermsRoute
   '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/bi': typeof AdminBiRoute
+  '/admin/calendar': typeof AdminCalendarRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/email': typeof AdminEmailRoute
+  '/admin/finance': typeof AdminFinanceRoute
+  '/admin/hr': typeof AdminHrRoute
+  '/admin/my-tasks': typeof AdminMyTasksRoute
+  '/admin/portal': typeof AdminPortalRoute
+  '/admin/projects': typeof AdminProjectsRoute
   '/admin/services': typeof AdminServicesRoute
+  '/admin/support': typeof AdminSupportRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -289,14 +352,23 @@ export interface FileRoutesByTo {
   '/careers': typeof CareersRoute
   '/contact': typeof ContactRoute
   '/how-we-work': typeof HowWeWorkRoute
+  '/portal': typeof PortalRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/bi': typeof AdminBiRoute
+  '/admin/calendar': typeof AdminCalendarRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/email': typeof AdminEmailRoute
+  '/admin/finance': typeof AdminFinanceRoute
+  '/admin/hr': typeof AdminHrRoute
+  '/admin/my-tasks': typeof AdminMyTasksRoute
+  '/admin/portal': typeof AdminPortalRoute
+  '/admin/projects': typeof AdminProjectsRoute
   '/admin/services': typeof AdminServicesRoute
+  '/admin/support': typeof AdminSupportRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -327,16 +399,25 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/insights': typeof InsightsRouteWithChildren
+  '/portal': typeof PortalRoute
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRouteWithChildren
   '/solutions': typeof SolutionsRouteWithChildren
   '/terms': typeof TermsRoute
   '/training': typeof TrainingRoute
   '/admin/$section': typeof AdminSectionRoute
+  '/admin/bi': typeof AdminBiRoute
+  '/admin/calendar': typeof AdminCalendarRoute
   '/admin/chatbot': typeof AdminChatbotRouteWithChildren
   '/admin/contracts': typeof AdminContractsRoute
   '/admin/email': typeof AdminEmailRoute
+  '/admin/finance': typeof AdminFinanceRoute
+  '/admin/hr': typeof AdminHrRoute
+  '/admin/my-tasks': typeof AdminMyTasksRoute
+  '/admin/portal': typeof AdminPortalRoute
+  '/admin/projects': typeof AdminProjectsRoute
   '/admin/services': typeof AdminServicesRoute
+  '/admin/support': typeof AdminSupportRoute
   '/case-studies/$slug': typeof CaseStudiesSlugRoute
   '/insights/$slug': typeof InsightsSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -369,16 +450,25 @@ export interface FileRouteTypes {
     | '/contact'
     | '/how-we-work'
     | '/insights'
+    | '/portal'
     | '/privacy'
     | '/services'
     | '/solutions'
     | '/terms'
     | '/training'
     | '/admin/$section'
+    | '/admin/bi'
+    | '/admin/calendar'
     | '/admin/chatbot'
     | '/admin/contracts'
     | '/admin/email'
+    | '/admin/finance'
+    | '/admin/hr'
+    | '/admin/my-tasks'
+    | '/admin/portal'
+    | '/admin/projects'
     | '/admin/services'
+    | '/admin/support'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -406,14 +496,23 @@ export interface FileRouteTypes {
     | '/careers'
     | '/contact'
     | '/how-we-work'
+    | '/portal'
     | '/privacy'
     | '/terms'
     | '/training'
     | '/admin/$section'
+    | '/admin/bi'
+    | '/admin/calendar'
     | '/admin/chatbot'
     | '/admin/contracts'
     | '/admin/email'
+    | '/admin/finance'
+    | '/admin/hr'
+    | '/admin/my-tasks'
+    | '/admin/portal'
+    | '/admin/projects'
     | '/admin/services'
+    | '/admin/support'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -443,16 +542,25 @@ export interface FileRouteTypes {
     | '/contact'
     | '/how-we-work'
     | '/insights'
+    | '/portal'
     | '/privacy'
     | '/services'
     | '/solutions'
     | '/terms'
     | '/training'
     | '/admin/$section'
+    | '/admin/bi'
+    | '/admin/calendar'
     | '/admin/chatbot'
     | '/admin/contracts'
     | '/admin/email'
+    | '/admin/finance'
+    | '/admin/hr'
+    | '/admin/my-tasks'
+    | '/admin/portal'
+    | '/admin/projects'
     | '/admin/services'
+    | '/admin/support'
     | '/case-studies/$slug'
     | '/insights/$slug'
     | '/services/$slug'
@@ -484,6 +592,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   HowWeWorkRoute: typeof HowWeWorkRoute
   InsightsRoute: typeof InsightsRouteWithChildren
+  PortalRoute: typeof PortalRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRouteWithChildren
   SolutionsRoute: typeof SolutionsRouteWithChildren
@@ -557,6 +666,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/portal': {
+      id: '/portal'
+      path: '/portal'
+      fullPath: '/portal'
+      preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -606,6 +722,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSectionRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/bi': {
+      id: '/admin/bi'
+      path: '/bi'
+      fullPath: '/admin/bi'
+      preLoaderRoute: typeof AdminBiRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/calendar': {
+      id: '/admin/calendar'
+      path: '/calendar'
+      fullPath: '/admin/calendar'
+      preLoaderRoute: typeof AdminCalendarRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/chatbot': {
       id: '/admin/chatbot'
       path: '/chatbot'
@@ -627,11 +757,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminEmailRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/finance': {
+      id: '/admin/finance'
+      path: '/finance'
+      fullPath: '/admin/finance'
+      preLoaderRoute: typeof AdminFinanceRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/hr': {
+      id: '/admin/hr'
+      path: '/hr'
+      fullPath: '/admin/hr'
+      preLoaderRoute: typeof AdminHrRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/my-tasks': {
+      id: '/admin/my-tasks'
+      path: '/my-tasks'
+      fullPath: '/admin/my-tasks'
+      preLoaderRoute: typeof AdminMyTasksRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/portal': {
+      id: '/admin/portal'
+      path: '/portal'
+      fullPath: '/admin/portal'
+      preLoaderRoute: typeof AdminPortalRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/projects': {
+      id: '/admin/projects'
+      path: '/projects'
+      fullPath: '/admin/projects'
+      preLoaderRoute: typeof AdminProjectsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/services': {
       id: '/admin/services'
       path: '/services'
       fullPath: '/admin/services'
       preLoaderRoute: typeof AdminServicesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/support': {
+      id: '/admin/support'
+      path: '/support'
+      fullPath: '/admin/support'
+      preLoaderRoute: typeof AdminSupportRouteImport
       parentRoute: typeof AdminRoute
     }
     '/case-studies/': {
@@ -777,10 +949,18 @@ const AdminChatbotRouteWithChildren = AdminChatbotRoute._addFileChildren(
 
 interface AdminRouteChildren {
   AdminSectionRoute: typeof AdminSectionRoute
+  AdminBiRoute: typeof AdminBiRoute
+  AdminCalendarRoute: typeof AdminCalendarRoute
   AdminChatbotRoute: typeof AdminChatbotRouteWithChildren
   AdminContractsRoute: typeof AdminContractsRoute
   AdminEmailRoute: typeof AdminEmailRoute
+  AdminFinanceRoute: typeof AdminFinanceRoute
+  AdminHrRoute: typeof AdminHrRoute
+  AdminMyTasksRoute: typeof AdminMyTasksRoute
+  AdminPortalRoute: typeof AdminPortalRoute
+  AdminProjectsRoute: typeof AdminProjectsRoute
   AdminServicesRoute: typeof AdminServicesRoute
+  AdminSupportRoute: typeof AdminSupportRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminPagesNewRoute: typeof AdminPagesNewRoute
   AdminWebsiteFooterRoute: typeof AdminWebsiteFooterRoute
@@ -791,10 +971,18 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminSectionRoute: AdminSectionRoute,
+  AdminBiRoute: AdminBiRoute,
+  AdminCalendarRoute: AdminCalendarRoute,
   AdminChatbotRoute: AdminChatbotRouteWithChildren,
   AdminContractsRoute: AdminContractsRoute,
   AdminEmailRoute: AdminEmailRoute,
+  AdminFinanceRoute: AdminFinanceRoute,
+  AdminHrRoute: AdminHrRoute,
+  AdminMyTasksRoute: AdminMyTasksRoute,
+  AdminPortalRoute: AdminPortalRoute,
+  AdminProjectsRoute: AdminProjectsRoute,
   AdminServicesRoute: AdminServicesRoute,
+  AdminSupportRoute: AdminSupportRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminPagesNewRoute: AdminPagesNewRoute,
   AdminWebsiteFooterRoute: AdminWebsiteFooterRoute,
@@ -892,6 +1080,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   HowWeWorkRoute: HowWeWorkRoute,
   InsightsRoute: InsightsRouteWithChildren,
+  PortalRoute: PortalRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRouteWithChildren,
   SolutionsRoute: SolutionsRouteWithChildren,

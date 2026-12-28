@@ -1755,3 +1755,426 @@ export const proposalAuditLogs = pgTable(
   },
   (t) => [index("proposal_audit_logs_proposal_idx").on(t.proposalId, t.createdAt)],
 );
+
+// ======================== ENTERPRISE OPERATIONS (0013) ========================
+
+export const projectRefSeq = pgSequence("project_ref_seq", { startWith: 1001 });
+export const invoiceRefSeq = pgSequence("invoice_ref_seq", { startWith: 1001 });
+export const ticketRefSeq = pgSequence("ticket_ref_seq", { startWith: 1001 });
+
+// --- Projects, Tasks, Milestones, Deliverables & Time Tracking ---
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: text("id").primaryKey(),
+    referenceCode: text("reference_code").notNull().unique(),
+    name: text("name").notNull(),
+    clientId: text("client_id").references(() => clients.id, { onDelete: "set null" }),
+    organizationId: text("organization_id").references(() => crmOrganizations.id, {
+      onDelete: "set null",
+    }),
+    proposalId: text("proposal_id").references(() => proposals.id, { onDelete: "set null" }),
+    contractId: text("contract_id").references(() => contracts.id, { onDelete: "set null" }),
+    managerUserId: text("manager_user_id").references(() => adminUsers.id, {
+      onDelete: "set null",
+    }),
+    serviceDivision: varchar("service_division", { length: 64 }).notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("Planning"),
+    priority: varchar("priority", { length: 16 }).notNull().default("Medium"),
+    health: varchar("health", { length: 16 }).notNull().default("On Track"),
+    description: text("description").notNull().default(""),
+    scope: text("scope").notNull().default(""),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    budgetCents: bigint("budget_cents", { mode: "number" }).notNull().default(0),
+    startDate: varchar("start_date", { length: 32 }).notNull().default(""),
+    targetDate: varchar("target_date", { length: 32 }).notNull().default(""),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("projects_status_idx").on(t.status),
+    index("projects_client_idx").on(t.clientId),
+    index("projects_manager_idx").on(t.managerUserId),
+  ],
+);
+
+export const projectMembers = pgTable(
+  "project_members",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    adminUserId: text("admin_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    personnelId: text("personnel_id").references(() => personnel.application, {
+      onDelete: "set null",
+    }),
+    memberRole: varchar("member_role", { length: 32 }).notNull().default("Contributor"),
+    allocationPct: integer("allocation_pct").notNull().default(100),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("project_members_project_idx").on(t.projectId)],
+);
+
+export const projectMilestones = pgTable(
+  "project_milestones",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    dueDate: varchar("due_date", { length: 32 }).notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("Pending"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("project_milestones_project_idx").on(t.projectId, t.sortOrder)],
+);
+
+export const projectTasks = pgTable(
+  "project_tasks",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    milestoneId: text("milestone_id").references(() => projectMilestones.id, {
+      onDelete: "set null",
+    }),
+    parentTaskId: text("parent_task_id"),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    status: varchar("status", { length: 32 }).notNull().default("To Do"),
+    priority: varchar("priority", { length: 16 }).notNull().default("Medium"),
+    assignedUserId: text("assigned_user_id").references(() => adminUsers.id, {
+      onDelete: "set null",
+    }),
+    dueDate: varchar("due_date", { length: 32 }).notNull().default(""),
+    estimatedMinutes: integer("estimated_minutes").notNull().default(0),
+    actualMinutes: integer("actual_minutes").notNull().default(0),
+    sortOrder: integer("sort_order").notNull().default(0),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("project_tasks_project_idx").on(t.projectId, t.status, t.sortOrder),
+    index("project_tasks_assignee_idx").on(t.assignedUserId),
+  ],
+);
+
+export const projectDeliverables = pgTable(
+  "project_deliverables",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    milestoneId: text("milestone_id").references(() => projectMilestones.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    versionLabel: varchar("version_label", { length: 32 }).notNull().default("v1.0"),
+    status: varchar("status", { length: 32 }).notNull().default("Draft"),
+    clientVisible: boolean("client_visible").notNull().default(false),
+    submittedBy: text("submitted_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").notNull().default(""),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    feedback: text("feedback").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("project_deliverables_project_idx").on(t.projectId)],
+);
+
+export const timeEntries = pgTable(
+  "time_entries",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    taskId: text("task_id").references(() => projectTasks.id, { onDelete: "set null" }),
+    adminUserId: text("admin_user_id").references(() => adminUsers.id, { onDelete: "set null" }),
+    workDate: varchar("work_date", { length: 32 }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    isBillable: boolean("is_billable").notNull().default(true),
+    description: text("description").notNull().default(""),
+    status: varchar("status", { length: 24 }).notNull().default("Logged"),
+    approvedBy: text("approved_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("time_entries_project_idx").on(t.projectId, t.workDate),
+    index("time_entries_user_idx").on(t.adminUserId, t.workDate),
+  ],
+);
+
+// --- Finance & Invoicing (integer minor units / cents) ---
+
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: text("id").primaryKey(),
+    referenceCode: text("reference_code").notNull().unique(),
+    clientId: text("client_id").references(() => clients.id, { onDelete: "set null" }),
+    organizationId: text("organization_id").references(() => crmOrganizations.id, {
+      onDelete: "set null",
+    }),
+    proposalId: text("proposal_id").references(() => proposals.id, { onDelete: "set null" }),
+    contractId: text("contract_id").references(() => contracts.id, { onDelete: "set null" }),
+    projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    status: varchar("status", { length: 32 }).notNull().default("Draft"),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    subtotalCents: bigint("subtotal_cents", { mode: "number" }).notNull().default(0),
+    discountCents: bigint("discount_cents", { mode: "number" }).notNull().default(0),
+    taxRateBps: integer("tax_rate_bps").notNull().default(0),
+    taxCents: bigint("tax_cents", { mode: "number" }).notNull().default(0),
+    totalCents: bigint("total_cents", { mode: "number" }).notNull().default(0),
+    paidCents: bigint("paid_cents", { mode: "number" }).notNull().default(0),
+    issueDate: varchar("issue_date", { length: 32 }).notNull().default(""),
+    dueDate: varchar("due_date", { length: 32 }).notNull().default(""),
+    paymentTerms: text("payment_terms").notNull().default("Net 30"),
+    notes: text("notes").notNull().default(""),
+    approvedBy: text("approved_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    issuedAt: timestamp("issued_at", { withTimezone: true }),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("invoices_status_idx").on(t.status),
+    index("invoices_client_idx").on(t.clientId),
+    index("invoices_project_idx").on(t.projectId),
+  ],
+);
+
+export const invoiceItems = pgTable(
+  "invoice_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    invoiceId: text("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    description: text("description").notNull(),
+    quantity: integer("quantity").notNull().default(1),
+    unitPriceCents: bigint("unit_price_cents", { mode: "number" }).notNull().default(0),
+    lineTotalCents: bigint("line_total_cents", { mode: "number" }).notNull().default(0),
+  },
+  (t) => [index("invoice_items_invoice_idx").on(t.invoiceId, t.sortOrder)],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: text("id").primaryKey(),
+    invoiceId: text("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "restrict" }),
+    referenceCode: text("reference_code").notNull().default(""),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    method: varchar("method", { length: 32 }).notNull().default("Bank Transfer"),
+    status: varchar("status", { length: 24 }).notNull().default("Recorded"),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    notes: text("notes").notNull().default(""),
+    recordedBy: text("recorded_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("payments_invoice_idx").on(t.invoiceId)],
+);
+
+export const expenses = pgTable(
+  "expenses",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+    category: varchar("category", { length: 48 }).notNull().default("General"),
+    vendor: text("vendor").notNull().default(""),
+    description: text("description").notNull(),
+    currency: varchar("currency", { length: 8 }).notNull().default("USD"),
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    incurredDate: varchar("incurred_date", { length: 32 }).notNull(),
+    status: varchar("status", { length: 24 }).notNull().default("Pending"),
+    submittedBy: text("submitted_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("expenses_project_idx").on(t.projectId), index("expenses_status_idx").on(t.status)],
+);
+
+// --- Customer Support Tickets ---
+
+export const supportTickets = pgTable(
+  "support_tickets",
+  {
+    id: text("id").primaryKey(),
+    referenceCode: text("reference_code").notNull().unique(),
+    clientId: text("client_id").references(() => clients.id, { onDelete: "set null" }),
+    projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+    subject: text("subject").notNull(),
+    description: text("description").notNull().default(""),
+    category: varchar("category", { length: 48 }).notNull().default("General"),
+    priority: varchar("priority", { length: 16 }).notNull().default("Medium"),
+    status: varchar("status", { length: 32 }).notNull().default("Open"),
+    assignedUserId: text("assigned_user_id").references(() => adminUsers.id, {
+      onDelete: "set null",
+    }),
+    slaDueAt: timestamp("sla_due_at", { withTimezone: true }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    version: integer("version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("support_tickets_status_idx").on(t.status),
+    index("support_tickets_client_idx").on(t.clientId),
+    index("support_tickets_assignee_idx").on(t.assignedUserId),
+  ],
+);
+
+export const ticketMessages = pgTable(
+  "ticket_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: "cascade" }),
+    authorType: varchar("author_type", { length: 16 }).notNull().default("staff"),
+    authorId: text("author_id").notNull().default(""),
+    authorName: text("author_name").notNull().default(""),
+    body: text("body").notNull(),
+    isInternalNote: boolean("is_internal_note").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ticket_messages_ticket_idx").on(t.ticketId, t.createdAt)],
+);
+
+// --- Client Portal (strictly isolated customer auth realm) ---
+
+export const clientUsers = pgTable(
+  "client_users",
+  {
+    id: text("id").primaryKey(),
+    email: text("email").notNull().unique(),
+    fullName: text("full_name").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    status: varchar("status", { length: 24 }).notNull().default("Invited"),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("client_users_email_idx").on(t.email)],
+);
+
+export const clientMemberships = pgTable(
+  "client_memberships",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clientUserId: text("client_user_id")
+      .notNull()
+      .references(() => clientUsers.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => clients.id, { onDelete: "cascade" }),
+    role: varchar("role", { length: 32 }).notNull().default("Client User"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("client_memberships_user_client_idx").on(t.clientUserId, t.clientId),
+    index("client_memberships_client_idx").on(t.clientId),
+  ],
+);
+
+export const clientSessions = pgTable(
+  "client_sessions",
+  {
+    tokenHash: varchar("token_hash", { length: 64 }).primaryKey(),
+    clientUserId: text("client_user_id")
+      .notNull()
+      .references(() => clientUsers.id, { onDelete: "cascade" }),
+    activeClientId: text("active_client_id").references(() => clients.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("client_sessions_user_idx").on(t.clientUserId)],
+);
+
+// --- HR & Workforce Extensions ---
+
+export const leaveRequests = pgTable(
+  "leave_requests",
+  {
+    id: text("id").primaryKey(),
+    personnelId: text("personnel_id")
+      .notNull()
+      .references(() => personnel.application, { onDelete: "cascade" }),
+    category: varchar("category", { length: 32 }).notNull().default("Annual"),
+    startDate: varchar("start_date", { length: 32 }).notNull(),
+    endDate: varchar("end_date", { length: 32 }).notNull(),
+    daysRequested: integer("days_requested").notNull().default(1),
+    reason: text("reason").notNull().default(""),
+    status: varchar("status", { length: 24 }).notNull().default("Pending"),
+    reviewedBy: text("reviewed_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("leave_requests_personnel_idx").on(t.personnelId),
+    index("leave_requests_status_idx").on(t.status),
+  ],
+);
+
+export const attendanceRecords = pgTable(
+  "attendance_records",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    personnelId: text("personnel_id")
+      .notNull()
+      .references(() => personnel.application, { onDelete: "cascade" }),
+    workDate: varchar("work_date", { length: 32 }).notNull(),
+    status: varchar("status", { length: 24 }).notNull().default("Present"),
+    minutesWorked: integer("minutes_worked").notNull().default(0),
+    notes: text("notes").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("attendance_personnel_date_idx").on(t.personnelId, t.workDate)],
+);
+
+export const employeeDocuments = pgTable(
+  "employee_documents",
+  {
+    id: text("id").primaryKey(),
+    personnelId: text("personnel_id")
+      .notNull()
+      .references(() => personnel.application, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    category: varchar("category", { length: 32 }).notNull().default("General"),
+    storageKey: text("storage_key").notNull(),
+    mimeType: varchar("mime_type", { length: 128 }).notNull().default("application/pdf"),
+    originalFilename: text("original_filename").notNull().default(""),
+    byteSize: integer("byte_size").notNull().default(0),
+    sha256: varchar("sha256", { length: 64 }).notNull().default(""),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    uploadedBy: text("uploaded_by").references(() => adminUsers.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("employee_documents_personnel_idx").on(t.personnelId)],
+);

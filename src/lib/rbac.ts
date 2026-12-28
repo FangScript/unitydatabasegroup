@@ -37,7 +37,17 @@ export type Permission =
   | "proposals:read"
   | "proposals:write"
   | "proposals:approve"
-  | "proposals:send";
+  | "proposals:send"
+  | "projects:read"
+  | "projects:write"
+  | "projects:manage"
+  | "time:write"
+  | "time:approve"
+  | "support:read"
+  | "support:write"
+  | "support:manage"
+  | "hr:read"
+  | "hr:manage";
 
 const ALL_PERMISSIONS: Permission[] = [
   "recruitment:manage",
@@ -76,6 +86,16 @@ const ALL_PERMISSIONS: Permission[] = [
   "proposals:write",
   "proposals:approve",
   "proposals:send",
+  "projects:read",
+  "projects:write",
+  "projects:manage",
+  "time:write",
+  "time:approve",
+  "support:read",
+  "support:write",
+  "support:manage",
+  "hr:read",
+  "hr:manage",
 ];
 
 export type ContractSignatoryPermission = "contracts:approve" | "contracts:sign";
@@ -119,7 +139,7 @@ const ROLE_PERMISSIONS: Record<string, Permission[]> = {
     "proposals:write",
     "proposals:send",
   ],
-  Viewer: ["cms:read", "leads:read", "proposals:read"],
+  Viewer: ["cms:read", "leads:read", "proposals:read", "projects:read", "support:read"],
 };
 
 export function hasPermission(role: string | null | undefined, permission: Permission): boolean {

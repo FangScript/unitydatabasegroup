@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Archive,
   ArrowRightLeft,
+  Briefcase,
   CheckCircle2,
   Copy,
   Download,
@@ -13,12 +14,18 @@ import {
   History,
   Lock,
   Plus,
+  Receipt,
   RefreshCw,
   Send,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { createInvoiceFromSourceFn } from "@/lib/finance-admin";
+import { assistProposalDraftFn } from "@/lib/internal-ai";
+import { createProjectFromSourceFn } from "@/lib/projects-admin";
+import { hasPermission } from "@/lib/rbac";
 import {
   canTransitionProposal,
   computeProposalTotals,
@@ -50,6 +57,7 @@ import {
   AdminPageHeader,
   AdminStatusBadge,
 } from "./admin-ui";
+import { useDemo } from "./demo-context";
 
 type WorkspaceData = Awaited<ReturnType<typeof getProposalsWorkspaceFn>>;
 type DetailData = Awaited<ReturnType<typeof getProposalDetailFn>>["detail"];
@@ -170,6 +178,7 @@ export function ProposalsManager({
   prefillTrigger = 0,
 }: ProposalsManagerProps) {
   const navigate = useNavigate();
+  const { adminRole } = useDemo();
   const [workspace, setWorkspace] = useState<WorkspaceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -181,8 +190,21 @@ export function ProposalsManager({
     initialCreateOpen || Boolean(initialOpportunityId) || Boolean(initialClientId),
   );
   const [submitting, setSubmitting] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [handoffBusy, setHandoffBusy] = useState<"project" | "invoice" | null>(null);
   const [conflictBanner, setConflictBanner] = useState<string | null>(null);
   const [selectedServiceToAdd, setSelectedServiceToAdd] = useState("");
+  const [createdProjectBanner, setCreatedProjectBanner] = useState<{
+    id: string;
+    referenceCode: string;
+    name: string;
+    createdMilestonesCount: number;
+  } | null>(null);
+  const [createdInvoiceBanner, setCreatedInvoiceBanner] = useState<{
+    id: string;
+    referenceCode: string;
+    title: string;
+  } | null>(null);
 
   // Revision comparison state
   const [compareFromVer, setCompareFromVer] = useState<number>(1);
@@ -221,6 +243,8 @@ export function ProposalsManager({
     setIsCreating(false);
     setConflictBanner(null);
     setContractPrefill(null);
+    setCreatedProjectBanner(null);
+    setCreatedInvoiceBanner(null);
     try {
       const res = await getProposalDetailFn({ data: { proposalId } });
       const d = res.detail;
@@ -349,6 +373,9 @@ export function ProposalsManager({
   const canApprove = workspace?.permissions.canApprove ?? false;
   const canSend = workspace?.permissions.canSend ?? false;
   const canPrepareContract = workspace?.permissions.canPrepareContract ?? false;
+  const canCreateProject = hasPermission(adminRole, "projects:write");
+  const canCreateInvoice =
+    hasPermission(adminRole, "finance:read") && hasPermission(adminRole, "crm:view_values");
 
   const isLocked = detail ? isImmutableProposalStatus(detail.proposal.status) : false;
   const isReadOnly = !canWrite || (Boolean(detail) && isLocked && !isCreating);
@@ -603,12 +630,93 @@ export function ProposalsManager({
     }
   }
 
+  async function handleAiDraftAssist() {
+    setAiBusy(true);
+    try {
+      const res = await assistProposalDraftFn({
+        data: {
+          ...(form.opportunityId ? { opportunityId: form.opportunityId } : {}),
+          ...(form.title.trim() ? { title: form.title.trim() } : {}),
+        },
+      });
+      const bullets = res.draft.scopeBullets.map((b) => `- ${b}`).join("\n");
+      const nextSummary = bullets
+        ? `${res.draft.executiveSummary}\n\nScope Highlights:\n${bullets}`
+        : res.draft.executiveSummary;
+      setForm((prev) => ({
+        ...prev,
+        scopeSummary: nextSummary,
+        deliverablesText: res.draft.deliverables.join("\n"),
+      }));
+      toast.success(
+        `Drafted summary & deliverables (${res.draft.mode} mode). Review before saving.`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to draft proposal summary.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function handleCreateProjectFromProposal() {
+    if (!detail) return;
+    setHandoffBusy("project");
+    try {
+      const res = await createProjectFromSourceFn({
+        data: {
+          sourceType: "proposal",
+          sourceId: detail.proposal.id,
+        },
+      });
+      setCreatedProjectBanner({
+        id: res.project.id,
+        referenceCode: res.project.referenceCode,
+        name: res.project.name,
+        createdMilestonesCount: res.createdMilestonesCount,
+      });
+      toast.success(
+        `Created project ${res.project.referenceCode} (${res.createdMilestonesCount} milestone(s)).`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to create project from proposal.");
+    } finally {
+      setHandoffBusy(null);
+    }
+  }
+
+  async function handleCreateInvoiceFromProposal() {
+    if (!detail) return;
+    setHandoffBusy("invoice");
+    try {
+      const res = await createInvoiceFromSourceFn({
+        data: {
+          sourceType: "proposal",
+          sourceId: detail.proposal.id,
+        },
+      });
+      setCreatedInvoiceBanner({
+        id: res.invoice.id,
+        referenceCode: res.invoice.referenceCode,
+        title: res.invoice.title,
+      });
+      toast.success(`Created draft invoice ${res.invoice.referenceCode}.`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to create draft invoice from proposal.",
+      );
+    } finally {
+      setHandoffBusy(null);
+    }
+  }
+
   function startNewProposal() {
     setDetail(null);
     setSelectedId(null);
     setIsCreating(true);
     setConflictBanner(null);
     setContractPrefill(null);
+    setCreatedProjectBanner(null);
+    setCreatedInvoiceBanner(null);
     setDetailTab("editor");
     setForm(createEmptyForm(initialClientId, initialOpportunityId));
   }
@@ -1013,32 +1121,120 @@ export function ProposalsManager({
                         </AdminButton>
                       )}
 
-                    {/* Manual Contract Draft Handoff for Accepted Proposals ONLY */}
-                    {detail.proposal.status === "Accepted" && canPrepareContract && (
-                      <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-                        <AdminButton
-                          variant="secondary"
-                          type="button"
-                          onClick={() => void handlePrepareContract()}
-                        >
-                          <FileSignature size={14} /> Prepare Contract Draft
-                        </AdminButton>
-                        <Link
-                          to="/admin/contracts"
-                          search={{ proposalId: detail.proposal.id } as never}
-                          className="btn-primary"
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "0.35rem",
-                            fontSize: "0.84rem",
-                          }}
-                        >
-                          <FilePlus2 size={14} /> Open in Contracts
-                        </Link>
-                      </div>
-                    )}
+                    {/* Cross-module handoffs for Accepted Proposals ONLY */}
+                    {detail.proposal.status === "Accepted" &&
+                      (canPrepareContract || canCreateProject || canCreateInvoice) && (
+                        <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                          {canCreateProject && (
+                            <AdminButton
+                              variant="secondary"
+                              type="button"
+                              disabled={submitting || handoffBusy !== null}
+                              onClick={() => void handleCreateProjectFromProposal()}
+                            >
+                              <Briefcase size={14} />{" "}
+                              {handoffBusy === "project" ? "Creating Project…" : "Create Project"}
+                            </AdminButton>
+                          )}
+                          {canCreateInvoice && (
+                            <AdminButton
+                              variant="secondary"
+                              type="button"
+                              disabled={submitting || handoffBusy !== null}
+                              onClick={() => void handleCreateInvoiceFromProposal()}
+                            >
+                              <Receipt size={14} />{" "}
+                              {handoffBusy === "invoice"
+                                ? "Creating Invoice…"
+                                : "Create Draft Invoice"}
+                            </AdminButton>
+                          )}
+                          {canPrepareContract && (
+                            <>
+                              <AdminButton
+                                variant="secondary"
+                                type="button"
+                                onClick={() => void handlePrepareContract()}
+                              >
+                                <FileSignature size={14} /> Prepare Contract Draft
+                              </AdminButton>
+                              <Link
+                                to="/admin/contracts"
+                                search={{ proposalId: detail.proposal.id } as never}
+                                className="btn-primary"
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: "0.35rem",
+                                  fontSize: "0.84rem",
+                                }}
+                              >
+                                <FilePlus2 size={14} /> Open in Contracts
+                              </Link>
+                            </>
+                          )}
+                        </div>
+                      )}
                   </div>
+
+                  {createdProjectBanner && (
+                    <div
+                      style={{
+                        padding: "0.75rem 0.9rem",
+                        borderRadius: "10px",
+                        background: "#ecfdf5",
+                        border: "1px solid #6ee7b7",
+                        fontSize: "0.85rem",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <span>
+                        Project <strong>{createdProjectBanner.referenceCode}</strong> (
+                        {createdProjectBanner.name}) created with{" "}
+                        {createdProjectBanner.createdMilestonesCount} milestone(s).
+                      </span>
+                      <Link
+                        to="/admin/projects"
+                        className="btn-secondary"
+                        style={{ fontSize: "0.82rem" }}
+                      >
+                        Open Projects
+                      </Link>
+                    </div>
+                  )}
+
+                  {createdInvoiceBanner && (
+                    <div
+                      style={{
+                        padding: "0.75rem 0.9rem",
+                        borderRadius: "10px",
+                        background: "#eff6ff",
+                        border: "1px solid #93c5fd",
+                        fontSize: "0.85rem",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.75rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <span>
+                        Draft Invoice <strong>{createdInvoiceBanner.referenceCode}</strong> (
+                        {createdInvoiceBanner.title}) created.
+                      </span>
+                      <Link
+                        to="/admin/finance"
+                        className="btn-secondary"
+                        style={{ fontSize: "0.82rem" }}
+                      >
+                        Open Finance
+                      </Link>
+                    </div>
+                  )}
 
                   {contractPrefill && (
                     <div
@@ -1265,16 +1461,38 @@ export function ProposalsManager({
                     </label>
                   </div>
 
-                  <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.84rem" }}>
-                    <span>Executive Scope Summary</span>
+                  <div style={{ display: "grid", gap: "0.25rem", fontSize: "0.84rem" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <label htmlFor="proposal-scope-summary">Executive Scope Summary</label>
+                      {!isReadOnly && (
+                        <AdminButton
+                          variant="secondary"
+                          type="button"
+                          disabled={aiBusy || submitting}
+                          onClick={() => void handleAiDraftAssist()}
+                        >
+                          <Sparkles size={14} />
+                          {aiBusy ? "Drafting…" : "AI Draft Summary & Scope"}
+                        </AdminButton>
+                      )}
+                    </div>
                     <textarea
+                      id="proposal-scope-summary"
                       rows={3}
                       disabled={isReadOnly}
                       value={form.scopeSummary}
                       onChange={(e) => setForm((p) => ({ ...p, scopeSummary: e.target.value }))}
                       placeholder="Summarize engagement objectives, architecture scope, and SLA expectations..."
                     />
-                  </label>
+                  </div>
 
                   <div
                     style={{

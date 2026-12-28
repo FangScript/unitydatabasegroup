@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useRouter } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   DndContext,
@@ -470,6 +471,7 @@ export function CrmWorkspace({
   initialOpportunityId?: string | undefined;
   initialClientId?: string | undefined;
 }) {
+  const router = useRouter({ warn: false });
   const [tab, setTab] = useState<CrmTab>(() => {
     const normalizedProp = normalizeCrmTab(initialTab);
     if (normalizedProp) return normalizedProp;
@@ -723,9 +725,26 @@ export function CrmWorkspace({
       if (nextTab === "proposals" && (opportunityId !== undefined || clientId !== undefined)) {
         setProposalPrefillSeq((seq) => seq + 1);
       }
-      writeUrlSearchParams(nextTab, nextOpp, nextClient);
+      if (router && typeof router.navigate === "function") {
+        void router
+          .navigate({
+            to: "/admin/$section",
+            params: { section: "leads" },
+            search: {
+              tab: nextTab,
+              ...(nextOpp ? { opportunityId: nextOpp } : {}),
+              ...(nextClient ? { clientId: nextClient } : {}),
+            },
+            replace: true,
+          })
+          .catch(() => {
+            writeUrlSearchParams(nextTab, nextOpp, nextClient);
+          });
+      } else {
+        writeUrlSearchParams(nextTab, nextOpp, nextClient);
+      }
     },
-    [selectedProposalOppId, selectedProposalClientId],
+    [router, selectedProposalOppId, selectedProposalClientId],
   );
 
   useEffect(() => {
@@ -4617,8 +4636,15 @@ export function CrmWorkspace({
                       </div>
                     ))}
                   </div>
-                  {permissions?.canWriteProposals && (
-                    <div style={{ marginTop: "0.35rem" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "0.45rem",
+                      marginTop: "0.35rem",
+                    }}
+                  >
+                    {permissions?.canWriteProposals && (
                       <AdminButton
                         type="button"
                         variant="secondary"
@@ -4631,8 +4657,36 @@ export function CrmWorkspace({
                       >
                         <FileText size={14} /> Prepare Commercial Proposal
                       </AdminButton>
-                    </div>
-                  )}
+                    )}
+                    <a
+                      href="/admin/portal"
+                      className="btn-secondary"
+                      style={{ minHeight: "34px", padding: "0 0.75rem", fontSize: "0.8rem" }}
+                    >
+                      Portal Access
+                    </a>
+                    <a
+                      href="/admin/projects"
+                      className="btn-secondary"
+                      style={{ minHeight: "34px", padding: "0 0.75rem", fontSize: "0.8rem" }}
+                    >
+                      Projects
+                    </a>
+                    <a
+                      href="/admin/finance"
+                      className="btn-secondary"
+                      style={{ minHeight: "34px", padding: "0 0.75rem", fontSize: "0.8rem" }}
+                    >
+                      Finance &amp; Invoices
+                    </a>
+                    <a
+                      href="/admin/support"
+                      className="btn-secondary"
+                      style={{ minHeight: "34px", padding: "0 0.75rem", fontSize: "0.8rem" }}
+                    >
+                      Support Tickets
+                    </a>
+                  </div>
                 </div>
               </>
             )}

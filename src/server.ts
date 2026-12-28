@@ -24,6 +24,12 @@ function registerGracefulShutdown() {
   const handleSignal = async (signal: string) => {
     logStructured("info", "server.shutdown", { signal });
     try {
+      const { closeCmsEventsListener } = await import("./lib/cms-events.server");
+      await closeCmsEventsListener();
+    } catch {
+      // ignore if listener was never opened
+    }
+    try {
       const { closeDbPool } = await import("./db/client.server");
       await closeDbPool();
     } catch {
@@ -654,6 +660,26 @@ export default {
         const { handleProposalPdfRequest } = await import("./server/proposals/http");
         return await handleProposalPdfRequest(request, proposalId);
       }
+      const portalArtifact = url.pathname.match(
+        /^\/api\/portal\/contracts\/([a-zA-Z0-9._-]{1,128})\/signed$/,
+      );
+      if (request.method === "GET" && portalArtifact) {
+        const { verifyClientSession, findClientSignedArtifact } =
+          await import("./db/repositories/client-portal.repository");
+        const token = readCookieFromHeader(request.headers.get("cookie"), "unity_client_session");
+        const session = await verifyClientSession(token);
+        const headers = { "Cache-Control": "private, no-store" };
+        if (!session) return new Response(null, { status: 401, headers });
+        const id = portalArtifact[1]!;
+        const key = await findClientSignedArtifact(session.clientId, id);
+        if (!key) return new Response(null, { status: 404, headers });
+        const { signedArtifactResponse } = await import("./server/contracts/http");
+        return signedArtifactResponse(id, key, "attachment");
+      }
+      if (url.pathname === "/api/hr/documents" || url.pathname.startsWith("/api/hr/documents/")) {
+        const { handleHrDocumentRequest } = await import("./server/hr/documents");
+        return handleHrDocumentRequest(request);
+      }
       const contractPreviewMatch = url.pathname.match(/^\/api\/contracts\/([^/]+)\/preview$/);
       if (request.method === "GET" && contractPreviewMatch) {
         const session = await getAuthorizedSession(request);
@@ -717,6 +743,7 @@ export default {
       if (
         request.method === "GET" &&
         !url.pathname.startsWith("/admin") &&
+        !url.pathname.startsWith("/portal") &&
         !url.pathname.startsWith("/api/") &&
         process.env["DATABASE_URL"]
       ) {

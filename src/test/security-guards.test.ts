@@ -217,7 +217,8 @@ vi.mock("@/db/repositories/contracts.repository", () => ({
   getContractDetail: async () => null,
 }));
 
-vi.mock("@/db/client.server", () => ({
+vi.mock("@/db/client.server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/db/client.server")>()),
   getDb: () => ({
     insert: () => ({
       values: async (val: unknown) => {

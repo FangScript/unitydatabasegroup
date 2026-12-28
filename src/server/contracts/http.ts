@@ -544,43 +544,7 @@ export async function handleContractPreviewRequest(
   // Optional signed artifact stream with strict path containment & SHA-256 verification.
   if (artifact === "signed") {
     const key = detail.contract.signedPdfStorageKey?.trim() ?? "";
-    if (!/^[a-f0-9]{64}$/.test(key)) {
-      return new Response("Signed artifact not available", {
-        status: 404,
-        headers: PRIVATE_SECURITY_HEADERS,
-      });
-    }
-    const root = path.resolve(getContractsDir());
-    const resolvedPath = path.resolve(root, `${key}.pdf`);
-    if (!resolvedPath.startsWith(root + path.sep)) {
-      return new Response("Bad Request", {
-        status: 400,
-        headers: PRIVATE_SECURITY_HEADERS,
-      });
-    }
-    try {
-      const bytes = await readFile(resolvedPath);
-      if (!verifyDocumentSha256(bytes, key)) {
-        return new Response("Artifact integrity mismatch", {
-          status: 409,
-          headers: PRIVATE_SECURITY_HEADERS,
-        });
-      }
-      const filename = sanitizeDispositionFilename(`${detail.contract.id}-signed.pdf`);
-      return new Response(new Uint8Array(bytes), {
-        status: 200,
-        headers: {
-          ...PRIVATE_SECURITY_HEADERS,
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `${dispositionType}; filename="${filename}"`,
-        },
-      });
-    } catch {
-      return new Response("Signed artifact not found", {
-        status: 404,
-        headers: PRIVATE_SECURITY_HEADERS,
-      });
-    }
+    return signedArtifactResponse(detail.contract.id, key, dispositionType);
   }
 
   const targetVersion =
@@ -633,4 +597,48 @@ export async function handleContractPreviewRequest(
       "Content-Disposition": `${dispositionType}; filename="${filename}"`,
     },
   });
+}
+
+export async function signedArtifactResponse(
+  contractId: string,
+  key: string,
+  dispositionType: string,
+) {
+  if (!/^[a-f0-9]{64}$/.test(key)) {
+    return new Response("Signed artifact not available", {
+      status: 404,
+      headers: PRIVATE_SECURITY_HEADERS,
+    });
+  }
+  const root = path.resolve(getContractsDir());
+  const resolvedPath = path.resolve(root, `${key}.pdf`);
+  if (!resolvedPath.startsWith(root + path.sep)) {
+    return new Response("Bad Request", {
+      status: 400,
+      headers: PRIVATE_SECURITY_HEADERS,
+    });
+  }
+  try {
+    const bytes = await readFile(resolvedPath);
+    if (!verifyDocumentSha256(bytes, key)) {
+      return new Response("Artifact integrity mismatch", {
+        status: 409,
+        headers: PRIVATE_SECURITY_HEADERS,
+      });
+    }
+    const filename = sanitizeDispositionFilename(`${contractId}-signed.pdf`);
+    return new Response(new Uint8Array(bytes), {
+      status: 200,
+      headers: {
+        ...PRIVATE_SECURITY_HEADERS,
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `${dispositionType}; filename="${filename}"`,
+      },
+    });
+  } catch {
+    return new Response("Signed artifact not found", {
+      status: 404,
+      headers: PRIVATE_SECURITY_HEADERS,
+    });
+  }
 }

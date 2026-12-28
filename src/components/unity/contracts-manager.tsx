@@ -9,10 +9,12 @@ import {
   FileDiff,
   FileSignature,
   FileText,
+  FolderKanban,
   GitBranch,
   Lock,
   Pencil,
   Plus,
+  Receipt,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
@@ -32,6 +34,9 @@ import {
   transitionContractFn,
   updateContractDraftFn,
 } from "@/lib/contracts-admin";
+import { createInvoiceFromSourceFn } from "@/lib/finance-admin";
+import { createProjectFromSourceFn } from "@/lib/projects-admin";
+import { hasPermission } from "@/lib/rbac";
 import {
   computeVersionLineDiff,
   CONTRACT_CATEGORIES,
@@ -113,6 +118,8 @@ export function ContractsManager({
   const [detail, setDetail] = useState<DetailData | null>(null);
   const [evidence, setEvidence] = useState<EvidenceData | null>(null);
   const [creating, setCreating] = useState(Boolean(initialProposalId || initialClientId));
+  const [creatingProjectFromContract, setCreatingProjectFromContract] = useState(false);
+  const [creatingInvoiceFromContract, setCreatingInvoiceFromContract] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
 
@@ -492,6 +499,36 @@ export function ContractsManager({
       await loadDetail(contractId);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Transition rejected.");
+    }
+  }
+
+  async function handleCreateProjectFromContract(contractId: string) {
+    setCreatingProjectFromContract(true);
+    try {
+      const res = await createProjectFromSourceFn({
+        data: { sourceType: "contract", sourceId: contractId },
+      });
+      toast.success(`Created project ${res.project.referenceCode}: ${res.project.name}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to create project from contract.");
+    } finally {
+      setCreatingProjectFromContract(false);
+    }
+  }
+
+  async function handleCreateInvoiceFromContract(contractId: string) {
+    setCreatingInvoiceFromContract(true);
+    try {
+      const res = await createInvoiceFromSourceFn({
+        data: { sourceType: "contract", sourceId: contractId },
+      });
+      toast.success(`Created draft invoice ${res.invoice.referenceCode}`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to create draft invoice from contract.",
+      );
+    } finally {
+      setCreatingInvoiceFromContract(false);
     }
   }
 
@@ -1170,6 +1207,34 @@ export function ContractsManager({
                     Open hiring agreements in Recruitment
                   </Link>
                 )}
+                {(detail.contract.status === "Approved" || detail.contract.status === "Signed") &&
+                  hasPermission(workspace?.role, "projects:write") && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={creatingProjectFromContract}
+                      onClick={() => void handleCreateProjectFromContract(detail.contract.id)}
+                      style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
+                    >
+                      <FolderKanban size={14} />{" "}
+                      {creatingProjectFromContract ? "Creating Project…" : "Create Project"}
+                    </button>
+                  )}
+                {(detail.contract.status === "Approved" || detail.contract.status === "Signed") &&
+                  hasPermission(workspace?.role, "finance:read") && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={creatingInvoiceFromContract}
+                      onClick={() => void handleCreateInvoiceFromContract(detail.contract.id)}
+                      style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}
+                    >
+                      <Receipt size={14} />{" "}
+                      {creatingInvoiceFromContract
+                        ? "Creating Draft Invoice…"
+                        : "Create Draft Invoice"}
+                    </button>
+                  )}
                 {isAmendmentEligibleStatus(detail.contract.status as ContractStatus) && (
                   <button
                     type="button"

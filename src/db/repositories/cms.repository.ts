@@ -1694,25 +1694,16 @@ export async function safeDeleteMediaAssetInDb(
   await db.transaction(async (tx) => {
     const txDb = tx as unknown as UnityDb;
     if (options.unlinkReferences && references.length > 0) {
-      const [
-        pageRows,
-        serviceRows,
-        categoryRows,
-        caseRows,
-        blogRows,
-        testimonialRows,
-        docRows,
-        settingsRows,
-      ] = await Promise.all([
-        tx.select().from(pages),
-        tx.select().from(services),
-        tx.select().from(serviceCategories),
-        tx.select().from(caseStudies),
-        tx.select().from(blogPosts),
-        tx.select().from(testimonials),
-        tx.select().from(pageDocuments),
-        tx.select().from(siteSettings),
-      ]);
+      // A transaction uses one pg Client. Issuing concurrent queries on that
+      // connection triggers pg's concurrent-query deprecation and risks pg@9.
+      const pageRows = await tx.select().from(pages);
+      const serviceRows = await tx.select().from(services);
+      const categoryRows = await tx.select().from(serviceCategories);
+      const caseRows = await tx.select().from(caseStudies);
+      const blogRows = await tx.select().from(blogPosts);
+      const testimonialRows = await tx.select().from(testimonials);
+      const docRows = await tx.select().from(pageDocuments);
+      const settingsRows = await tx.select().from(siteSettings);
 
       for (const p of pageRows) {
         const nextImg = matcher.matchesValue(p.image) ? "" : p.image;

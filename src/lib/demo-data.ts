@@ -786,7 +786,7 @@ export const trainings = [
     category: "Cloud Architecture",
     role: "All Levels · Certificate Included",
     status: "Published",
-    image: "service-cloud",
+    image: "/assets/service-cloud.jpg",
     content:
       "Design resilient cloud database topologies, automate encrypted backups, enforce least-privilege access governance, and optimize cloud database spend.",
   }),
@@ -795,7 +795,7 @@ export const trainings = [
     category: "Analytics & BI",
     role: "Beginner to Intermediate · Certificate Included",
     status: "Published",
-    image: "service-insights",
+    image: "/assets/service-insights.jpg",
     content:
       "Build dimensional data models, write high-efficiency analytical SQL queries, and structure governed semantic layers for executive reporting.",
   }),

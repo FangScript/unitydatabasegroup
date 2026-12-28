@@ -66,7 +66,12 @@ function toWinAnsiSafe(input: string): string {
   return out;
 }
 
-function wrapText(text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] {
+export function wrapText(
+  text: string,
+  font: PDFFont,
+  fontSize: number,
+  maxWidth: number,
+): string[] {
   const safe = toWinAnsiSafe(text);
   const paragraphs = safe.split("\n");
   const lines: string[] = [];

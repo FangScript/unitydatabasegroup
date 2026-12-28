@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { RefreshCw, Search, X } from "lucide-react";
+import { RefreshCw, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { inputs, moves } from "@/lib/hiring";
 import { changeHiring, readHiring, type Case } from "@/lib/hiring-admin";
+import { screenHiringCaseFn } from "@/lib/internal-ai";
 import {
   AdminButton,
   AdminCard,
@@ -31,6 +32,28 @@ function statusTone(status: string): "default" | "success" | "warning" | "danger
   return "default";
 }
 
+type AiScreeningInfo = {
+  score: number;
+  shortlisted: boolean;
+  reason: string;
+  mode?: string;
+  screenedAt?: string;
+};
+
+function getAiScreening(details: Record<string, unknown> | undefined): AiScreeningInfo | null {
+  const raw = details?.["aiScreening"];
+  if (!raw || typeof raw !== "object") return null;
+  const rec = raw as Record<string, unknown>;
+  if (typeof rec["score"] !== "number") return null;
+  return {
+    score: rec["score"],
+    shortlisted: Boolean(rec["shortlisted"]),
+    reason: typeof rec["reason"] === "string" ? rec["reason"] : "",
+    ...(typeof rec["mode"] === "string" ? { mode: rec["mode"] } : {}),
+    ...(typeof rec["screenedAt"] === "string" ? { screenedAt: rec["screenedAt"] } : {}),
+  };
+}
+
 export function Hiring({ people }: { people: boolean }) {
   const [info, set] = useState<Awaited<ReturnType<typeof readHiring>>>(),
     [msg, say] = useState("Loading…"),
@@ -41,7 +64,8 @@ export function Hiring({ people }: { people: boolean }) {
     [board, toggle] = useState(false),
     [id, open] = useState(""),
     [action, choose] = useState(""),
-    [busy, lock] = useState(false);
+    [busy, lock] = useState(false),
+    [screeningBusy, setScreeningBusy] = useState(false);
 
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
@@ -289,18 +313,32 @@ export function Hiring({ people }: { people: boolean }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {items.map((x) => (
-                        <tr key={x.id}>
-                          <td>{link(x)}</td>
-                          <td>{x.title}</td>
-                          <td>
-                            <AdminStatusBadge tone={statusTone(x.status)}>
-                              {x.status}
-                            </AdminStatusBadge>
-                          </td>
-                          <td>{x.owner || "Unassigned"}</td>
-                        </tr>
-                      ))}
+                      {items.map((x) => {
+                        const screening = getAiScreening(x.details);
+                        return (
+                          <tr key={x.id}>
+                            <td>
+                              {link(x)}
+                              {screening && (
+                                <div style={{ marginTop: "0.2rem" }}>
+                                  <AdminStatusBadge
+                                    tone={screening.shortlisted ? "success" : "warning"}
+                                  >
+                                    AI {screening.score}%
+                                  </AdminStatusBadge>
+                                </div>
+                              )}
+                            </td>
+                            <td>{x.title}</td>
+                            <td>
+                              <AdminStatusBadge tone={statusTone(x.status)}>
+                                {x.status}
+                              </AdminStatusBadge>
+                            </td>
+                            <td>{x.owner || "Unassigned"}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -351,6 +389,85 @@ export function Hiring({ people }: { people: boolean }) {
               </div>
 
               {item.note && <p className="hiring-drawer-note">{item.note}</p>}
+
+              {(() => {
+                const screening = getAiScreening(item.details);
+                return (
+                  <div
+                    style={{
+                      padding: "0.75rem 0.9rem",
+                      borderRadius: "10px",
+                      border: "1px solid var(--admin-border, #e5e7eb)",
+                      background: "rgba(90, 40, 127, 0.04)",
+                      display: "grid",
+                      gap: "0.45rem",
+                      marginBottom: "0.75rem",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "0.5rem",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                        <strong style={{ fontSize: "0.86rem" }}>AI Candidate Screening</strong>
+                        {screening && (
+                          <AdminStatusBadge tone={screening.shortlisted ? "success" : "warning"}>
+                            Score {screening.score}% ·{" "}
+                            {screening.shortlisted ? "Shortlisted" : "Manual Review"}
+                          </AdminStatusBadge>
+                        )}
+                      </div>
+                      <AdminButton
+                        type="button"
+                        variant="secondary"
+                        disabled={busy || screeningBusy || item.revision === null}
+                        onClick={async () => {
+                          setScreeningBusy(true);
+                          setLoadError("");
+                          try {
+                            const res = await screenHiringCaseFn({
+                              data: { applicationId: item.id },
+                            });
+                            await load(
+                              `AI Screened · ${res.screening.score}% (${res.screening.mode})`,
+                            );
+                          } catch (error) {
+                            const errText = error instanceof Error ? error.message : String(error);
+                            setLoadError(errText);
+                            say(errText);
+                          } finally {
+                            setScreeningBusy(false);
+                          }
+                        }}
+                      >
+                        <Sparkles size={14} />
+                        {screeningBusy ? "Screening…" : "Run AI Screening"}
+                      </AdminButton>
+                    </div>
+                    {screening ? (
+                      <div style={{ fontSize: "0.82rem", color: "var(--admin-ink-soft)" }}>
+                        <p style={{ margin: "0 0 0.2rem" }}>{screening.reason}</p>
+                        <small>
+                          Mode: {screening.mode ?? "local"}
+                          {screening.screenedAt
+                            ? ` · Screened ${new Date(screening.screenedAt).toLocaleString()}`
+                            : ""}
+                        </small>
+                      </div>
+                    ) : (
+                      <p style={{ margin: 0, fontSize: "0.82rem", color: "var(--admin-ink-soft)" }}>
+                        Advisory screening evaluates role keywords, cover note, and resume text
+                        without sending emails or changing stage automatically.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="hiring-drawer-links">
                 {rows

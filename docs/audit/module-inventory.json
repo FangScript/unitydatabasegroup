@@ -1,0 +1,208 @@
+{
+  "generatedAt": "2026-12-26",
+  "gitBaseline": {
+    "branch": "main",
+    "head": "0a164cf",
+    "remoteMain": "0a164cf28b3bac941bef2c1e8172b173b960994e",
+    "uncommittedFiles": ["src/test/business-email.test.ts"]
+  },
+  "scoringMethodology": {
+    "1.00": "Implemented and verified",
+    "0.75": "Implemented but unverified",
+    "0.50": "Partially implemented",
+    "0.25": "UI-only or backend-only foundation",
+    "0.00": "Not implemented"
+  },
+  "modules": [
+    {
+      "id": "public-website",
+      "name": "Public Website",
+      "completionPct": 93.8,
+      "implemented": 7,
+      "partial": 1,
+      "missing": 0,
+      "verification": "Verified locally + Playwright",
+      "priority": "P1"
+    },
+    {
+      "id": "administration",
+      "name": "Administration & Org Settings",
+      "completionPct": 85.0,
+      "implemented": 4,
+      "partial": 1,
+      "missing": 0,
+      "verification": "Verified locally",
+      "priority": "P1"
+    },
+    {
+      "id": "enterprise-cms",
+      "name": "Enterprise CMS & Universal Builder",
+      "completionPct": 95.0,
+      "implemented": 9,
+      "partial": 1,
+      "missing": 0,
+      "verification": "Verified on PG 16.16",
+      "priority": "P1"
+    },
+    {
+      "id": "crm-sales",
+      "name": "CRM & Sales Operations",
+      "completionPct": 86.1,
+      "implemented": 7,
+      "partial": 2,
+      "missing": 0,
+      "verification": "crm.test.ts 8/8",
+      "priority": "P1"
+    },
+    {
+      "id": "client-management",
+      "name": "Client Management",
+      "completionPct": 62.5,
+      "implemented": 2,
+      "partial": 1,
+      "missing": 1,
+      "verification": "Partial (CRM-linked)",
+      "priority": "P1"
+    },
+    {
+      "id": "proposals",
+      "name": "Proposals & Quotations",
+      "completionPct": 90.0,
+      "implemented": 4,
+      "partial": 1,
+      "missing": 0,
+      "verification": "proposals.test.ts 8/8",
+      "priority": "P1"
+    },
+    {
+      "id": "contracts",
+      "name": "Contracts & Agreements",
+      "completionPct": 83.3,
+      "implemented": 4,
+      "partial": 2,
+      "missing": 0,
+      "verification": "contracts.test.ts 8/8 (e-sign disabled)",
+      "priority": "P1"
+    },
+    {
+      "id": "project-management",
+      "name": "Project & Task Management",
+      "completionPct": 0.0,
+      "implemented": 0,
+      "partial": 0,
+      "missing": 5,
+      "verification": "Not implemented",
+      "priority": "P1"
+    },
+    {
+      "id": "client-portal",
+      "name": "Client Portal",
+      "completionPct": 0.0,
+      "implemented": 0,
+      "partial": 0,
+      "missing": 5,
+      "verification": "Not implemented",
+      "priority": "P1"
+    },
+    {
+      "id": "financial-management",
+      "name": "Financial Management & Invoicing",
+      "completionPct": 8.3,
+      "implemented": 0,
+      "partial": 1,
+      "missing": 5,
+      "verification": "Proposals pricing only",
+      "priority": "P1"
+    },
+    {
+      "id": "hr-recruitment",
+      "name": "HR & Recruitment",
+      "completionPct": 70.8,
+      "implemented": 4,
+      "partial": 1,
+      "missing": 1,
+      "verification": "hiring.test.ts 4/4",
+      "priority": "P1"
+    },
+    {
+      "id": "business-email",
+      "name": "Business Email & Communication",
+      "completionPct": 90.0,
+      "implemented": 4,
+      "partial": 1,
+      "missing": 0,
+      "verification": "business-email.test.ts 11/11",
+      "priority": "P1"
+    },
+    {
+      "id": "ai-automation",
+      "name": "AI & Business Automation",
+      "completionPct": 58.3,
+      "implemented": 3,
+      "partial": 1,
+      "missing": 2,
+      "verification": "rag-enterprise.test.ts 7/7",
+      "priority": "P2"
+    },
+    {
+      "id": "customer-support",
+      "name": "Customer Support & Service Ops",
+      "completionPct": 0.0,
+      "implemented": 0,
+      "partial": 0,
+      "missing": 4,
+      "verification": "Not implemented",
+      "priority": "P2"
+    },
+    {
+      "id": "business-intelligence",
+      "name": "Executive Business Intelligence",
+      "completionPct": 41.7,
+      "implemented": 2,
+      "partial": 2,
+      "missing": 2,
+      "verification": "Live PG metrics + static sparklines",
+      "priority": "P2"
+    },
+    {
+      "id": "database-architecture",
+      "name": "Database Architecture",
+      "completionPct": 95.0,
+      "implemented": 9,
+      "partial": 1,
+      "missing": 0,
+      "verification": "13/13 migrations, 74 tables",
+      "priority": "P0"
+    },
+    {
+      "id": "security",
+      "name": "Security & Authorization",
+      "completionPct": 93.8,
+      "implemented": 7,
+      "partial": 1,
+      "missing": 0,
+      "verification": "security-guards.test.ts 7/7, 0 prod vulns",
+      "priority": "P0"
+    },
+    {
+      "id": "testing",
+      "name": "Automated Testing & QA",
+      "completionPct": 95.0,
+      "implemented": 4,
+      "partial": 1,
+      "missing": 0,
+      "verification": "22/22 files, 119/119 tests",
+      "priority": "P0"
+    },
+    {
+      "id": "devops",
+      "name": "DevOps & CI/CD",
+      "completionPct": 85.0,
+      "implemented": 4,
+      "partial": 1,
+      "missing": 0,
+      "verification": "CI #61 failed on TS2339 (fixed locally)",
+      "priority": "P0"
+    }
+  ]
+}
